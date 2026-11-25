@@ -21,6 +21,9 @@ LINEAR = ("linear_regression", "logistic_regression")
 LIGHTGBM = ("lightgbm", "lightgbm_classifier")
 XGBOOST = ("xgboost", "xgboost_classifier")
 CATBOOST = ("catboost", "catboost_classifier")
+# Random forests and RBF support vector regression with nested tuning, step 0.8 only (25 November 2026).
+RANDOM_FOREST = ("random_forest", "random_forest_classifier")
+SVR = ("svr",)
 EBM = ("ebm", "ebm_classifier")
 DISTRIBUTIONS = {"ngboost": make_ngboost, "quantile_forest": make_quantile_forest,
                  "lightgbmlss": make_lightgbmlss}
@@ -61,7 +64,7 @@ def make_neural(numeric, categorical, *, family, task, **params):
 
 MODELS = {
     **{name: (task, model, None) for name, task, model, weather in RUNS if not weather},
-    **{name: TUNED_MODELS[name] for name in (*LIGHTGBM, *XGBOOST)},
+    **{name: TUNED_MODELS[name] for name in (*LIGHTGBM, *XGBOOST, *RANDOM_FOREST, *SVR)},
     **{name: (task, partial(factory, task=task), space)
        for names, factory, space in [(CATBOOST, make_catboost, SPACES["catboost"]),
                                      (EBM, make_ebm, None)]

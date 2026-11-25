@@ -39,7 +39,7 @@ import _paths  # noqa: F401  shared modelling code and dataset builders
 from advanced_data import ADVANCED_RESULTS
 from audit_cv_results import STEPS, active_arms
 from compare import compare_runs
-from experiment_models import MODELS
+from experiment_models import MODELS, RANDOM_FOREST, SVR
 from experiment_specs import latest_run
 
 CONTRASTS = {
@@ -59,8 +59,11 @@ def evaluation(*paths):
 
 
 def pairs():
-    """(comparison name, candidate run, run it is compared with) for every matched pair."""
-    registered = {run.name: run for run in active_arms(STEPS)}
+    """(comparison name, candidate run, run it is compared with) for every matched pair.
+
+    The random forest and SVR runs of step 0.8 (added 25 November 2026) are left out, so the
+    comparisons stay those of step 10.9 until the group decides to include them."""
+    registered = {run.name: run for run in active_arms(STEPS) if run.model not in (*RANDOM_FOREST, *SVR)}
     for contrast, (candidate_arm, reference_arm) in CONTRASTS.items():
         for run in registered.values():
             if (run.forecast, run.weather) != (candidate_arm["forecast"], candidate_arm["weather"]):

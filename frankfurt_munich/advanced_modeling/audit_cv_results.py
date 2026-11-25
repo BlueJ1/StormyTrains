@@ -36,7 +36,8 @@ from advanced_data import ADVANCED_RESULTS
 from cv import PROBA_COLUMNS, TARGETS
 from data import PREDICTION_TIMES, load_rows
 from experiment_models import MODELS, NEURAL
-from experiment_specs import ARMS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, VARIANTS, registered_runs
+from experiment_specs import (ARMS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, NESTED_VARIANT_MODELS, VARIANTS,
+                              registered_runs)
 from features import CURRENT_DELAY_TIMES
 from metrics import class_log_loss, rmse
 
@@ -49,7 +50,7 @@ def active_arms(steps):
     for step in steps:
         for run in registered_runs(step):
             arms.append(run)
-            if step == "0.8":
+            if step == "0.8" and run.model in NESTED_VARIANT_MODELS:
                 arms.append(replace(run, variant="auto_groups"))
     return arms
 

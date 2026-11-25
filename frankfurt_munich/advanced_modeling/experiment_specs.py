@@ -5,7 +5,8 @@ from dataclasses import dataclass, replace
 
 import _paths  # noqa: F401  shared modelling code and dataset builders
 from corridor_transfer import METHODS as CORRIDOR_METHODS
-from experiment_models import CATBOOST, DISTRIBUTION_CLASSIFIERS, DISTRIBUTIONS, EBM, LIGHTGBM, LINEAR, NEURAL, XGBOOST
+from experiment_models import (CATBOOST, DISTRIBUTION_CLASSIFIERS, DISTRIBUTIONS, EBM, LIGHTGBM, LINEAR, NEURAL,
+                               RANDOM_FOREST, SVR, XGBOOST)
 from features import CURRENT_DELAY_TIMES, PHASE2_GROUPS, feature_columns, feature_groups
 from group_selection import ablations
 from representations import route_representation
@@ -15,6 +16,9 @@ DECOMPOSED = {"4.1": (LIGHTGBM[1], "cancellation_then_class"),
               "4.4": (LIGHTGBM[0], "mixture_of_experts"),
               "4.5": (LIGHTGBM[0], "change_then_level")}
 SEARCH_CONFIGS = 20
+# The models whose step 0.8 runs also have the nested feature variants (auto_groups and the others).
+# The random forests and SVR have the plain nested search only.
+NESTED_VARIANT_MODELS = (*LIGHTGBM, *XGBOOST)
 
 
 @dataclass(frozen=True)
@@ -103,7 +107,8 @@ def observed_runs(step: str):
                 yield Run(step, model, weather, variant="recorded_route", diagnostic=True)
         return
     if step == "0.8":
-        for model in (*LIGHTGBM, *XGBOOST):
+        # Random forests and SVR added 25 November 2026, after the boosters, so earlier runs keep their order.
+        for model in (*LIGHTGBM, *XGBOOST, *RANDOM_FOREST, *SVR):
             for weather in (False, True):
                 yield Run(step, model, weather, nested=True)
         return

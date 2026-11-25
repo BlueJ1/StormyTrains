@@ -20,8 +20,8 @@ from data import PREDICTION_TIMES, TIME_COLUMN, load_rows
 from ensembles import cv_ensemble, ensemble_recipe, saved_average
 from experiment_models import (FLAT_SEARCHES, LIGHTGBM, LINEAR, MODELS, NEURAL, fixed_factory, flat_choices,
                                flat_search_path, variant_model)
-from experiment_specs import (AUTO_VARIANTS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, SEARCH_CONFIGS,
-                              ARMS, VARIANTS, Run, latest_run, nested_feature_variants, registered_runs,
+from experiment_specs import (AUTO_VARIANTS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, NESTED_VARIANT_MODELS,
+                              SEARCH_CONFIGS, ARMS, VARIANTS, Run, latest_run, nested_feature_variants, registered_runs,
                               tuning_reference, weather_group_variants)
 from features import CURRENT_DELAY_TIMES, PHASE2_GROUPS, feature_columns, feature_groups
 from group_selection import ablations, columns_for, cv_importance, nested_groups
@@ -399,7 +399,8 @@ def main():
         if args.step != "0.8":
             parser.error("--nested-variant is only for the nested booster search")
         runs = [replace(run, variant=args.nested_variant) for run in runs
-                if run.flat_weather or not args.nested_variant.startswith("weather_")]
+                if run.model in NESTED_VARIANT_MODELS
+                and (run.flat_weather or not args.nested_variant.startswith("weather_"))]
     if not runs or args.jobs < 1:
         parser.error("choose at least one registered model and a positive job count")
     if args.compare_only:
