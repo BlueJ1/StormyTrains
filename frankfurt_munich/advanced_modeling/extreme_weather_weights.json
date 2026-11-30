@@ -1,0 +1,72 @@
+{
+  "onsets": {
+    "heat_c": 30.0,
+    "rain_24h_mm": 30.0,
+    "gust_ms": 22.0
+  },
+  "weights": {
+    "heat_degree_hours_24h": 1.0,
+    "rain_excess_24h_mm": 7.456503726727503,
+    "gust_excess_24h": 18.68112053811727
+  },
+  "rows": 85332,
+  "mean_of_non_zero": {
+    "heat_degree_hours_24h": 11.815893840215852,
+    "rain_excess_24h_mm": 1.584642652006236,
+    "gust_excess_24h": 0.632504555393586
+  },
+  "weights_without_fold": {
+    "1": {
+      "heat_degree_hours_24h": 1.0,
+      "rain_excess_24h_mm": 8.075543992690262,
+      "gust_excess_24h": 19.020139463222996
+    },
+    "2": {
+      "heat_degree_hours_24h": 1.0,
+      "rain_excess_24h_mm": 6.763600717062823,
+      "gust_excess_24h": 24.03678190227033
+    },
+    "3": {
+      "heat_degree_hours_24h": 1.0,
+      "rain_excess_24h_mm": 5.381762921504834,
+      "gust_excess_24h": 12.772511149449977
+    },
+    "4": {
+      "heat_degree_hours_24h": 1.0,
+      "rain_excess_24h_mm": 7.675055903538427,
+      "gust_excess_24h": 19.17202765728333
+    },
+    "5": {
+      "heat_degree_hours_24h": 1.0,
+      "rain_excess_24h_mm": 8.328878347092873,
+      "gust_excess_24h": 18.98091848543289
+    }
+  },
+  "weights_by_prediction_time": {
+    "24h": {
+      "heat_degree_hours_24h": 1.0,
+      "rain_excess_24h_mm": 7.2238878568484495,
+      "gust_excess_24h": 17.884393665486563
+    },
+    "6h": {
+      "heat_degree_hours_24h": 1.0,
+      "rain_excess_24h_mm": 7.706651559741545,
+      "gust_excess_24h": 19.802994332012428
+    },
+    "1h": {
+      "heat_degree_hours_24h": 1.0,
+      "rain_excess_24h_mm": 7.459868197643519,
+      "gust_excess_24h": 18.52751047412601
+    },
+    "20min": {
+      "heat_degree_hours_24h": 1.0,
+      "rain_excess_24h_mm": 7.446756599625352,
+      "gust_excess_24h": 18.746546858047953
+    },
+    "0min": {
+      "heat_degree_hours_24h": 1.0,
+      "rain_excess_24h_mm": 7.462772520392349,
+      "gust_excess_24h": 18.50325198435539
+    }
+  }
+}
