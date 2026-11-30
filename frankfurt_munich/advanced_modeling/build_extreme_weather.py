@@ -207,14 +207,15 @@ def main(argv=None):
         args.weights.write_bytes(content)
         weights_sha256 = checksum(content)
     output = combine(values, weights)
-    output.to_parquet(args.inputs_dir / f"extreme_weather_{args.split}.parquet", index=False,
-                      compression="zstd")
+    output_path = args.inputs_dir / f"extreme_weather_{args.split}.parquet"
+    output.to_parquet(output_path, index=False, compression="zstd")
     first_hour = tables["t"].index.min()
     columns = [*PARTS, EXTREME]
     audit = {
         "rows": len(output),
         "weights": weights,
         "weights_sha256": weights_sha256,
+        "output_sha256": checksum(output_path.read_bytes()),  # ties this audit and its weights to the column file
         "known": {str(k): int(v) for k, v in
                   output.groupby("prediction_time", observed=True)[EXTREME].count().items()},
         "rows_with_window_before_first_hour":

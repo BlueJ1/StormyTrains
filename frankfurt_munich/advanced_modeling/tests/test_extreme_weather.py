@@ -178,6 +178,7 @@ def test_cv_build_with_another_inputs_dir_leaves_the_committed_weights_alone(tmp
     assert stored["onsets"] == ONSETS and set(stored["weights"]) == set(PARTS)
     audit = json.loads((inputs / "extreme_weather_cv_audit.json").read_text())
     assert audit["weights_sha256"] == checksum((inputs / WEIGHTS.name).read_bytes())
+    assert audit["output_sha256"] == checksum((inputs / "extreme_weather_cv.parquet").read_bytes())
     output = pd.read_parquet(inputs / "extreme_weather_cv.parquet")
     assert output[EXTREME].gt(0).tolist() == [False, True, True, False]
 
