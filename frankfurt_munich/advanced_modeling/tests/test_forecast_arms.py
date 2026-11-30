@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from data import ROW_KEY, load_rows
-from experiment_models import CATBOOST, LIGHTGBM, LINEAR, XGBOOST, flat_choices
+from experiment_models import CATBOOST, LIGHTGBM, LINEAR, RANDOM_FOREST, SVR, XGBOOST, flat_choices
 from experiment_specs import ARMS, Run, observed_runs, registered_runs, tuning_reference
 from features import feature_columns, feature_groups
 from forecast_columns import FORECAST, FORECAST_CHANGE, FORECAST_LAG
@@ -18,7 +18,8 @@ FORECAST_GROUPS = ("forecast_temperature", "forecast_precipitation", "forecast_w
 
 
 def forecast_arms():
-    return [run for run in active_arms(STEPS) if run.forecast]
+    """The forecast runs of step 10.9 (finishing plan B17), without the random forest and SVR runs added later."""
+    return [run for run in active_arms(STEPS) if run.forecast and run.model not in (*RANDOM_FOREST, *SVR)]
 
 
 def test_forecast_arms_count_364_runs():
@@ -28,7 +29,8 @@ def test_forecast_arms_count_364_runs():
 
 
 def test_every_kept_weather_arm_gets_both_forecast_variants():
-    observed = [run for run in active_arms(STEPS) if run.arm == "weather" and run.step != "3.1"]
+    observed = [run for run in active_arms(STEPS) if run.arm == "weather" and run.step != "3.1"
+                and run.model not in (*RANDOM_FOREST, *SVR)]
     forecasts = {run.name for run in forecast_arms()}
     kept = 0
     for run in observed:
@@ -44,6 +46,36 @@ def test_registered_names_of_existing_arms_are_unchanged():
         observed = list(observed_runs(step))
         assert [run for run in registered_runs(step) if not run.forecast] == observed
         assert all(not run.forecast and run.arm in ("railway", "weather") for run in observed)
+
+
+NEW_0_8_MODELS = (*RANDOM_FOREST, *SVR)
+
+
+def test_random_forest_and_svr_have_four_plain_nested_arms_after_the_earlier_0_8_runs():
+    runs = list(registered_runs("0.8"))
+    new = [run for run in runs if run.model in NEW_0_8_MODELS]
+    assert runs[-len(new):] == new  # the earlier step 0.8 runs keep their order
+    assert {run.name for run in new} == {f"advanced_0_8_{model}{suffix}" for model in NEW_0_8_MODELS
+                                         for suffix in ("", "_weather", "_forecast", "_weather_forecast")}
+    assert all(run.nested and not run.variant and run.n_configs == 20 for run in new)
+    assert [run.name for run in runs if run.model not in NEW_0_8_MODELS] == [
+        f"advanced_0_8_{model}{suffix}" for model in (*LIGHTGBM, *XGBOOST)
+        for suffix in ("", "_weather") + (("_forecast", "_weather_forecast") if model in LIGHTGBM else ())]
+
+
+def test_random_forest_and_svr_get_no_nested_feature_variants(monkeypatch):
+    import sys
+    import run_advanced
+
+    audited = {run.name for run in active_arms(["0.8"]) if run.model in NEW_0_8_MODELS}
+    assert len(audited) == 12 and not any("auto_groups" in name for name in audited)
+    names = []
+    monkeypatch.setattr(sys, "argv", ["run_advanced", "0.8", "--nested-variant", "auto_groups"])
+    monkeypatch.setattr(run_advanced, "evaluate_run", lambda run, **kwargs: names.append(run.name))
+    monkeypatch.setattr(run_advanced, "compare_to_base", lambda *args: None)
+    run_advanced.main()
+    assert len(names) == 12 and all(name.endswith("_auto_groups") for name in names)
+    assert not any(model in name for name in names for model in ("random_forest", "svr"))
 
 
 @pytest.mark.parametrize("run", [
@@ -235,7 +267,8 @@ def test_cli_and_audit_select_arms(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["audit", "--commit", "x", "--arm", "forecast", "weather_forecast"])
     monkeypatch.setattr(audit_cv_results, "audit", lambda run, *args: audited.append(run) or (None, []))
     audit_cv_results.main()
-    assert len(audited) == 364 and all(run.forecast for run in audited)
+    # 364 forecast runs of step 10.9 plus the six of the random forests and SVR (step 0.8, 25 November 2026)
+    assert len(audited) == 364 + 6 and all(run.forecast for run in audited)
 
 
 def test_audit_accepts_dirty_flag_only_for_the_b17_commit_and_forecast_arms():
@@ -258,7 +291,8 @@ def test_audit_defaults_to_the_railway_and_observed_arms(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["audit", "--commit", "x"])
     monkeypatch.setattr(audit_cv_results, "audit", lambda run, *args: audited.append(run) or (None, []))
     audit_cv_results.main()
-    assert len(audited) == 354 and not any(run.forecast for run in audited)
+    # 354 active runs plus the six railway-only and observed-weather runs of the random forests and SVR (step 0.8)
+    assert len(audited) == 354 + 6 and not any(run.forecast for run in audited)
 
 
 def test_git_commit_ignores_results_outside_its_own_folder_but_not_other_changes(tmp_path, monkeypatch):
