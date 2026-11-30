@@ -110,7 +110,7 @@ def excluded(run, candidate_path, reference_path):
     return ""
 
 
-def comparisons(results_dir=ADVANCED_RESULTS):
+def comparisons(results_dir=ADVANCED_RESULTS, pairs=pairs):
     tables = []
     for contrast, run, reference in pairs():
         candidate_path, reference_path = (latest_run(results_dir, r) for r in (run, reference))

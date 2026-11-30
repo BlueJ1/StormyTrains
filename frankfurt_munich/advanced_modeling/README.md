@@ -11,7 +11,8 @@ The experiments of the [advanced modelling plan](PLAN.md), added in PR #12: inpu
 | `scheduled_timetable.py`, `history_features.py`, `recent_reliability.py`, `holiday_features.py` | Inputs known at the cutoff, built from the plan and change snapshots: planned timetable, live delay and its dynamics, recent reliability, network state, holidays |
 | `build_advanced_weather.py`, `build_corridor_inputs.py`, `network_transfer.py`, `sequence_inputs.py` | Weather on the planned route, other corridors (8.3), network-wide delay pairs (8.4), upstream sequences (7.5) |
 | `build_forecast_weather.py` | GFS forecast weather for the hours of the planned journey (step 10.8, decision D17), alongside the observed weather |
-| `build_extreme_weather.py`, `extreme_weather_weights.json` | Heat and extreme-weather columns from the DWD observations (step 11.1, decision D20): heat above 30 °C, 24-hour rain above 30 mm and gusts above 22 m/s, each averaged over the route stations, and the weights that combine them. Built for the CV set; not used by any run yet. The hold-out build runs only after the hold-out gate has passed and only with the weights file whose checksum the committed registration stores |
+| `build_extreme_weather.py`, `extreme_weather_weights.json` | Heat and extreme-weather columns from the DWD observations (step 11.1, decision D20): heat above 30 °C, 24-hour rain above 30 mm and gusts above 22 m/s, each averaged over the route stations, and the weights that combine them. Built for the CV set and read by the runs of Phase 11 (below), none of which has been made yet. The hold-out build runs only after the hold-out gate has passed and only with the weights file whose checksum the committed registration stores |
+| `extreme_weather_columns.py`, `extreme_weather_outcomes.py`, `phase11_comparisons.py` | Phase 11: the names of the heat and extreme-weather columns, the outcome shares on heat, rain and gust days in the CV set (step 11.2), and the eleven comparisons of the new feature sets (decision D21) |
 | `holdout_gate.py` | Refuses to build hold-out inputs unless the code still matches the checksums stored in the committed finalist list (`finalists.json`) |
 | `run_advanced.py`, `experiment_specs.py`, `experiment_models.py`, `advanced_data.py` | The CV steps of the plan: which runs exist (model, inputs and feature set), their models and inputs |
 | `representations.py`, `group_selection.py`, `decomposed.py`, `ensembles.py`, `extra_models.py`, `distributions.py`, `neural.py`, `gated_neural.py`, `sequence_model.py`, `corridor_transfer.py` | Phase 1 and 3 to 8 methods |
@@ -47,6 +48,7 @@ Input coverage after the rebuild of 13 November 2026 (corrected dataset, static 
 | Weather branch available | 17,363 | 17,266 | 16,997 | 16,877 | 16,829 |
 | Snapshot-based `current_delay` used by models | — | — | 6,654 | 7,331 | 8,758 |
 | GFS forecast, route features (built 17 November 2026) | 17,363 | 17,266 | 16,997 | 16,877 | 16,829 |
+| Heat and extreme-weather columns (step 11.1) | 17,363 | 17,266 | 16,997 | 16,877 | 16,829 |
 
 The GFS forecast Frankfurt temperature is known for every CV row and the München temperature for all but 10 (two journeys on 30 September 2026 arrive after the end of the extract); the route features need the weather branch, like the observed weather. Each row uses the latest GFS run that started by its cutoff (a run counts as available from its start, decision D17) and the hours from the planned departure to the planned arrival. The forecast runs of step 10.9 use them in CV (results below), and the second hold-out evaluation (step 10.6, finishing plan B6) used them on the hold-out weeks.
 
@@ -74,7 +76,7 @@ The corrected policy ranks each feature variant by its best inner-fold score acr
 
 All 354 active CV runs were repeated on the rebuilt inputs at commit `7e0e96a` (finishing plan B4, 13–15 November 2026): the 366 runs of the rebuild decision (D14) less the four network-state runs (2.5) and the eight network-state ablations in 3.1, dropped on 13 November. The four observed-weather `auto_groups` runs of step 0.8 come from the rerun at `432a86e` (above), so the audit takes both commits; all 354 passed (`audit_cv_results.py --commit 7e0e96a2569f4722c545856aeae96c0170d7ee80 432a86e53e5a9bda366207f7c1a8c562c56751bb`). It checks that each run has its files, was made from a clean commit, has the expected horizons with five folds each, and has summaries equal to its fold means. It also checks that the saved predictions cover every CV row once in its committed fold, are valid, and reproduce the fold scores. The automatic feature-group selection reached the minimum gain we agreed on (D12: 0.1 min RMSE, 0.003 log loss) in 19 of 20 LightGBM comparisons and 13 of 20 XGBoost comparisons. Before the weather selection step it was 20 of 20; LightGBM severity with weather at 24 h now improves by 0.0023, below the minimum. None of the 12 network-transfer comparisons reached it.
 
-The 12 random forest and support vector regression runs of step 0.8 (decision D18) were run on 25–26 November 2026 from commit `a9911e4` on the university machine arrhenius, not on the laptop. They use nested tuning with 20 configurations on the base inputs, in all four feature sets, and are in the step 0.8 table below. All 12 passed the output audit (`audit_cv_results.py --steps 0.8 --arm railway weather forecast weather_forecast --commit a9911e49f28dd22b025dc9bb2b219693e1ff1d94`). The environment differs from the laptop's (x86_64 instead of arm64, numpy 2.5.4, pyarrow 26.0.0, CPU build of torch); each run's `config.json` records it under `runtime`. These runs are not in the counts of 354 and 364 above and not in `forecast_comparisons.py`.
+The 12 random forest and support vector regression runs of step 0.8 (decision D18) were run on 25–26 November 2026 from commit `a9911e4` on the university machine arrhenius, not on the laptop. They use nested tuning with 20 configurations on the base inputs, in all four feature sets, and are in the step 0.8 table below. All 12 passed the output audit (`audit_cv_results.py --steps 0.8 --arm railway weather forecast weather_forecast --commit a9911e49f28dd22b025dc9bb2b219693e1ff1d94`). The environment differs from the laptop's (x86_64 instead of arm64, numpy 2.5.4, pyarrow 26.0.0, CPU build of torch); each run's `config.json` records it under `runtime`. These runs are not in the counts of 354 and 364 above and not in `forecast_comparisons.py`. Their 12 result folders were committed on 30 November 2026; the pull request of the runs (#23) had left them out.
 
 The 364 forecast runs (decision D17, step 10.9, finishing plan B17) were run on 19–20 November 2026 from commit `7300d61`; their four `auto_groups` runs of step 0.8 come from the rerun at `432a86e`. All 364 passed the output audit (`audit_cv_results.py --commit 7300d61bf69e7c504b15a327c48092b6a8532481 432a86e53e5a9bda366207f7c1a8c562c56751bb --arm forecast weather_forecast --accept-b17-dirty-flag`). 356 of them recorded "(uncommitted changes)" although nothing outside `results/` had changed: `cv.git_commit` read its `results/` exclusion relative to `modeling/`, so new advanced results counted as changes. The exclusion is now anchored at the repository top, and the audit option accepts the flag only for forecast runs from `7300d61` (group decision, 20 November 2026). `forecast_comparisons.py` pairs each forecast run with the run of the same step, model and variant in the other feature sets. It writes the differences fold by fold (same folds for both runs), and whether their mean reaches the minimum gain, to `results/forecast_arm_comparisons.csv`. They are exploratory unless both runs use nested tuning. The summary leaves out the recorded-route leakage diagnostic (0.7) and pairs whose two runs have the same inputs at every horizon (group-ablation variants of 3.1 that contain neither run's weather) and keeps ties. For the linear models and boosters:
 
@@ -113,6 +115,59 @@ The transfer from other corridors (step 8.3) uses railway inputs from the three 
 .venv/bin/python frankfurt_munich/advanced_modeling/network_transfer.py
 .venv/bin/python frankfurt_munich/advanced_modeling/sequence_inputs.py
 ```
+
+### Heat and extreme weather (Phase 11)
+
+Phase 11 of the plan (decisions D20–D23) adds two columns, each a feature set of its own: `heat_degree_hours_24h_log` (heat) and `extreme_weather_24h_log` (extreme weather: heat, rain and gusts combined). Its 164 CV runs are the final ones of the project. The inputs (step 11.1), the outcome shares below (11.2) and the feature sets in the experiment code (11.3) are done. None of the 164 runs has been made (30 November 2026).
+
+A run has four switches: observed weather, forecasts, heat and extreme weather. Its name ends with the sources it uses, in that order: `advanced_0_7_lightgbm_heat`, `advanced_0_8_xgboost_forecast_extreme_weather_auto_groups`, and `weather_forecast_heat_extreme_weather` for all weather. The four new feature sets are heat, extreme weather, forecasts plus heat, and forecasts plus extreme weather. All weather has every weather column (48 at 24 h and 6 h, 51 from 1 h on) and exists only for the boosters with nested tuning and automatically chosen feature groups.
+
+The 164 runs are listed in `experiment_specs.phase11_runs`, apart from the runs of the earlier phases, whose names and inputs are unchanged. `--phase11` runs them by the step whose design they repeat:
+
+```bash
+.venv/bin/python frankfurt_munich/advanced_modeling/run_advanced.py 0.7 --phase11 --jobs 4
+.venv/bin/python frankfurt_munich/advanced_modeling/run_advanced.py 0.8 --phase11 --weather-arm heat extreme_weather --jobs 4
+.venv/bin/python frankfurt_munich/advanced_modeling/audit_cv_results.py --phase11 --commit <commit of the runs>
+.venv/bin/python frankfurt_munich/advanced_modeling/phase11_comparisons.py
+```
+
+| Step given with `--phase11` | Runs | What they are |
+| --- | ---: | --- |
+| 0.7 | 24 | Linear and logistic regression, LightGBM and XGBoost with fixed configurations, in the four new feature sets (plan step 11.4) |
+| 0.8 | 56 | LightGBM, XGBoost, random forest and SVR with nested tuning in the four new feature sets; the boosters with automatically chosen feature groups in the four new feature sets and with all weather; XGBoost with nested tuning with forecasts and with observations plus forecasts, which did not exist yet (11.5) |
+| 7.1, 7.2, 7.4 | 32 | MLP and multi-task MLP in the four new feature sets; TabM with a search in the four earlier and the four new feature sets (11.6) |
+| 4.1, 4.3, 4.4, 4.5 | 16 | The two-stage models in the four new feature sets (11.7) |
+| 5.1, 5.3, 5.4 | 36 | The averages, the greedy weighted ensemble and stacking in the four new feature sets (11.7). They read the saved predictions of the step 0.7 runs of the same feature set, so those come first |
+
+Fixed-configuration boosters use the flat search of the observed-weather models when the run has observed weather or forecasts, and the railway one otherwise. Heat and extreme weather alone therefore run with the railway configuration. The weather selection step of `auto_groups` applies to every run with a weather source. With heat or extreme weather alone the run has one weather group, and the step compares keeping it with dropping it. With all weather it has ten groups (four observed, four forecast, heat, extreme weather).
+
+TabM (step 7.4) now searches five settings inside each outer training set: the library default and four drawn from `tuning.SPACES["tabm"]` (decision D22). By group decision of 30 November 2026 these runs keep the names of the earlier TabM runs (`advanced_7_4_tabm` and so on). Reports read the latest run in each folder, so once the new runs exist they replace the runs with the default settings in the tables below. By decision of the same day the TabM runs execute on a GPU, on Kaggle: `run_advanced.py 7.4 --phase11 --device cuda` sends the fits of step 7.4 to the named device (default `cpu`; with several GPUs, choose one per process with `CUDA_VISIBLE_DEVICES`), and `config.json` saves it under `device`. A run saved without that entry was fitted on the CPU. A fit on a GPU need not give exactly the numbers of the same fit on a CPU.
+
+`phase11_comparisons.py` pairs the runs for the eleven comparisons of D21 (36 designs, 396 pairs) and writes the fold-by-fold differences to `results/phase11_comparisons.csv`. Every pair is labelled exploratory (rule 4 of the plan). `run_final.py` and the hold-out gate do not know the new feature sets yet. They learn them with the registration (step 11.10); until then `run_final.py register` must not be used, because it would read a run with heat as railway only.
+
+#### Outcome shares on heat, rain and gust days (step 11.2)
+
+`extreme_weather_outcomes.py` splits the CV prediction rows by whether a station of the planned route was beyond the onset in the 24 hours up to the cutoff: a temperature above 30 °C, more than 30 mm of rain, or a gust above 22 m/s. It writes every number, also fold by fold and for the rows without the condition, to [results/extreme_weather_outcomes.csv](results/extreme_weather_outcomes.csv). The table is descriptive: no model is fitted, no hold-out row is read and nothing is chosen with it. "Folds higher with" counts the folds in which the value is higher with the condition than without. The mean delay is the arrival delay of the journeys that completed.
+
+| Condition | Prediction time | Rows with | Days with | 60+ min or cancelled: with | without | Folds higher with | Mean delay (min): with | without | Folds higher with |
+|---|---|---|---|---|---|---|---|---|---|
+| heat | 24h | 2,448 | 115 | 17.1% | 10.5% | 5 of 5 | 23.7 | 17.5 | 5 of 5 |
+| heat | 6h | 2,307 | 109 | 16.4% | 10.2% | 5 of 5 | 22.9 | 17.7 | 4 of 5 |
+| heat | 1h | 2,371 | 114 | 14.8% | 8.8% | 5 of 5 | 23.1 | 17.6 | 4 of 5 |
+| heat | 20min | 2,341 | 114 | 13.8% | 8.2% | 5 of 5 | 23.1 | 17.6 | 4 of 5 |
+| heat | 0min | 2,340 | 115 | 13.6% | 8.0% | 5 of 5 | 23.1 | 17.6 | 4 of 5 |
+| rain | 24h | 356 | 38 | 13.5% | 11.4% | 3 of 5 | 21.3 | 18.3 | 4 of 5 |
+| rain | 6h | 358 | 32 | 15.1% | 10.9% | 4 of 5 | 22.9 | 18.3 | 3 of 5 |
+| rain | 1h | 345 | 36 | 15.1% | 9.5% | 3 of 5 | 24.6 | 18.3 | 3 of 5 |
+| rain | 20min | 340 | 37 | 14.4% | 8.9% | 3 of 5 | 25.4 | 18.2 | 3 of 5 |
+| rain | 0min | 342 | 37 | 14.3% | 8.6% | 4 of 5 | 25.4 | 18.2 | 3 of 5 |
+| gust | 24h | 314 | 33 | 10.8% | 11.5% | 2 of 5 | 17.7 | 18.4 | 2 of 5 |
+| gust | 6h | 324 | 27 | 11.4% | 11.0% | 2 of 5 | 21.6 | 18.3 | 2 of 5 |
+| gust | 1h | 313 | 34 | 11.8% | 9.6% | 2 of 5 | 22.2 | 18.3 | 2 of 5 |
+| gust | 20min | 308 | 34 | 11.0% | 9.0% | 2 of 5 | 21.9 | 18.3 | 2 of 5 |
+| gust | 0min | 309 | 33 | 11.3% | 8.7% | 2 of 5 | 22.2 | 18.3 | 2 of 5 |
+
+At every prediction time, journeys after heat were more often 60+ min late or cancelled than the others, in all five folds. Rain above 30 mm shows a smaller difference on 32 to 38 days, in three or four of the five folds (fold 1 has a single rain day at 24 h). Gusts above 22 m/s show no consistent difference. The table does not separate heat from the season: the heat rows fall in May to September. By group decision (30 November 2026) it has no snow row.
 
 ### Holdout evaluation
 

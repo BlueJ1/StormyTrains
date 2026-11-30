@@ -16,6 +16,10 @@ own commit with --arm forecast weather_forecast):
 By default only the railway-only and observed-weather runs are audited. --commit takes several
 hashes when runs were repeated at a later commit; each run must record one of them.
 
+--phase11 audits the 164 runs of Phase 11 instead (experiment_specs.phase11_runs; heat, extreme
+weather, the forecast combinations and the runs that Phase 11 adds on earlier feature sets), all
+feature sets unless --arm names some.
+
 --accept-b17-dirty-flag exists for the forecast CV runs (finishing plan B17) only (students' decision, 20 November 2026):
 the forecast runs were made from commit 7300d61, before cv.git_commit anchored its results/
 exclusion at the repository top. Unanchored, it applied only below frankfurt_munich/modeling, so
@@ -36,8 +40,8 @@ from advanced_data import ADVANCED_RESULTS
 from cv import PROBA_COLUMNS, TARGETS
 from data import PREDICTION_TIMES, load_rows
 from experiment_models import MODELS, NEURAL
-from experiment_specs import (ARMS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, NESTED_VARIANT_MODELS, VARIANTS,
-                              registered_runs)
+from experiment_specs import (ARMS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, NESTED_VARIANT_MODELS, PHASE11_ARMS,
+                              PHASE11_STEPS, VARIANTS, phase11_runs, registered_runs)
 from features import CURRENT_DELAY_TIMES
 from metrics import class_log_loss, rmse
 
@@ -162,12 +166,18 @@ def main():
     parser.add_argument("--commit", nargs="+", required=True,
                         help="full commit hashes; each run must record one of them")
     parser.add_argument("--results-dir", type=Path, default=ADVANCED_RESULTS)
-    parser.add_argument("--arm", nargs="+", choices=ARMS, default=DEFAULT_ARMS,
-                        help="audit only these feature sets (default: railway only and observed weather)")
+    parser.add_argument("--arm", nargs="+", choices=(*ARMS, *PHASE11_ARMS),
+                        help="audit only these feature sets (default: railway only and observed weather; "
+                             "with --phase11, all)")
+    parser.add_argument("--phase11", action="store_true", help="audit the runs of Phase 11 instead (D21)")
     parser.add_argument("--accept-b17-dirty-flag", action="store_true",
                         help=f"forecast CV runs (finishing plan B17) only: accept '{B17_COMMIT[:7]} (uncommitted changes)' on them")
     args = parser.parse_args()
-    arms = [run for run in active_arms(args.steps) if run.arm in args.arm]
+    if args.phase11:
+        arms = [run for step in PHASE11_STEPS if step in args.steps for run in phase11_runs(step)
+                if not args.arm or run.arm in args.arm]
+    else:
+        arms = [run for run in active_arms(args.steps) if run.arm in (args.arm or DEFAULT_ARMS)]
     failed = 0
     for run in arms:
         out, problems = audit(run, args.commit, args.results_dir, args.accept_b17_dirty_flag)

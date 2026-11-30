@@ -12,6 +12,7 @@ from _paths import HERE
 from compare import markdown
 from advanced_data import ADVANCED_RESULTS
 from data import PREDICTION_TIMES
+from experiment_specs import SOURCES
 from tuning import SCORE
 
 BEGIN = "<!-- BEGIN ADVANCED CV -->"
@@ -19,8 +20,10 @@ END = "<!-- END ADVANCED CV -->"
 
 
 def arm(config):
-    """The feature set: railway, weather (observed), forecast or weather_forecast (forecast decision D17)."""
-    return "_".join(name for name in ("weather", "forecast") if config.get(name)) or "railway"
+    """The feature set, as experiment_specs.Run.arm names it: railway, weather (observed), forecast,
+    weather_forecast (forecast decision D17), or one with heat or extreme_weather (Phase 11). Runs from
+    before a switch existed have no key for it."""
+    return "_".join(source for source in SOURCES if config.get(source)) or "railway"
 
 
 def run_index(results_dir: Path):
@@ -42,7 +45,8 @@ def reference_table(runs, step):
             continue
         score = SCORE[config["task"]]
         scores = summary.set_index("prediction_time")[f"{score}_mean"]
-        model = config["model"] + ("" if arm(config) == "railway" else f" + {arm(config).replace('_', ' + ')}")
+        added = [source.replace("_", " ") for source in SOURCES if config.get(source)]
+        model = " + ".join([config["model"], *added])
         records.append({"Model": f"[{model}](results/{path.parent.name}/{path.name})",
                         "Search configs": config.get("search", {}).get("n_configs", "fixed"),
                         "Score": score, **{time: scores.get(time, float("nan"))

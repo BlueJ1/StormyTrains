@@ -229,8 +229,8 @@ def saved_average(run, results_dir, prediction_times):
     if run.variant == "plus_neural":
         names += [(step, model) for step in ("7.1", "7.2", "7.3", "7.4")
                   for model in NEURAL[step][index::2]]
-    sources = [latest_run(results_dir, Run(step, model, run.weather, forecast=run.forecast,
-                                          calendar=run.calendar if step.startswith("7.") else ""))
+    sources = [latest_run(results_dir, Run(step, model, calendar=run.calendar if step.startswith("7.") else "",
+                                          **run.arm_flags))
                for step, model in names]
     row_key = ["prediction_time", "fold", "journey_id"]
     cohort = [*row_key, TIME_COLUMN, TARGETS[task]]

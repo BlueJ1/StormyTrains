@@ -1,6 +1,7 @@
-"""CPU tabular networks with training-fold preprocessing."""
+"""Tabular networks with training-fold preprocessing. They run on the CPU; RealMLP and TabM can be sent to a GPU."""
 from __future__ import annotations
 
+import os
 from time import process_time
 
 import numpy as np
@@ -14,6 +15,15 @@ from folds import N_FOLDS, SEED, week_of
 from metrics import CLASSES
 from models import linear_preprocessing
 from representations import REPRESENTATIONS
+
+
+# run_advanced.py --device sets this variable, so that the worker processes of a parallel run read it too.
+DEVICE_VARIABLE = "ADVANCED_TABKIT_DEVICE"
+
+
+def tabkit_device() -> str:
+    """The device RealMLP and TabM are fitted on: the CPU unless run_advanced.py --device names another (step 11.6)."""
+    return os.environ.get(DEVICE_VARIABLE, "cpu")
 
 
 def dense(array):
@@ -140,12 +150,17 @@ class MultiTaskMLP(TorchMLP):
 
 
 class TabKitModel:
-    """Pass a week-held validation set to RealMLP or TabM."""
+    """Pass a week-held validation set to RealMLP or TabM.
 
-    def __init__(self, numeric, categorical, *, task, family, calendar="", epochs=64):
+    settings are passed on to the library as they are (TabM's nested search, step 11.6: n_blocks,
+    d_block, dropout, lr, weight_decay); without them the library's defaults apply. The fit runs on
+    tabkit_device(), with one CPU thread either way."""
+
+    def __init__(self, numeric, categorical, *, task, family, calendar="", epochs=64, **settings):
         self.numeric, self.categorical = numeric, categorical
         self.task, self.family = task, family
         self.calendar, self.epochs = calendar, epochs
+        self.settings = settings
 
     def fit(self, X, y):
         from pytabkit import (RealMLP_TD_Classifier, RealMLP_TD_Regressor, TabM_D_Classifier,
@@ -160,8 +175,9 @@ class TabKitModel:
         factory = factories[self.family][classification]
         metric = "cross_entropy" if classification else "rmse"
         # PyTabKit 1.8 exposes full-training refit for RealMLP only.
-        self.model_ = factory(n_threads=1, device="cpu", random_state=SEED, n_epochs=self.epochs,
-                              n_cv=1, n_refit=int(self.family == "realmlp"), val_metric_name=metric)
+        self.model_ = factory(n_threads=1, device=tabkit_device(), random_state=SEED, n_epochs=self.epochs,
+                              n_cv=1, n_refit=int(self.family == "realmlp"), val_metric_name=metric,
+                              **self.settings)
         self.model_.fit(values, np.asarray(y), val_idxs=validation)
         if classification:
             self.classes_ = self.model_.classes_

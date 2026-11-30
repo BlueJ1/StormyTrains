@@ -112,6 +112,15 @@ SPACES = {
         "epsilon": loguniform(0.01, 1),
         "gamma": loguniform(1e-4, 1),
     },
+    # A simplified grid over the ranges the TabM library searches, under the library's own
+    # parameter names (step 11.6). Layers, width, dropout, learning rate, weight decay.
+    "tabm": {
+        "n_blocks": [2, 3, 4, 5],
+        "d_block": [128, 256, 512, 1024],
+        "dropout": [0.0, 0.1, 0.2, 0.3, 0.4, 0.5],
+        "lr": loguniform(1e-4, 3e-3),
+        "weight_decay": [0.0, 1e-4, 1e-3, 1e-2, 1e-1],
+    },
 }
 
 

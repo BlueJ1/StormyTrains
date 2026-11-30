@@ -10,6 +10,7 @@ from history_features import FEATURE_COLUMNS_BY_GROUP  # noqa: E402
 from holiday_features import FEATURES as HOLIDAYS  # noqa: E402
 from weather_features import FEATURE_COLUMNS as WEATHER  # noqa: E402
 from forecast_columns import FORECAST  # noqa: E402
+from extreme_weather_columns import EXTREME_LOG, HEAT_LOG  # noqa: E402
 
 TIMETABLE = (("planned_travel_min",), ("train_type", "starts_at_origin"))
 CALENDAR = ((), ("hour", "weekday", "month"))
@@ -21,14 +22,16 @@ PHASE2_GROUPS.update({group: (tuple(c for c in columns if c != "current_delay"),
                       for group, columns in FEATURE_COLUMNS_BY_GROUP.items()})
 
 
-def feature_groups(prediction_time: str, weather: bool = False, forecast: bool = False):
+def feature_groups(prediction_time: str, weather: bool = False, forecast: bool = False,
+                   heat: bool = False, extreme_weather: bool = False):
     """Disjoint feature groups for the full set of new features (Phase 2), for the group
     ablations and selections of Phase 3.
 
     weather adds the observed (DWD) groups and forecast the GFS forecast groups (forecast
     decision D17). The two never share a group, so the group ablation (step 3.1) and the group
     selections (automatically chosen groups in step 0.8, nested group selection in step 3.3)
-    keep or drop them separately."""
+    keep or drop them separately. heat and extreme_weather each add a weather group of one
+    column (Phase 11, decision D20)."""
     groups = {
         "timetable": TIMETABLE,
         "calendar": (tuple(HOLIDAYS), CALENDAR[1]),
@@ -51,12 +54,20 @@ def feature_groups(prediction_time: str, weather: bool = False, forecast: bool =
             "forecast_wind": (tuple(c for c in FORECAST if "wind" in c or "gust" in c), ()),
             "forecast_snow": (tuple(c for c in FORECAST if "snow" in c), ()),
         })
+    if heat:
+        groups["heat"] = ((HEAT_LOG,), ())
+    if extreme_weather:
+        groups["extreme_weather"] = ((EXTREME_LOG,), ())
     return groups
 
 
 def feature_columns(prediction_time: str, weather: bool = False, *,
-                    feature_set: str = "base", forecast: bool = False) -> tuple[list[str], list[str]]:
-    """Return numeric and categorical columns for a named feature set."""
+                    feature_set: str = "base", forecast: bool = False, heat: bool = False,
+                    extreme_weather: bool = False) -> tuple[list[str], list[str]]:
+    """Return numeric and categorical columns for a named feature set.
+
+    weather, forecast, heat and extreme_weather add the columns of that weather source
+    (heat and extreme weather: one column each, Phase 11)."""
     if feature_set not in ("base", "recorded_route_diagnostic", "all_groups", *PHASE2_GROUPS):
         raise ValueError(f"unknown feature set {feature_set!r}")
     numeric, categorical = map(list, TIMETABLE)
@@ -70,6 +81,10 @@ def feature_columns(prediction_time: str, weather: bool = False, *,
         numeric.extend(WEATHER)
     if forecast:
         numeric.extend(FORECAST)
+    if heat:
+        numeric.append(HEAT_LOG)
+    if extreme_weather:
+        numeric.append(EXTREME_LOG)
     added = PHASE2_GROUPS if feature_set == "all_groups" else (feature_set,)
     for group in added:
         if group == "delay_dynamics" and prediction_time not in CURRENT_DELAY_TIMES:

@@ -15,7 +15,7 @@ from extra_models import log_shifted, make_catboost, make_ebm
 from models import make_lightgbm, make_lightgbm_classifier
 from run_linear_models import RUNS
 from run_tuned_models import MODELS as TUNED_MODELS
-from tuning import SCORE, SPACES, fixed_configurations
+from tuning import SCORE, SPACES, fixed_configurations, sample_configs
 
 LINEAR = ("linear_regression", "logistic_regression")
 LIGHTGBM = ("lightgbm", "lightgbm_classifier")
@@ -32,6 +32,9 @@ NEURAL = {"7.1": ("mlp", "mlp_classifier"), "7.2": ("multitask", "multitask_clas
           "7.3": ("tabgns", "tabgns_classifier"),
           "7.4": ("realmlp", "realmlp_classifier", "tabm", "tabm_classifier"),
           "7.5": ("sequence_gru", "sequence_gru_classifier")}
+TABM = ("tabm", "tabm_classifier")
+# TabM's library default, written out, as the first of the five candidates of its nested search (step 11.6).
+TABM_DEFAULT = {"d_block": 512, "dropout": 0.1, "lr": 0.002, "n_blocks": 3, "weight_decay": 0.0}
 
 # The eight flat searches of the first models that supply the fixed configurations
 # (config.json) and the top-five averages of the configuration bagging, step 5.2 (search_results.csv).
@@ -78,8 +81,15 @@ for models in NEURAL.values():
     for name in models:
         family = name.removesuffix("_classifier")
         task = "delay" if family == name else "severity"
-        space = SPACES["mlp"] if family in ("mlp", "multitask", "sequence_gru") else None
+        space = (SPACES["mlp"] if family in ("mlp", "multitask", "sequence_gru")
+                 else SPACES["tabm"] if family == "tabm" else None)
         MODELS[name] = task, partial(make_neural, family=family, task=task), space
+
+
+def tabm_candidates():
+    """The five candidate settings of TabM's nested search (step 11.6, confirmed 30 November 2026):
+    the library default and the four that the search's sampler and seed draw from SPACES["tabm"]."""
+    return [dict(TABM_DEFAULT), *sample_configs(SPACES["tabm"], n=4)]
 
 
 def flat_search_path(model, weather):

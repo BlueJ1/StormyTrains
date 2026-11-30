@@ -78,15 +78,11 @@ import pandas as pd
 import _paths  # noqa: F401  shared modelling code and dataset builders
 from advanced_data import ADVANCED
 from data import DATA, ROW_KEY, TIME_COLUMN, merge_inputs
+from extreme_weather_columns import EXTREME, EXTREME_LOG, FEATURES, GUST, HEAT, HEAT_LOG, PARTS, RAIN  # noqa: F401
 from holdout_gate import REGISTRY, committed_registration
 from weather_features import ROUTES, branch_routes, cutoff_utc, hourly_table
 
 HEAT_C, RAIN_24H_MM, GUST_MS = 30.0, 30.0, 22.0
-HEAT, RAIN, GUST = "heat_degree_hours_24h", "rain_excess_24h_mm", "gust_excess_24h"
-PARTS = [HEAT, RAIN, GUST]
-EXTREME = "extreme_weather_24h"
-HEAT_LOG, EXTREME_LOG = f"{HEAT}_log", f"{EXTREME}_log"
-FEATURES = (HEAT_LOG, EXTREME_LOG)
 ONSETS = {"heat_c": HEAT_C, "rain_24h_mm": RAIN_24H_MM, "gust_ms": GUST_MS}
 WEIGHTS = Path(__file__).resolve().parent / "extreme_weather_weights.json"
 WEIGHTS_FINGERPRINT = "advanced/extreme_weather_weights.json"  # its name among the registration's checksums
