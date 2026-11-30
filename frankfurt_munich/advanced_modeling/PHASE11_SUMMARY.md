@@ -148,10 +148,10 @@ These are the final runs of the project.
 11. Score them on the hold-out weeks.
 12. Write the results into the report.
 
-# 13. Points the group still has to confirm
+# 13. Three points settled on 30 November
 
-These are decision D23 of the modelling plan. The first two are in the plan as written unless the group says otherwise.
+These are decision D23 of the modelling plan. A group member left them to the AI assistant that drafted this round, which decided as follows.
 
-- **TabM on the earlier sets.** Because TabM now gets a search, it is run again on the four earlier sets of inputs (8 of the 32 neural-network runs). Without this, a tuned TabM with heat would be compared with an untuned TabM without it.
-- **All weather together.** The models that choose their own inputs are also run once with every weather input at the same time (4 runs). Their selection step keeps all ten groups of weather inputs, none, or all but one, so it shows whether dropping a single group helps, not which subset is best. This set is not part of the final evaluation.
-- **The finishing plan** (owners and dates) has not been updated for this round yet.
+- **TabM on the earlier sets: kept.** Because TabM now gets a search, it is run again on the four earlier sets of inputs (8 of the 32 neural-network runs). Without this, a tuned TabM with heat would be compared with an untuned TabM without it.
+- **All weather together: kept.** The models that choose their own inputs are also run once with every weather input at the same time (4 runs). Their selection step keeps all ten groups of weather inputs, none, or all but one, so it shows whether dropping a single group helps, not which subset is best. This set is not part of the final evaluation.
+- **The finishing plan: updated.** It now has the decision for this round (Q14) and five steps (H1 to H5). Their due dates are proposed from the report dates and are the group's to move; owners are still empty.
