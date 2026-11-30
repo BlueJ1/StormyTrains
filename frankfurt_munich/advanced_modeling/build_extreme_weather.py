@@ -36,11 +36,12 @@ there.
 
 HOLD-OUT BUILD. Before any hold-out file is read, the hold-out gate
 (holdout_gate.py) must pass and the weights file must be the one of the
-committed registration: run_final.py stores its checksum there when a
-registered model uses one of the two columns. The file's onsets must also equal
-the ones in this module. With --inputs-dir other than the default, the weights
-are read from and written to that directory unless --weights is given, so that
-a trial build does not replace the committed file.
+committed registration: run_final.py stores its checksum there for every
+registration with a Phase 11 feature set. The file is read once, and that one
+read is checked, parsed and named in the audit. The file's onsets must also
+equal the ones in this module. With --inputs-dir other than the default, the
+weights are read from and written to that directory unless --weights is given,
+so that a trial build does not replace the committed file.
 
 TIME. The cutoff bounds the hour label of an observation, not the time DWD
 published it. The publication delay is not measured (modelling plan, rule 2),
@@ -67,6 +68,7 @@ Run from the project root:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -76,7 +78,7 @@ import pandas as pd
 import _paths  # noqa: F401  shared modelling code and dataset builders
 from advanced_data import ADVANCED
 from data import DATA, ROW_KEY, TIME_COLUMN, merge_inputs
-from holdout_gate import REGISTRY, committed_registration, fingerprint_files
+from holdout_gate import REGISTRY, committed_registration
 from weather_features import ROUTES, branch_routes, cutoff_utc, hourly_table
 
 HEAT_C, RAIN_24H_MM, GUST_MS = 30.0, 30.0, 22.0
@@ -142,21 +144,29 @@ def combine(values: pd.DataFrame, weights: dict[str, float]) -> pd.DataFrame:
     return values
 
 
-def weights_digest(path: Path) -> str:
-    return fingerprint_files({WEIGHTS_FINGERPRINT: path})[WEIGHTS_FINGERPRINT]
+def checksum(content: bytes) -> str:
+    """SHA-256, as holdout_gate.fingerprint_files computes it for the registration."""
+    return hashlib.sha256(content).hexdigest()
 
 
-def registered_weights(registry: Path, path: Path) -> dict[str, float]:
-    """The stored weights for the hold-out build, refused unless they are the registered ones.
+def default_weights(inputs_dir: Path) -> Path:
+    """The committed file for the default inputs directory, however it is written; else a file in `inputs_dir`."""
+    return WEIGHTS if inputs_dir.resolve() == ADVANCED.resolve() else inputs_dir / WEIGHTS.name
 
-    Called before any hold-out file is read."""
+
+def registered_weights(registry: Path, path: Path) -> tuple[dict[str, float], str]:
+    """The stored weights for the hold-out build and their checksum, refused unless they are the registered ones.
+
+    Called before any hold-out file is read. The file is read once: the bytes that are checked are the bytes
+    that are parsed, so replacing the file afterwards changes nothing."""
     registration = committed_registration(registry)
-    if registration["development_fingerprints"].get(WEIGHTS_FINGERPRINT) != weights_digest(path):
+    content = path.read_bytes()
+    if registration["development_fingerprints"].get(WEIGHTS_FINGERPRINT) != checksum(content):
         raise PermissionError(f"{path} is not the weights file of the committed registration")
-    stored = json.loads(path.read_text())
+    stored = json.loads(content)
     if stored["onsets"] != ONSETS or set(stored["weights"]) != set(PARTS):
         raise PermissionError(f"{path} was computed with other onsets or parts than this module's")
-    return stored["weights"]
+    return stored["weights"], checksum(content)
 
 
 def main(argv=None):
@@ -169,9 +179,9 @@ def main(argv=None):
                              "when --inputs-dir is given")
     args = parser.parse_args(argv)
     if args.weights is None:
-        args.weights = WEIGHTS if args.inputs_dir == ADVANCED else args.inputs_dir / WEIGHTS.name
+        args.weights = default_weights(args.inputs_dir)
     if args.split == "holdout":
-        weights = registered_weights(args.registry, args.weights)
+        weights, weights_sha256 = registered_weights(args.registry, args.weights)
     rows = pd.read_parquet(DATA / f"prediction_rows_{args.split}.parquet",
                            columns=[*ROW_KEY, TIME_COLUMN, *(["fold"] if args.split == "cv" else [])])
     timetable = pd.read_parquet(args.inputs_dir / f"timetable_{args.split}.parquet",
@@ -193,7 +203,9 @@ def main(argv=None):
             "weights_by_prediction_time": {str(time): weights_from(group) for time, group
                                            in values.groupby("prediction_time", observed=True)},
         }
-        args.weights.write_text(json.dumps(calibration, indent=2) + "\n")
+        content = (json.dumps(calibration, indent=2) + "\n").encode()
+        args.weights.write_bytes(content)
+        weights_sha256 = checksum(content)
     output = combine(values, weights)
     output.to_parquet(args.inputs_dir / f"extreme_weather_{args.split}.parquet", index=False,
                       compression="zstd")
@@ -202,7 +214,7 @@ def main(argv=None):
     audit = {
         "rows": len(output),
         "weights": weights,
-        "weights_sha256": weights_digest(args.weights),
+        "weights_sha256": weights_sha256,
         "known": {str(k): int(v) for k, v in
                   output.groupby("prediction_time", observed=True)[EXTREME].count().items()},
         "rows_with_window_before_first_hour":

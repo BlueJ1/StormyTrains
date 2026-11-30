@@ -32,7 +32,7 @@ Each prediction is made at five moments: 24 hours, 6 hours, 1 hour, 20 minutes a
 
 # 3. Where we stand
 
-- The best model so far is a tuned LightGBM that also chooses which groups of railway inputs it uses (section 6). With railway inputs only, it reaches an RMSE of 24.28 minutes at 24 hours and 23.41 minutes at departure. Always predicting the average delay gives 25.42 and 25.40 minutes. For severity it reaches a log loss of 0.918 and 0.821, against 0.968 and 0.896 for always predicting the overall class shares.
+- The best model so far among those whose settings were tuned without the weeks they are scored on (section 8) is a LightGBM that also chooses which groups of railway inputs it uses (section 6). With railway inputs only, it reaches an RMSE of 24.28 minutes at 24 hours and 23.41 minutes at departure. Always predicting the average delay gives 25.42 and 25.40 minutes. For severity it reaches a log loss of 0.918 and 0.821, against 0.968 and 0.896 for always predicting the overall class shares. A LightGBM with fixed settings and all railway inputs scores slightly better at departure (23.33 minutes, 0.817), but its settings were chosen on the weeks it is scored on.
 - Observed weather (14 columns from the German weather service, such as temperature, rain, wind and snow at the stations along the route) has not improved any model.
 - Weather forecasts (9 columns from the GFS forecast model, covering the hours of the planned journey) did better than observed weather, but not better than railway information alone.
 - On the hold-out weeks, scored for the second time on 24 November, no model with weather or forecasts beat its railway-only version by the minimum gain. Observed weather made the delay prediction at 24 hours worse by 0.14 minutes.
@@ -62,8 +62,8 @@ An observation counts as known from the hour it is labelled with. We have not me
 
 Every model is trained with railway inputs plus one of the sets of weather inputs in the table. The railway inputs come in two versions:
 
-- **Basic railway inputs:** train type, planned travel time, whether the train starts in Frankfurt, hour, weekday and month, and from 1 hour on the current delay. Used by 140 of the 164 runs: the quick screen, the tuned standard models, the neural networks, the two-stage models and the ensembles.
-- **Full railway inputs:** the basic ones plus holidays, the planned route, how the delay developed on the way to Frankfurt, and how reliable the same service was in recent days and weeks. Used by the 24 runs in which the model chooses its own inputs, and by the analysis of single inputs (section 9).
+- **Basic railway inputs:** train type, planned travel time, whether the train starts in Frankfurt, hour, weekday and month, and from 1 hour on the current delay. Used by 140 of the 164 runs: the quick screen, the tuned standard models, the neural networks, the two-stage models, the ensembles, and four of the eight added XGBoost forecast runs.
+- **Full railway inputs:** the basic ones plus holidays, the planned route, how the delay developed on the way to Frankfurt, and how reliable the same service was in recent days and weeks. Used by the 24 runs in which the model chooses its own inputs (20, and the other four added XGBoost forecast runs), and by the analysis of single inputs (section 9).
 
 A run with weather is always compared with the run that has the same railway inputs.
 
@@ -92,13 +92,13 @@ We repeat the comparison across several kinds of model, because a single model's
 | Quick screen | Logistic and linear regression; LightGBM and XGBoost with fixed settings | A first reading, and the building block for the two-stage models, the ensembles and the feature analysis | 24 |
 | Standard models, tuned | LightGBM, XGBoost, random forest, support vector regression | The models named in the report, each with its own search for good settings | 28 |
 | Tuned models that choose their own inputs | LightGBM and XGBoost that also decide which groups of railway and weather inputs to keep | LightGBM in this form was the best model at every prediction time; it shows whether the new columns survive when the model may drop them | 20 |
-| XGBoost, missing forecast runs | Tuned XGBoost with forecasts and with observed weather plus forecasts | These were skipped earlier; with them XGBoost has every set of inputs | 8 |
+| XGBoost, missing forecast runs | Tuned XGBoost with forecasts and with observed weather plus forecasts, plain (4 runs) and choosing its own inputs (4 runs) | These were skipped earlier; with them XGBoost has every set of inputs | 8 |
 | Neural networks | MLP, multi-task MLP, TabM | A different family from tree models. TabM is also run again on the four earlier sets, because it now gets a search of its own | 32 |
 | Two-stage models | Four ways of splitting the problem, such as first "cancelled or not", then "how late" | Extreme weather may act mainly through cancellations or through very long delays | 16 |
 | Ensembles | Plain averages, a weighted average, and stacking of several models | They show whether a gain survives when several models are combined | 36 |
 | | | **Total** | **164** |
 
-Not repeated with the new columns, by decision of the group: CatBoost, the explainable boosting machine, the distributional models, and the neural networks TabGNS, RealMLP and GRU; and, among the methods built on other models, averaging over random seeds, calibration, other loss functions, one model pooled over all prediction times, and the network-wide delay feature.
+Not repeated with the new columns, by decision of the group: CatBoost, the explainable boosting machine, the distributional models, and the neural networks TabGNS, RealMLP and GRU; and, among the methods built on other models, averaging over random seeds and over the best few settings, calibration, other loss functions, one model pooled over all prediction times, and the network-wide delay feature.
 
 # 8. How the settings of a model are chosen
 
@@ -120,9 +120,9 @@ Where a run is compared with another, both use the same rows and the same groups
 
 1. All new runs are checked for errors and compared in tables.
 2. For each task and prediction time, the candidates are the kinds of model that have cross-validation results for all eight sets of inputs. The one with the best railway-only cross-validation score is registered, with all eight sets, before the hold-out weeks are touched. TabM cannot be a candidate, because its library cannot retrain it on all 95 weeks.
-3. The two new columns are built for the hold-out weeks with the weights stored from the development weeks. The build refuses any other weights file, and nothing is estimated from the hold-out weeks.
+3. The two new columns are built for the hold-out weeks with the weights stored from the development weeks. The build refuses any other weights file. No weight, threshold or model choice is taken from the hold-out weeks.
 4. The registered models are retrained on all 95 weeks and scored once on the 23 hold-out weeks.
-5. Each comparison gets a 95% interval, computed by resampling whole weeks. There are 16 comparisons (the 11 above and 5 among the earlier sets), two tasks and five prediction times, so 160 intervals. About eight of them would exclude zero by chance alone. The report states this, and a single interval that excludes zero is not read as a finding on its own (decided by the group).
+5. Each comparison gets a 95% interval, computed by resampling whole weeks. There are 16 comparisons (the 11 above and 5 among the earlier sets), two tasks and five prediction times, so 160 intervals. Eight is the number that would exclude zero by chance if no comparison had a real difference; it can be fewer, because two registered models that turn out identical give an interval of exactly zero. The report states this, and a single interval that excludes zero is not read as a finding on its own (decided by the group).
 6. The report's result tables and text are written from this evaluation.
 
 These are the final runs of the project.
@@ -137,7 +137,7 @@ These are the final runs of the project.
 
 1. Build the two columns (done, for the 95 development weeks).
 2. Outcome shares on extreme days.
-3. Teach the experiment code the four new sets of inputs.
+3. Teach the experiment code the five new sets of inputs.
 4. Quick screen.
 5. Tuned standard models and the models that choose their own inputs.
 6. Neural networks.

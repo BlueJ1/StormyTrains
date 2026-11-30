@@ -449,8 +449,11 @@ def evaluation_fingerprints(registration, inputs_dir, *, splits=("cv", "holdout"
         if features & group:
             required.add(filename)
     paths = {}
-    if features & set(EXTREME_FEATURES):
-        # The hold-out build of these columns checks its weights against this checksum (build_extreme_weather.py).
+    # Heat and extreme weather: by the feature set of a registered model (the flags that step 11.3 adds), also
+    # when its selection step dropped the column, so that every Phase 11 registration holds the checksum that
+    # the hold-out build of the columns checks its weights against (build_extreme_weather.py).
+    if (features & set(EXTREME_FEATURES)
+            or any(spec.get("heat") or spec.get("extreme_weather") for spec in registration["finalists"])):
         required.add("extreme_weather")
         paths[WEIGHTS_FINGERPRINT] = EXTREME_WEIGHTS
     for split in splits:

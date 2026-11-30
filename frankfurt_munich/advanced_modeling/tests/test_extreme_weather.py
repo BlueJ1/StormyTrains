@@ -6,9 +6,10 @@ import pandas as pd
 import pytest
 
 import build_extreme_weather
+from advanced_data import ADVANCED
 from build_extreme_weather import (EXTREME, EXTREME_LOG, GUST, GUST_MS, HEAT, HEAT_C, HEAT_LOG, ONSETS, PARTS, RAIN,
-                                   RAIN_24H_MM, WEIGHTS, WEIGHTS_FINGERPRINT, branch_parts, combine,
-                                   hourly_tables, parts, weights_from)
+                                   RAIN_24H_MM, WEIGHTS, WEIGHTS_FINGERPRINT, branch_parts, checksum, combine,
+                                   default_weights, hourly_tables, parts, weights_from)
 from weather_features import ROUTES
 
 STATIONS = sorted({eva for evas in ROUTES.values() for eva in evas})
@@ -159,7 +160,7 @@ def build_inputs(tmp_path, monkeypatch, split, tables):
 
 
 def registration_with(path):
-    return {"development_fingerprints": {WEIGHTS_FINGERPRINT: build_extreme_weather.weights_digest(path)}}
+    return {"development_fingerprints": {WEIGHTS_FINGERPRINT: checksum(path.read_bytes())}}
 
 
 def no_reads(monkeypatch):
@@ -175,6 +176,8 @@ def test_cv_build_with_another_inputs_dir_leaves_the_committed_weights_alone(tmp
     assert WEIGHTS.read_bytes() == committed
     stored = json.loads((inputs / WEIGHTS.name).read_text())
     assert stored["onsets"] == ONSETS and set(stored["weights"]) == set(PARTS)
+    audit = json.loads((inputs / "extreme_weather_cv_audit.json").read_text())
+    assert audit["weights_sha256"] == checksum((inputs / WEIGHTS.name).read_bytes())
     output = pd.read_parquet(inputs / "extreme_weather_cv.parquet")
     assert output[EXTREME].gt(0).tolist() == [False, True, True, False]
 
@@ -191,7 +194,32 @@ def test_holdout_build_uses_the_registered_weights_and_does_not_change_them(tmp_
     assert output[EXTREME].gt(0).any()
     np.testing.assert_allclose(output[EXTREME], output[HEAT] + 2 * output[RAIN] + 3 * output[GUST])
     audit = json.loads((inputs / "extreme_weather_holdout_audit.json").read_text())
-    assert audit["weights_sha256"] == build_extreme_weather.weights_digest(weights)
+    assert audit["weights_sha256"] == checksum(before)
+
+
+def test_holdout_build_uses_the_bytes_it_checked_when_the_file_is_replaced_afterwards(tmp_path, monkeypatch):
+    inputs = build_inputs(tmp_path, monkeypatch, "holdout", stormy())
+    weights = tmp_path / "weights.json"
+    weights.write_text(json.dumps({"onsets": ONSETS, "weights": {HEAT: 1.0, RAIN: 2.0, GUST: 3.0}}))
+    registered = checksum(weights.read_bytes())
+    monkeypatch.setattr(build_extreme_weather, "committed_registration", lambda path: registration_with(weights))
+    compute = build_extreme_weather.parts
+
+    def replace_then_compute(rows, tables):  # runs after the check, before the weights are applied
+        weights.write_text(json.dumps({"onsets": ONSETS, "weights": {HEAT: 1.0, RAIN: 20.0, GUST: 30.0}}))
+        return compute(rows, tables)
+    monkeypatch.setattr(build_extreme_weather, "parts", replace_then_compute)
+    build_extreme_weather.main(["--inputs-dir", str(inputs), "--split", "holdout", "--weights", str(weights)])
+    output = pd.read_parquet(inputs / "extreme_weather_holdout.parquet")
+    assert output[RAIN].gt(0).any() and checksum(weights.read_bytes()) != registered
+    np.testing.assert_allclose(output[EXTREME], output[HEAT] + 2 * output[RAIN] + 3 * output[GUST])
+    assert json.loads((inputs / "extreme_weather_holdout_audit.json").read_text())["weights_sha256"] == registered
+
+
+def test_default_weights_file_follows_the_inputs_directory_however_it_is_written(tmp_path):
+    assert default_weights(ADVANCED) == WEIGHTS
+    assert default_weights(ADVANCED / "nested" / ".." / ".." / ADVANCED.name) == WEIGHTS
+    assert default_weights(tmp_path) == tmp_path / WEIGHTS.name
 
 
 def test_holdout_build_refuses_before_any_read_when_the_gate_fails(tmp_path, monkeypatch):
@@ -240,5 +268,11 @@ def test_registration_stores_the_checksum_of_the_weights_with_the_new_columns(tm
     assert WEIGHTS_FINGERPRINT not in without and "advanced/extreme_weather_cv.parquet" not in without
     for column in (HEAT_LOG, EXTREME_LOG):
         development = run_final.evaluation_fingerprints(spec(["hour", column]), inputs, splits=("cv",))
-        assert development[WEIGHTS_FINGERPRINT] == build_extreme_weather.weights_digest(WEIGHTS)
+        assert development[WEIGHTS_FINGERPRINT] == checksum(WEIGHTS.read_bytes())
+        assert "advanced/extreme_weather_cv.parquet" in development
+    # A model of a Phase 11 feature set whose selection step dropped the column: the checksum is stored all the same.
+    for flag in ("heat", "extreme_weather"):
+        dropped = {"finalists": [{"features": {"24h": ["hour"]}, flag: True}]}
+        development = run_final.evaluation_fingerprints(dropped, inputs, splits=("cv",))
+        assert development[WEIGHTS_FINGERPRINT] == checksum(WEIGHTS.read_bytes())
         assert "advanced/extreme_weather_cv.parquet" in development
