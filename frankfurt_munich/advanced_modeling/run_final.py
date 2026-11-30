@@ -37,6 +37,7 @@ from forecast_columns import FORECAST
 from final_analysis import (calibration_reliability, example_risk_trajectories,
                             paired_bootstrap_ci, paired_error_table)
 from group_selection import columns_for, greedy_groups, lightgbm_contributions
+from build_extreme_weather import FEATURES as EXTREME_FEATURES, WEIGHTS as EXTREME_WEIGHTS, WEIGHTS_FINGERPRINT
 from holdout_gate import REGISTRY, committed_registration, fingerprint_files, source_fingerprints
 from report_cv import run_index
 from representations import REPRESENTATIONS, extreme_weather, route_representation
@@ -448,6 +449,10 @@ def evaluation_fingerprints(registration, inputs_dir, *, splits=("cv", "holdout"
         if features & group:
             required.add(filename)
     paths = {}
+    if features & set(EXTREME_FEATURES):
+        # The hold-out build of these columns checks its weights against this checksum (build_extreme_weather.py).
+        required.add("extreme_weather")
+        paths[WEIGHTS_FINGERPRINT] = EXTREME_WEIGHTS
     for split in splits:
         for name in ("journeys", "prediction_rows"):
             paths[f"data/{name}_{split}.parquet"] = DATA / f"{name}_{split}.parquet"

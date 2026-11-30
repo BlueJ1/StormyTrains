@@ -28,9 +28,23 @@ PARTS. Each is an amount beyond an onset, averaged over the route stations:
 extreme_weather_24h = heat + w_rain * rain + w_gust * gust, where
 w = mean non-zero heat part / mean non-zero part over the CV rows. An average
 rain or gust event thus counts like an average heat event, in degree-hours.
-The weights use weather only, no outcomes. The CV build computes them and
-writes them to extreme_weather_weights.json (committed); the hold-out build
-reads them from there.
+The weights use weather only, no outcomes. They are computed once on the rows
+of all five CV folds, so the value of a validation fold's row uses weights that
+its own weather helped to set. The CV build computes them and writes them to
+extreme_weather_weights.json (committed); the hold-out build reads them from
+there.
+
+HOLD-OUT BUILD. Before any hold-out file is read, the hold-out gate
+(holdout_gate.py) must pass and the weights file must be the one of the
+committed registration: run_final.py stores its checksum there when a
+registered model uses one of the two columns. The file's onsets must also equal
+the ones in this module. With --inputs-dir other than the default, the weights
+are read from and written to that directory unless --weights is given, so that
+a trial build does not replace the committed file.
+
+TIME. The cutoff bounds the hour label of an observation, not the time DWD
+published it. The publication delay is not measured (modelling plan, rule 2),
+so the newest hour may not have been available to a system in use.
 
 MODEL COLUMNS. heat_degree_hours_24h_log = log(1 + heat_degree_hours_24h) and
 extreme_weather_24h_log = log(1 + extreme_weather_24h). The logarithm shortens
@@ -62,7 +76,7 @@ import pandas as pd
 import _paths  # noqa: F401  shared modelling code and dataset builders
 from advanced_data import ADVANCED
 from data import DATA, ROW_KEY, TIME_COLUMN, merge_inputs
-from holdout_gate import REGISTRY, committed_registration
+from holdout_gate import REGISTRY, committed_registration, fingerprint_files
 from weather_features import ROUTES, branch_routes, cutoff_utc, hourly_table
 
 HEAT_C, RAIN_24H_MM, GUST_MS = 30.0, 30.0, 22.0
@@ -71,7 +85,9 @@ PARTS = [HEAT, RAIN, GUST]
 EXTREME = "extreme_weather_24h"
 HEAT_LOG, EXTREME_LOG = f"{HEAT}_log", f"{EXTREME}_log"
 FEATURES = (HEAT_LOG, EXTREME_LOG)
+ONSETS = {"heat_c": HEAT_C, "rain_24h_mm": RAIN_24H_MM, "gust_ms": GUST_MS}
 WEIGHTS = Path(__file__).resolve().parent / "extreme_weather_weights.json"
+WEIGHTS_FINGERPRINT = "advanced/extreme_weather_weights.json"  # its name among the registration's checksums
 
 
 def hourly_tables() -> dict[str, pd.DataFrame]:
@@ -126,15 +142,36 @@ def combine(values: pd.DataFrame, weights: dict[str, float]) -> pd.DataFrame:
     return values
 
 
-def main():
+def weights_digest(path: Path) -> str:
+    return fingerprint_files({WEIGHTS_FINGERPRINT: path})[WEIGHTS_FINGERPRINT]
+
+
+def registered_weights(registry: Path, path: Path) -> dict[str, float]:
+    """The stored weights for the hold-out build, refused unless they are the registered ones.
+
+    Called before any hold-out file is read."""
+    registration = committed_registration(registry)
+    if registration["development_fingerprints"].get(WEIGHTS_FINGERPRINT) != weights_digest(path):
+        raise PermissionError(f"{path} is not the weights file of the committed registration")
+    stored = json.loads(path.read_text())
+    if stored["onsets"] != ONSETS or set(stored["weights"]) != set(PARTS):
+        raise PermissionError(f"{path} was computed with other onsets or parts than this module's")
+    return stored["weights"]
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--inputs-dir", type=Path, default=ADVANCED)
     parser.add_argument("--split", choices=("cv", "holdout"), default="cv")
     parser.add_argument("--registry", type=Path, default=REGISTRY)
-    parser.add_argument("--weights", type=Path, default=WEIGHTS)
-    args = parser.parse_args()
+    parser.add_argument("--weights", type=Path,
+                        help="default: the committed file, or <inputs-dir>/extreme_weather_weights.json "
+                             "when --inputs-dir is given")
+    args = parser.parse_args(argv)
+    if args.weights is None:
+        args.weights = WEIGHTS if args.inputs_dir == ADVANCED else args.inputs_dir / WEIGHTS.name
     if args.split == "holdout":
-        committed_registration(args.registry)
+        weights = registered_weights(args.registry, args.weights)
     rows = pd.read_parquet(DATA / f"prediction_rows_{args.split}.parquet",
                            columns=[*ROW_KEY, TIME_COLUMN, *(["fold"] if args.split == "cv" else [])])
     timetable = pd.read_parquet(args.inputs_dir / f"timetable_{args.split}.parquet",
@@ -146,7 +183,7 @@ def main():
         weights = weights_from(values)
         known = values[PARTS].notna().all(axis=1)
         calibration = {
-            "onsets": {"heat_c": HEAT_C, "rain_24h_mm": RAIN_24H_MM, "gust_ms": GUST_MS},
+            "onsets": ONSETS,
             "weights": weights,
             "rows": int(known.sum()),
             "mean_of_non_zero": {part: float(values.loc[values[part] > 0, part].mean()) for part in PARTS},
@@ -157,8 +194,6 @@ def main():
                                            in values.groupby("prediction_time", observed=True)},
         }
         args.weights.write_text(json.dumps(calibration, indent=2) + "\n")
-    else:
-        weights = json.loads(args.weights.read_text())["weights"]
     output = combine(values, weights)
     output.to_parquet(args.inputs_dir / f"extreme_weather_{args.split}.parquet", index=False,
                       compression="zstd")
@@ -167,6 +202,7 @@ def main():
     audit = {
         "rows": len(output),
         "weights": weights,
+        "weights_sha256": weights_digest(args.weights),
         "known": {str(k): int(v) for k, v in
                   output.groupby("prediction_time", observed=True)[EXTREME].count().items()},
         "rows_with_window_before_first_hour":

@@ -1,10 +1,14 @@
 """The heat and extreme-weather inputs (build_extreme_weather.py)."""
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from build_extreme_weather import (EXTREME, EXTREME_LOG, GUST, GUST_MS, HEAT, HEAT_C, HEAT_LOG, PARTS, RAIN,
-                                   RAIN_24H_MM, branch_parts, combine, hourly_tables, parts, weights_from)
+import build_extreme_weather
+from build_extreme_weather import (EXTREME, EXTREME_LOG, GUST, GUST_MS, HEAT, HEAT_C, HEAT_LOG, ONSETS, PARTS, RAIN,
+                                   RAIN_24H_MM, WEIGHTS, WEIGHTS_FINGERPRINT, branch_parts, combine,
+                                   hourly_tables, parts, weights_from)
 from weather_features import ROUTES
 
 STATIONS = sorted({eva for evas in ROUTES.values() for eva in evas})
@@ -54,6 +58,19 @@ def test_window_is_the_24_hour_labels_ending_with_the_weather_hour():
         tables["t"].loc[hour + pd.Timedelta(hours=offset), FIRST] = 37.0
         heat = parts(rows_at([hour]), tables)[HEAT].iloc[0]
         assert heat == pytest.approx(7 / len(NUERNBERG) if counted else 0), offset
+
+
+def test_rain_and_gust_windows_have_the_same_24_hour_labels():
+    """Rain is the excess of the 24-hour total, so the window decides whether two showers add up."""
+    hour = pd.Timestamp("2025-01-15 12:00", tz="UTC")
+    for offset, counted in ((-24, False), (-23, True), (1, False)):
+        tables = calm()
+        tables["p"].loc[hour, FIRST] = 20.0
+        tables["p"].loc[hour + pd.Timedelta(hours=offset), FIRST] = 20.0
+        tables["g"].loc[hour + pd.Timedelta(hours=offset), FIRST] = 26.0
+        out = parts(rows_at([hour]), tables).iloc[0]
+        assert out[RAIN] == pytest.approx(10 / len(NUERNBERG) if counted else 0), offset
+        assert out[GUST] == pytest.approx(4 / len(NUERNBERG) if counted else 0), offset
 
 
 def test_same_weather_gives_the_same_value_on_both_branches():
@@ -118,3 +135,110 @@ def test_real_observations_match_a_computation_by_hand():
         assert row.weather_hour_utc == hour
         np.testing.assert_allclose([getattr(row, HEAT), getattr(row, RAIN), getattr(row, GUST)],
                                    [heat, rain, gust], atol=1e-9)
+
+
+def stormy():
+    """Synthetic tables with heat, rain and gusts on 15 January 2025, so that every part has a weight."""
+    tables = calm()
+    day = pd.date_range("2025-01-15 06:00", periods=6, freq="h", tz="UTC")
+    tables["t"].loc[day, FIRST], tables["p"].loc[day, FIRST], tables["g"].loc[day, FIRST] = 34.0, 9.0, 27.0
+    return tables
+
+
+def build_inputs(tmp_path, monkeypatch, split, tables):
+    """Synthetic prediction rows and timetable for main(), in a temporary data directory."""
+    rows = rows_at(["2025-01-14 12:00", "2025-01-15 12:00", "2025-01-15 18:00", "2025-01-16 12:00"])
+    data, inputs = tmp_path / "data", tmp_path / "inputs"
+    data.mkdir(), inputs.mkdir()
+    keys = rows[["journey_id", "prediction_time", "predicted_at"]]
+    rows.drop(columns="weather_branch").assign(fold=[0, 1, 0, 1]).to_parquet(data / f"prediction_rows_{split}.parquet")
+    keys.assign(weather_branch=rows.weather_branch).to_parquet(inputs / f"timetable_{split}.parquet")
+    monkeypatch.setattr(build_extreme_weather, "DATA", data)
+    monkeypatch.setattr(build_extreme_weather, "hourly_tables", lambda: tables)
+    return inputs
+
+
+def registration_with(path):
+    return {"development_fingerprints": {WEIGHTS_FINGERPRINT: build_extreme_weather.weights_digest(path)}}
+
+
+def no_reads(monkeypatch):
+    def read(*args, **kwargs):
+        raise AssertionError("a data file was read before the hold-out checks passed")
+    monkeypatch.setattr(build_extreme_weather.pd, "read_parquet", read)
+
+
+def test_cv_build_with_another_inputs_dir_leaves_the_committed_weights_alone(tmp_path, monkeypatch):
+    committed = WEIGHTS.read_bytes()
+    inputs = build_inputs(tmp_path, monkeypatch, "cv", stormy())
+    build_extreme_weather.main(["--inputs-dir", str(inputs)])
+    assert WEIGHTS.read_bytes() == committed
+    stored = json.loads((inputs / WEIGHTS.name).read_text())
+    assert stored["onsets"] == ONSETS and set(stored["weights"]) == set(PARTS)
+    output = pd.read_parquet(inputs / "extreme_weather_cv.parquet")
+    assert output[EXTREME].gt(0).tolist() == [False, True, True, False]
+
+
+def test_holdout_build_uses_the_registered_weights_and_does_not_change_them(tmp_path, monkeypatch):
+    inputs = build_inputs(tmp_path, monkeypatch, "holdout", stormy())
+    weights = tmp_path / "weights.json"
+    weights.write_text(json.dumps({"onsets": ONSETS, "weights": {HEAT: 1.0, RAIN: 2.0, GUST: 3.0}}))
+    before = weights.read_bytes()
+    monkeypatch.setattr(build_extreme_weather, "committed_registration", lambda path: registration_with(weights))
+    build_extreme_weather.main(["--inputs-dir", str(inputs), "--split", "holdout", "--weights", str(weights)])
+    assert weights.read_bytes() == before
+    output = pd.read_parquet(inputs / "extreme_weather_holdout.parquet")
+    assert output[EXTREME].gt(0).any()
+    np.testing.assert_allclose(output[EXTREME], output[HEAT] + 2 * output[RAIN] + 3 * output[GUST])
+    audit = json.loads((inputs / "extreme_weather_holdout_audit.json").read_text())
+    assert audit["weights_sha256"] == build_extreme_weather.weights_digest(weights)
+
+
+def test_holdout_build_refuses_before_any_read_when_the_gate_fails(tmp_path, monkeypatch):
+    def reject(path):
+        raise PermissionError("no committed registration")
+    monkeypatch.setattr(build_extreme_weather, "committed_registration", reject)
+    no_reads(monkeypatch)
+    with pytest.raises(PermissionError, match="no committed registration"):
+        build_extreme_weather.main(["--inputs-dir", str(tmp_path), "--split", "holdout"])
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("stored, registered, message", [
+    ({"onsets": ONSETS, "weights": {HEAT: 1.0, RAIN: 2.0, GUST: 3.0}}, "another file", "not the weights file"),
+    ({"onsets": ONSETS, "weights": {HEAT: 1.0, RAIN: 2.0, GUST: 3.0}}, None, "not the weights file"),
+    ({"onsets": ONSETS | {"heat_c": 32.0}, "weights": {HEAT: 1.0, RAIN: 2.0, GUST: 3.0}}, "same", "other onsets"),
+    ({"onsets": ONSETS, "weights": {HEAT: 1.0, RAIN: 2.0}}, "same", "other onsets or parts"),
+])
+def test_holdout_build_refuses_weights_that_are_not_the_registered_ones(tmp_path, monkeypatch, stored, registered,
+                                                                         message):
+    """Twice the rain weight, a registration from before Phase 11, other onsets, a missing part."""
+    weights, other = tmp_path / "weights.json", tmp_path / "other.json"
+    weights.write_text(json.dumps(stored))
+    other.write_text(json.dumps(stored | {"weights": {HEAT: 1.0, RAIN: 4.0, GUST: 3.0}}))
+    registration = {"development_fingerprints": {}} if registered is None else registration_with(
+        weights if registered == "same" else other)
+    monkeypatch.setattr(build_extreme_weather, "committed_registration", lambda path: registration)
+    no_reads(monkeypatch)
+    with pytest.raises(PermissionError, match=message):
+        build_extreme_weather.main(["--split", "holdout", "--weights", str(weights)])
+
+
+def test_registration_stores_the_checksum_of_the_weights_with_the_new_columns(tmp_path, monkeypatch):
+    import run_final
+
+    data, inputs, source = tmp_path / "data", tmp_path / "data" / "advanced", tmp_path / "modeling"
+    inputs.mkdir(parents=True), source.mkdir()
+    for name in ("journeys", "prediction_rows"):
+        (data / f"{name}_cv.parquet").write_bytes(b"rows")
+    for name in ("timetable", "history", "weather", "extreme_weather"):
+        (inputs / f"{name}_cv.parquet").write_bytes(b"inputs")
+    monkeypatch.setattr(run_final, "HERE", source)
+    monkeypatch.setattr(run_final, "DATA", data)
+    spec = lambda columns: {"finalists": [{"features": {"24h": columns}}]}
+    without = run_final.evaluation_fingerprints(spec(["hour"]), inputs, splits=("cv",))
+    assert WEIGHTS_FINGERPRINT not in without and "advanced/extreme_weather_cv.parquet" not in without
+    for column in (HEAT_LOG, EXTREME_LOG):
+        development = run_final.evaluation_fingerprints(spec(["hour", column]), inputs, splits=("cv",))
+        assert development[WEIGHTS_FINGERPRINT] == build_extreme_weather.weights_digest(WEIGHTS)
+        assert "advanced/extreme_weather_cv.parquet" in development
