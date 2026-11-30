@@ -1,0 +1,145 @@
+{
+  "name": "advanced_0_8_lightgbm_classifier_forecast_all_groups_no_month_hour",
+  "step": "0.8",
+  "task": "severity",
+  "model": "lightgbm_classifier",
+  "target": "severity_class",
+  "weather": false,
+  "forecast": true,
+  "features": {
+    "24h": {
+      "numeric": [
+        "planned_travel_min",
+        "forecast_origin_temperature_c",
+        "forecast_destination_temperature_c",
+        "forecast_route_temp_max_c",
+        "forecast_route_temp_min_c",
+        "forecast_route_precip_max_mm",
+        "forecast_route_precip_total_mm",
+        "forecast_route_wind_max_ms",
+        "forecast_route_gust_max_ms",
+        "forecast_route_snow_depth_cm",
+        "planned_stops",
+        "upstream_planned_min",
+        "public_holiday_he",
+        "public_holiday_bw",
+        "school_holiday_he",
+        "school_holiday_bw",
+        "school_holiday_by",
+        "bridge_day",
+        "day_before_holiday",
+        "day_after_holiday",
+        "service_severe_or_cancelled_rate_7d",
+        "service_mean_delay_min_7d",
+        "service_severe_or_cancelled_rate_28d",
+        "service_mean_delay_min_28d",
+        "corridor_severe_or_cancelled_rate_24h",
+        "corridor_mean_delay_min_24h"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "weekday",
+        "route_id"
+      ]
+    }
+  },
+  "feature_set": "all_groups",
+  "variant": "all_groups_no_month_hour",
+  "evaluation": "nested tuning, exploratory variant",
+  "git_commit": "b5b203ba169169a33d0f095288a52427a115abfa (uncommitted changes)",
+  "chosen": {
+    "24h": {
+      "1": {
+        "config_id": 18,
+        "params": {
+          "cat_smooth": 18.495216589727264,
+          "colsample_bytree": 0.6750422788523309,
+          "learning_rate": 0.007236338464200444,
+          "min_child_samples": 109,
+          "n_estimators": 261,
+          "num_leaves": 9,
+          "reg_alpha": 0.001455796149025199,
+          "reg_lambda": 0.9004606022643074,
+          "subsample": 0.8387821809211412
+        }
+      },
+      "2": {
+        "config_id": 18,
+        "params": {
+          "cat_smooth": 18.495216589727264,
+          "colsample_bytree": 0.6750422788523309,
+          "learning_rate": 0.007236338464200444,
+          "min_child_samples": 109,
+          "n_estimators": 261,
+          "num_leaves": 9,
+          "reg_alpha": 0.001455796149025199,
+          "reg_lambda": 0.9004606022643074,
+          "subsample": 0.8387821809211412
+        }
+      },
+      "3": {
+        "config_id": 18,
+        "params": {
+          "cat_smooth": 18.495216589727264,
+          "colsample_bytree": 0.6750422788523309,
+          "learning_rate": 0.007236338464200444,
+          "min_child_samples": 109,
+          "n_estimators": 261,
+          "num_leaves": 9,
+          "reg_alpha": 0.001455796149025199,
+          "reg_lambda": 0.9004606022643074,
+          "subsample": 0.8387821809211412
+        }
+      },
+      "4": {
+        "config_id": 18,
+        "params": {
+          "cat_smooth": 18.495216589727264,
+          "colsample_bytree": 0.6750422788523309,
+          "learning_rate": 0.007236338464200444,
+          "min_child_samples": 109,
+          "n_estimators": 261,
+          "num_leaves": 9,
+          "reg_alpha": 0.001455796149025199,
+          "reg_lambda": 0.9004606022643074,
+          "subsample": 0.8387821809211412
+        }
+      },
+      "5": {
+        "config_id": 18,
+        "params": {
+          "cat_smooth": 18.495216589727264,
+          "colsample_bytree": 0.6750422788523309,
+          "learning_rate": 0.007236338464200444,
+          "min_child_samples": 109,
+          "n_estimators": 261,
+          "num_leaves": 9,
+          "reg_alpha": 0.001455796149025199,
+          "reg_lambda": 0.9004606022643074,
+          "subsample": 0.8387821809211412
+        }
+      }
+    }
+  },
+  "search": {
+    "n_configs": 20,
+    "selection": "inner mean log_loss"
+  },
+  "runtime": {
+    "python": "3.13.7",
+    "architecture": "arm64",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "pyarrow": "25.0.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "interpret-core": "0.7.8",
+    "torch": "2.9.1",
+    "pytabkit": "1.8.0"
+  },
+  "created": "2026-11-30T14:24:02"
+}

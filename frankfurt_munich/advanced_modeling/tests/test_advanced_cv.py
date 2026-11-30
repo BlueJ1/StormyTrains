@@ -249,3 +249,29 @@ def test_network_training_excludes_validation_run_and_report_week(tmp_path, monk
     model = transfer.fit_network(path, (train_week,), ("validation-run",))
 
     np.testing.assert_allclose(model.predict(pairs[transfer.CONTEXT]), 5.0)
+
+
+def test_no_month_hour_variants_drop_only_month_and_hour(tmp_path, monkeypatch):
+    """Decision D19: the variants keep every other column of the feature set they start from."""
+    import run_advanced
+    from experiment_specs import MONTH_HOUR, NO_MONTH_HOUR, Run
+    from features import feature_columns
+
+    seen = {}
+
+    def fake_search(rows, prediction_time, task, factory, configs, numeric, categorical, **kwargs):
+        seen[prediction_time] = (list(numeric), list(categorical))
+        raise StopIteration
+
+    monkeypatch.setattr(run_advanced, "nested_search", fake_search)
+    monkeypatch.setattr(run_advanced, "load_advanced_rows", lambda *args, **kwargs: None)
+    for variant, feature_set in NO_MONTH_HOUR.items():
+        for weather, forecast in ((False, False), (True, True)):
+            run = Run("0.8", "lightgbm", weather, variant=variant, nested=True, forecast=forecast)
+            with pytest.raises(StopIteration):
+                run_advanced.evaluate_run(run, inputs_dir=tmp_path, results_dir=tmp_path,
+                                          prediction_times=("1h",))
+            numeric, categorical = feature_columns("1h", weather, feature_set=feature_set, forecast=forecast)
+            assert seen["1h"][0] == numeric
+            assert seen["1h"][1] == [column for column in categorical if column not in MONTH_HOUR]
+            assert "weekday" in seen["1h"][1] and not set(MONTH_HOUR) & set(seen["1h"][1])

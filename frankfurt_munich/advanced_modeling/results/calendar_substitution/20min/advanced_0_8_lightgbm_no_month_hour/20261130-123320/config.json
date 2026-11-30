@@ -1,0 +1,120 @@
+{
+  "name": "advanced_0_8_lightgbm_no_month_hour",
+  "step": "0.8",
+  "task": "delay",
+  "model": "lightgbm",
+  "target": "arrival_delay_min",
+  "weather": false,
+  "forecast": false,
+  "features": {
+    "20min": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "weekday"
+      ]
+    }
+  },
+  "feature_set": "base",
+  "variant": "no_month_hour",
+  "evaluation": "nested tuning, exploratory variant",
+  "git_commit": "b5b203ba169169a33d0f095288a52427a115abfa (uncommitted changes)",
+  "chosen": {
+    "20min": {
+      "1": {
+        "config_id": 0,
+        "params": {
+          "cat_smooth": 5.6115164153345045,
+          "colsample_bytree": 0.9655000144869412,
+          "learning_rate": 0.1001303991139125,
+          "min_child_samples": 46,
+          "n_estimators": 160,
+          "num_leaves": 8,
+          "reg_alpha": 0.0017073967431528124,
+          "reg_lambda": 21.42302175774105,
+          "subsample": 0.8005575058716043
+        }
+      },
+      "2": {
+        "config_id": 0,
+        "params": {
+          "cat_smooth": 5.6115164153345045,
+          "colsample_bytree": 0.9655000144869412,
+          "learning_rate": 0.1001303991139125,
+          "min_child_samples": 46,
+          "n_estimators": 160,
+          "num_leaves": 8,
+          "reg_alpha": 0.0017073967431528124,
+          "reg_lambda": 21.42302175774105,
+          "subsample": 0.8005575058716043
+        }
+      },
+      "3": {
+        "config_id": 0,
+        "params": {
+          "cat_smooth": 5.6115164153345045,
+          "colsample_bytree": 0.9655000144869412,
+          "learning_rate": 0.1001303991139125,
+          "min_child_samples": 46,
+          "n_estimators": 160,
+          "num_leaves": 8,
+          "reg_alpha": 0.0017073967431528124,
+          "reg_lambda": 21.42302175774105,
+          "subsample": 0.8005575058716043
+        }
+      },
+      "4": {
+        "config_id": 5,
+        "params": {
+          "cat_smooth": 21.137059440645725,
+          "colsample_bytree": 0.5181977532625877,
+          "learning_rate": 0.04204647637909148,
+          "min_child_samples": 38,
+          "n_estimators": 174,
+          "num_leaves": 226,
+          "reg_alpha": 1.2604664585649468,
+          "reg_lambda": 49.830438374949125,
+          "subsample": 0.9474136752138245
+        }
+      },
+      "5": {
+        "config_id": 14,
+        "params": {
+          "cat_smooth": 43.25432427964556,
+          "colsample_bytree": 0.9025114082794403,
+          "learning_rate": 0.005144367003206811,
+          "min_child_samples": 33,
+          "n_estimators": 349,
+          "num_leaves": 10,
+          "reg_alpha": 0.0030162092627967776,
+          "reg_lambda": 0.0487613652796118,
+          "subsample": 0.9714548519562596
+        }
+      }
+    }
+  },
+  "search": {
+    "n_configs": 20,
+    "selection": "inner mean rmse"
+  },
+  "runtime": {
+    "python": "3.13.7",
+    "architecture": "x86_64",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "pyarrow": "25.0.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "interpret-core": "0.7.8",
+    "torch": "2.9.1+cpu",
+    "pytabkit": "1.8.0"
+  },
+  "created": "2026-11-30T12:33:20"
+}

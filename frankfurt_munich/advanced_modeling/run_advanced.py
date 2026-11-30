@@ -21,9 +21,9 @@ from data import PREDICTION_TIMES, TIME_COLUMN, load_rows
 from ensembles import cv_ensemble, ensemble_recipe, saved_average
 from experiment_models import (FLAT_SEARCHES, LIGHTGBM, LINEAR, MODELS, NEURAL, TABM, fixed_factory, flat_choices,
                                flat_search_path, tabm_candidates, variant_model)
-from experiment_specs import (AUTO_VARIANTS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, NESTED_VARIANT_MODELS,
-                              PHASE11_ARMS, PHASE11_STEPS, SEARCH_CONFIGS, ARMS, VARIANTS, Run, latest_run,
-                              nested_feature_variants, phase11_runs, registered_runs, tuning_reference,
+from experiment_specs import (AUTO_VARIANTS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, MONTH_HOUR, NESTED_VARIANT_MODELS,
+                              NO_MONTH_HOUR, PHASE11_ARMS, PHASE11_STEPS, SEARCH_CONFIGS, ARMS, VARIANTS, Run,
+                              latest_run, nested_feature_variants, phase11_runs, registered_runs, tuning_reference,
                               weather_group_variants)
 from features import CURRENT_DELAY_TIMES, PHASE2_GROUPS, feature_columns, feature_groups
 from group_selection import ablations, columns_for, cv_importance, nested_groups
@@ -66,6 +66,8 @@ def evaluate_run(run: Run, *, inputs_dir: Path, results_dir: Path, prediction_ti
         feature_set = "recorded_route_diagnostic"
     elif run.variant in PHASE2_GROUPS or run.variant == "all_groups":
         feature_set = run.variant
+    elif run.variant in NO_MONTH_HOUR:
+        feature_set = NO_MONTH_HOUR[run.variant]
     else:
         feature_set = "base"
     all_metrics, all_predictions, features, tables = [], [], {}, []
@@ -79,6 +81,8 @@ def evaluate_run(run: Run, *, inputs_dir: Path, results_dir: Path, prediction_ti
             numeric, categorical = feature_columns(prediction_time, feature_set=feature_set, **run.arm_flags)
             if dummy_reference:
                 numeric, categorical = [], []
+            if run.variant in NO_MONTH_HOUR:
+                categorical = [column for column in categorical if column not in MONTH_HOUR]
             if run.step == "1.3" or run.variant.startswith("route_"):
                 categorical.append("route_id")
             if run.step.startswith("3."):
@@ -412,8 +416,8 @@ def main():
                              "with CUDA_VISIBLE_DEVICES")
     parser.add_argument("--compare-only", action="store_true", help="compare saved runs without refitting")
     parser.add_argument("--calendar", choices=VARIANTS["1.1"], help="Phase 1 calendar encoding for neural runs")
-    parser.add_argument("--nested-variant", choices=(*AUTO_VARIANTS, *PHASE2_GROUPS, "all_groups", *REPRESENTATIONS,
-                                                      "route_target"))
+    parser.add_argument("--nested-variant", choices=(*AUTO_VARIANTS, *PHASE2_GROUPS, "all_groups", *NO_MONTH_HOUR,
+                                                      *REPRESENTATIONS, "route_target"))
     args = parser.parse_args()
     if args.n_configs is not None and (args.n_configs < 1 or args.step not in ("0.8", "6.1")):
         parser.error("--n-configs must be positive and applies only to steps 0.8 and 6.1")
