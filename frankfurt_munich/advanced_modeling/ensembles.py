@@ -14,9 +14,9 @@ from sklearn.linear_model import LinearRegression, LogisticRegression
 import _paths  # noqa: F401  shared modelling code and dataset builders
 from cv import PROBA_COLUMNS, TARGETS, class_probabilities, score_fold
 from data import TIME_COLUMN
-from experiment_models import (CATBOOST, FLAT_SEARCHES, LIGHTGBM, LINEAR, MODELS, NEURAL, XGBOOST, fixed_factory,
+from experiment_models import (FLAT_SEARCHES, MODELS, configuration_source, fixed_factory,
                                flat_search_path, top_flat_factories)
-from experiment_specs import Run, latest_run, tuning_reference
+from experiment_specs import average_members, fitted_members, latest_run, tuning_reference
 from folds import cv_folds, inner_folds
 from metrics import CLASSES, EPS, class_log_loss, rmse
 from tuning import SCORE
@@ -209,29 +209,17 @@ def ensemble_recipe(run, prediction_time, results_dir):
         details["config_ids"] = {fold: choice["config_id"] for fold, choice in chosen.items()}
         return variant, lambda fold: [partial(factory, **chosen[str(fold)]["params"])], details
 
-    task_index = LIGHTGBM.index(model)
-    names = [model, XGBOOST[task_index]]
-    if variant in ("greedy", "stack"):
-        names.append(LINEAR[task_index])
+    names = fitted_members(model, variant)
     base = [fixed_factory(name, weather, prediction_time) for name in names]
-    return variant, lambda _: base, {"members": names}
+    # where each member's fixed configuration comes from (None: fixed settings, no search), for the tables of 11.9
+    sources = {name: configuration_source(name, weather) for name in names}
+    return variant, lambda _: base, {"members": names, "configuration_sources": sources}
 
 
 def saved_average(run, results_dir, prediction_times):
     """Combine the matched CV predictions directly, with no extra model fitting."""
-    index = LIGHTGBM.index(run.model)
     task = MODELS[run.model][0]
-    names = [("0.7", run.model), ("0.7", XGBOOST[index])]
-    if run.variant in ("plus_linear", "plus_catboost", "plus_neural"):
-        names.append(("0.7", LINEAR[index]))
-    if run.variant in ("plus_catboost", "plus_neural"):
-        names.append(("6.1", CATBOOST[index]))
-    if run.variant == "plus_neural":
-        names += [(step, model) for step in ("7.1", "7.2", "7.3", "7.4")
-                  for model in NEURAL[step][index::2]]
-    sources = [latest_run(results_dir, Run(step, model, calendar=run.calendar if step.startswith("7.") else "",
-                                          **run.arm_flags))
-               for step, model in names]
+    sources = [latest_run(results_dir, member) for member in average_members(run)]
     row_key = ["prediction_time", "fold", "journey_id"]
     cohort = [*row_key, TIME_COLUMN, TARGETS[task]]
     prediction_columns = PROBA_COLUMNS if task == "severity" else ["predicted_delay"]

@@ -20,11 +20,16 @@ hashes when runs were repeated at a later commit; each run must record one of th
 weather, the forecast combinations and the runs that Phase 11 adds on earlier feature sets), all
 feature sets unless --arm names some. For these runs the audit also checks that the saved
 configuration is that of the run (metadata_problems): its name, step, task, model, variant and
-feature set, the nested search with its number of candidates and selection steps, the flat search
-a fixed configuration comes from, and the feature set of an average's members. A TabM run made
-before Phase 11, which has no search and lies in the same folder, fails this check.
+feature set are recorded and right; the nested search has the planned number of candidates and
+selection steps, and the settings chosen in every outer fold are the planned candidate with that
+number (for TabM the five saved candidates are those of step 11.6); a fixed configuration comes
+from exactly the planned flat search; an average's members are the step 0.7 runs of the same
+feature set; and the weighted ensemble and stacking name their fitted members and the flat search
+of each. A TabM run made before Phase 11, which has no search and lies in the same folder, fails
+this check.
 
-The exit code is 1 when a run fails or no run matches the selection, and 0 otherwise.
+The exit code is 0 when every selected run passes, 1 when a run fails, and 2 when no run matches
+the selection.
 
 --accept-b17-dirty-flag exists for the forecast CV runs (finishing plan B17) only (students' decision, 20 November 2026):
 the forecast runs were made from commit 7300d61, before cv.git_commit anchored its results/
@@ -45,11 +50,13 @@ import _paths  # noqa: F401  shared modelling code and dataset builders
 from advanced_data import ADVANCED_RESULTS
 from cv import PROBA_COLUMNS, TARGETS
 from data import PREDICTION_TIMES, load_rows
-from experiment_models import MODELS, NEURAL, TABM
+from experiment_models import MODELS, NEURAL, TABM, configuration_source, tabm_candidates
 from experiment_specs import (ARMS, AUTO_VARIANTS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, NESTED_VARIANT_MODELS,
-                              PHASE11_ARMS, PHASE11_STEPS, SOURCES, VARIANTS, phase11_runs, registered_runs)
+                              PHASE11_ARMS, PHASE11_STEPS, SOURCES, VARIANTS, average_members, fitted_members,
+                              phase11_runs, registered_runs)
 from features import CURRENT_DELAY_TIMES
 from metrics import class_log_loss, rmse
+from tuning import sample_configs
 
 STEPS = ["0.7", "0.8", *VARIANTS, "3.1", "3.2", "3.3", "3.4", *DECOMPOSED, "4.2", "5.1", "5.2",
          "5.3", "5.4", "6.1", "6.2", "6.3", "6.5", "6.6", *NEURAL, "8.2", "8.3", "8.4"]
@@ -95,10 +102,17 @@ def commit_ok(recorded, commits, run, accept_flagged=False):
 
 
 def candidates(run):
-    """How many settings the nested search of a Phase 11 run tries (steps 11.5 and 11.6)."""
+    """The settings that the nested search of a Phase 11 run tries (steps 11.5 and 11.6), as JSON saves them."""
     if run.model in TABM:
-        return 5
-    return 8 if run.step in NEURAL else run.n_configs
+        configs = tabm_candidates()
+    else:
+        configs = sample_configs(MODELS[run.model][2], n=8 if run.step in NEURAL else run.n_configs)
+    return json.loads(json.dumps(configs))
+
+
+def feature_set(config):
+    """The switches of the feature set in a saved configuration; a switch that is not recorded reads as off."""
+    return {source: bool(config.get(source, False)) for source in SOURCES}
 
 
 def metadata_problems(run, config, phase11=False, results_dir=None):
@@ -109,14 +123,14 @@ def metadata_problems(run, config, phase11=False, results_dir=None):
     730 runs of the earlier phases pass, apart from the eight TabM runs with the library's default
     settings: TabM now has a search (step 11.6) and the new runs are saved in the same folders.
 
-    With phase11, also what only a run made by the Phase 11 code records: name and task, the number
-    of candidates of the search, its selection steps, the flat search of a fixed configuration, and
-    the feature set of the members of an average (read from results_dir)."""
+    With phase11, the configuration must be the one that the Phase 11 code writes for this run
+    (phase11_problems): every entry above must be recorded, and the search, the fixed configuration
+    and the members must be the planned ones."""
     problems = []
     for key, expected in (("step", run.step), ("model", run.model), ("variant", run.variant)):
         if config.get(key, expected) != expected:
             problems.append(f"{key} {config[key]!r}, expected {expected!r}")
-    saved = {source: bool(config.get(source, False)) for source in SOURCES}
+    saved = feature_set(config)
     if saved != run.arm_flags:
         used = "_".join(source for source in SOURCES if saved[source]) or "railway"
         problems.append(f"feature set {used}, expected {run.arm}")
@@ -126,33 +140,68 @@ def metadata_problems(run, config, phase11=False, results_dir=None):
             " (a TabM run with the library's default settings, made before Phase 11)" if run.model in TABM else ""))
     if not run.nested and search is not None:
         problems.append("a nested search is recorded for a run without one")
-    if not phase11:
-        return problems
+    return problems + (phase11_problems(run, config, results_dir) if phase11 else [])
+
+
+def phase11_problems(run, config, results_dir):
+    """What only a run made by the Phase 11 code records, checked against the plan.
+
+    Identity: name, task, step, model, variant and the four switches are all recorded. Search
+    (11.5, 11.6): the number of candidates, the selection steps, and in every outer fold the chosen
+    settings are the planned candidate with that number; for TabM the five candidates themselves
+    are saved and are those of step 11.6. Fixed configuration: exactly the flat search of the plan
+    (the railway-only one with heat or extreme weather alone, the observed-weather one with
+    forecasts; none for a model without a search). Averages (5.1): the members are the step 0.7
+    runs of the same feature set, in the planned order. Weighted ensemble and stacking (5.3, 5.4):
+    the fitted members and the flat search of each."""
+    problems = [f"{key} is not recorded" for key in ("step", "model", "variant", *SOURCES) if key not in config]
     for key, expected in (("name", run.name), ("task", task_of(run))):
         if config.get(key) != expected:
             problems.append(f"{key} {config.get(key)!r}, expected {expected!r}")
+    search = config.get("search")
     if run.nested and search is not None:
-        if search.get("n_configs") != candidates(run):
-            problems.append(f"search over {search.get('n_configs')} candidates, expected {candidates(run)}")
+        planned = candidates(run)
+        if search.get("n_configs") != len(planned):
+            problems.append(f"search over {search.get('n_configs')} candidates, expected {len(planned)}")
         if run.model in TABM and "candidates" not in search:
             problems.append("the TabM candidates are not recorded")
+        elif run.model in TABM and search["candidates"] != planned:
+            problems.append("the TabM candidates are not the five of step 11.6")
         expected = {"feature_selection": run.variant in AUTO_VARIANTS,
                     "weather_selection": run.variant == "auto_groups" and run.weather_groups}
         for step, wanted in expected.items():
             if (step in search) != wanted:
                 problems.append(f"{step} {'missing' if wanted else 'recorded for a run without it'}")
-    source = config.get("configuration_source")
-    if source and Path(source).parts[0].endswith("_weather") != run.flat_weather:
-        problems.append(f"fixed configuration from {source}, expected the "
-                        f"{'observed-weather' if run.flat_weather else 'railway-only'} flat search")
-    for member in config.get("members", []):
-        member_config = results_dir / member / "config.json"
-        if not member_config.is_file():
-            problems.append(f"member {member} is missing")
-            continue
-        member_config = json.loads(member_config.read_text())
-        if {source: bool(member_config.get(source, False)) for source in SOURCES} != run.arm_flags:
-            problems.append(f"member {member} has another feature set")
+        decisions = [decision for folds in config.get("chosen", {}).values() for decision in folds.values()]
+        other = sum(not isinstance(decision.get("config_id"), int) or not 0 <= decision["config_id"] < len(planned)
+                    or decision.get("params") != planned[decision["config_id"]] for decision in decisions)
+        if not decisions:
+            problems.append("the chosen settings of the search are not recorded")
+        elif other:
+            problems.append(f"the chosen settings are not the planned candidate in {other} of {len(decisions)} "
+                            "outer folds")
+    expected = None if run.nested or run.step == "5.1" else configuration_source(run.model, run.flat_weather)
+    if config.get("configuration_source") != expected:
+        problems.append(f"fixed configuration from {config.get('configuration_source') or 'no flat search'}, "
+                        f"expected {expected or 'none'}")
+    if run.step == "5.1":
+        members = config.get("members", [])
+        expected = [member.name for member in average_members(run)]
+        if [Path(member).parts[0] for member in members] != expected:
+            problems.append(f"members {members}, expected the newest runs of {', '.join(expected)}")
+        for member in members:
+            member_config = results_dir / member / "config.json"
+            if not member_config.is_file():
+                problems.append(f"member {member} is missing")
+            elif feature_set(json.loads(member_config.read_text())) != run.arm_flags:
+                problems.append(f"member {member} has another feature set")
+    if run.step in ("5.3", "5.4"):
+        names = fitted_members(run.model, run.variant)
+        expected = {"members": names,
+                    "configuration_sources": {name: configuration_source(name, run.flat_weather) for name in names}}
+        recipes = config.get("combination", {})
+        if not recipes or any({key: recipe.get(key) for key in expected} != expected for recipe in recipes.values()):
+            problems.append(f"the fitted members or their configurations are not the planned ones ({expected})")
     return problems
 
 

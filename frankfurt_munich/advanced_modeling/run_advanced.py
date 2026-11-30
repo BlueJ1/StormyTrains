@@ -202,7 +202,8 @@ def evaluate_run(run: Run, *, inputs_dir: Path, results_dir: Path, prediction_ti
         elif run.step == "0.8" and run.variant:
             config["evaluation"] = "nested tuning, exploratory variant"
         if run.model in TABM:
-            config["search"]["candidates"] = "the library default and four drawn settings (step 11.6)"
+            # the library default and four drawn settings (step 11.6), written out so that the audit can check them
+            config["search"]["candidates"] = configs
     if group_choices:
         config["group_choices"] = group_choices
     if combinations:
@@ -338,7 +339,13 @@ def compare_to_base(run, out, results_dir, *, require_reference=False):
         return  # all weather exists only with automatically chosen groups: no plain run to compare with (step 11.5)
     task = MODELS[run.model][0]
     if run.step in ("5.1", "5.3", "5.4"):
-        compare_ensemble_to_members(run, out, results_dir, task)
+        try:
+            compare_ensemble_to_members(run, out, results_dir, task)
+        except FileNotFoundError as error:
+            # a member run, or its saved predictions (which are not in git), is not on this machine
+            if require_reference:
+                raise
+            print(f"{run.name}: comparison pending its member runs ({error})", flush=True)
         return
     if run.step == "1.3":
         reference_run = Run("1.3", run.model, variant="route_native")

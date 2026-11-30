@@ -277,6 +277,31 @@ def ensemble_runs(step):
                 yield Run(step, model, weather, "geometric")
 
 
+def average_members(run):
+    """The saved runs whose predictions an average of step 5.1 combines, in the order config.json lists them."""
+    index = LIGHTGBM.index(run.model)
+    names = [("0.7", run.model), ("0.7", XGBOOST[index])]
+    if run.variant in ("plus_linear", "plus_catboost", "plus_neural"):
+        names.append(("0.7", LINEAR[index]))
+    if run.variant in ("plus_catboost", "plus_neural"):
+        names.append(("6.1", CATBOOST[index]))
+    if run.variant == "plus_neural":
+        names += [(step, model) for step in ("7.1", "7.2", "7.3", "7.4")
+                  for model in NEURAL[step][index::2]]
+    return [Run(step, model, calendar=run.calendar if step.startswith("7.") else "", **run.arm_flags)
+            for step, model in names]
+
+
+def fitted_members(model, variant):
+    """The models that an ensemble fits again in every fold: the weighted ensemble (5.3) and stacking (5.4)
+    add the linear model to the two boosters."""
+    index = LIGHTGBM.index(model)
+    names = [model, XGBOOST[index]]
+    if variant in ("greedy", "stack"):
+        names.append(LINEAR[index])
+    return names
+
+
 def latest_run(results_dir, run):
     root = results_dir / run.name
     paths = [p for p in root.glob("*") if (p / "config.json").is_file()]

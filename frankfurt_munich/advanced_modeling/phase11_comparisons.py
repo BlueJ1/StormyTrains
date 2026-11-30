@@ -26,7 +26,8 @@ pipelines, not inputs alone (D21).
 
 Each row also says where its two runs come from (step 11.9): `candidate_configuration` and
 `reference_configuration` (the nested search with its number of candidates, or the flat searches
-a fixed configuration comes from, through the members of an average too), `candidate_packages`
+a fixed configuration comes from, through the members of an average and the fitted members of
+the weighted ensemble and stacking too), `candidate_packages`
 and `reference_packages` (the Python and package versions and the processor architecture saved
 with the run) and the two commits.
 
@@ -52,6 +53,7 @@ import _paths  # noqa: F401  shared modelling code and dataset builders
 import forecast_comparisons
 from advanced_data import ADVANCED_RESULTS
 from audit_cv_results import STEPS, active_arms, metadata_problems
+from experiment_models import configuration_source
 from experiment_specs import PHASE11_STEPS, SOURCES, Run, latest_run, phase11_runs
 
 
@@ -125,8 +127,20 @@ def origin(path, results_dir):
     config = json.loads((results_dir / path / "config.json").read_text())
     if "search" in config:
         return f"nested search, {config['search']['n_configs']} candidates"
-    sources = sorted(forecast_comparisons.configuration_sources(results_dir / path, results_dir))
-    return "flat search " + ", ".join(sources) if sources else "fixed settings, no search"
+    sources = forecast_comparisons.configuration_sources(results_dir / path, results_dir)
+    fixed = set()
+    # The weighted ensemble and stacking (5.3, 5.4) fit their members again, each with its own fixed
+    # configuration. Runs of Phase 11 record them; for earlier runs they follow from the feature set.
+    flat_weather = bool(config.get("weather") or config.get("forecast"))
+    for recipe in config.get("combination", {}).values():
+        recorded = recipe.get("configuration_sources", {})
+        for member in recipe.get("members", []):
+            source = recorded[member] if member in recorded else configuration_source(member, flat_weather)
+            (sources if source else fixed).add(source or member)
+    parts = ["flat search " + ", ".join(sorted(sources))] if sources else []
+    if fixed:
+        parts.append("fixed settings for " + ", ".join(sorted(fixed)))
+    return "; ".join(parts) or "fixed settings, no search"
 
 
 def packages(path, results_dir):

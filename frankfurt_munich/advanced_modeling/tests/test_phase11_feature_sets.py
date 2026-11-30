@@ -11,8 +11,8 @@ import pytest
 from advanced_data import ADVANCED, ADVANCED_RESULTS, load_advanced_rows
 from audit_cv_results import STEPS, active_arms
 from data import PREDICTION_TIMES, ROW_KEY, load_rows
-from experiment_models import (FLAT_SEARCHES, LIGHTGBM, LINEAR, MODELS, RANDOM_FOREST, SVR, TABM, TABM_DEFAULT,
-                               XGBOOST, flat_choices, flat_search_path, tabm_candidates)
+from experiment_models import (LIGHTGBM, LINEAR, MODELS, RANDOM_FOREST, SVR, TABM, TABM_DEFAULT, XGBOOST,
+                               configuration_source, flat_choices, tabm_candidates)
 from experiment_specs import (ALL_WEATHER, ARMS, DECOMPOSED, FORECAST_ARMS, NEW_ARMS, PHASE11_ARMS, PHASE11_STEPS,
                               SOURCES, Run, latest_run, nested_feature_variants, phase11_runs, registered_runs,
                               weather_group_variants)
@@ -454,12 +454,14 @@ def test_comparisons_with_a_phase11_feature_set_are_labelled_exploratory(monkeyp
     def save(run, evaluation="nested"):
         out = tmp_path / run.name / "20261201-000000"
         out.mkdir(parents=True)
+        from audit_cv_results import candidates
         search = {"n_configs": 20}
         if run.variant == "auto_groups":
             search |= {"feature_selection": "...", "weather_selection": "..."}
         (out / "config.json").write_text(json.dumps({
             "name": run.name, "step": run.step, "task": "delay", "model": run.model, "variant": run.variant,
             **run.arm_flags, "evaluation": evaluation, "search": search, "features": {"24h": [run.arm]},
+            "chosen": {"24h": {"1": {"config_id": 3, "params": candidates(run)[3]}}},
             "git_commit": "abc", "runtime": {"python": "3.13.7", "lightgbm": "4.7.0"}}))
         (out / "oof_predictions.parquet").touch()
         return out
@@ -518,6 +520,8 @@ def saved_config(run, folder, monkeypatch):
     monkeypatch.setattr(run_advanced, "nested_search", nested_search)
     monkeypatch.setattr(run_advanced, "cross_validate",
                         lambda rows, prediction_time, task, *args: scores(prediction_time, task))
+    monkeypatch.setattr(run_advanced, "cv_ensemble",
+                        lambda rows, prediction_time, task, *args: (*scores(prediction_time, task), {}))
     out = run_advanced.evaluate_run(run, inputs_dir=folder, results_dir=folder, prediction_times=("1h",))
     return json.loads((out / "config.json").read_text())
 
@@ -540,7 +544,9 @@ PLANNED = [Run("0.7", "linear_regression", heat=True), Run("0.7", "lightgbm", ex
            Run("7.1", "mlp", nested=True, heat=True), Run("7.4", "tabm", nested=True),
            Run("7.4", "tabm_classifier", nested=True, forecast=True, heat=True),
            Run("4.1", DECOMPOSED["4.1"][0], variant=DECOMPOSED["4.1"][1], heat=True),
-           Run("4.5", DECOMPOSED["4.5"][0], variant=DECOMPOSED["4.5"][1], extreme_weather=True)]
+           Run("4.5", DECOMPOSED["4.5"][0], variant=DECOMPOSED["4.5"][1], extreme_weather=True),
+           Run("5.3", "lightgbm", variant="greedy", heat=True),
+           Run("5.4", "lightgbm_classifier", variant="stack", forecast=True, extreme_weather=True)]
 
 
 @pytest.mark.parametrize("run", PLANNED, ids=lambda run: run.name)
@@ -568,10 +574,47 @@ def test_the_runner_saves_a_configuration_that_the_audit_accepts_as_the_planned_
     (PLANNED[6], lambda config: config.update(variant=""), "variant '', expected 'auto_groups'"),
     (PLANNED[1], lambda config: config.update(search={"n_configs": 20}),
      "a nested search is recorded for a run without one"),
-    (PLANNED[1], lambda config: config.update(configuration_source="lightgbm_weather/20261026/config.json"),
-     "fixed configuration from lightgbm_weather/20261026/config.json, expected the railway-only flat search"),
-    (PLANNED[2], lambda config: config.update(configuration_source="xgboost_classifier/20261026/config.json"),
-     "fixed configuration from xgboost_classifier/20261026/config.json, expected the observed-weather flat search"),
+    (PLANNED[1], lambda config: config.update(configuration_source=configuration_source("lightgbm", True)),
+     f"fixed configuration from {configuration_source('lightgbm', True)}, "
+     f"expected {configuration_source('lightgbm', False)}"),
+    (PLANNED[2], lambda config: config.update(configuration_source=configuration_source("xgboost_classifier", False)),
+     f"fixed configuration from {configuration_source('xgboost_classifier', False)}, "
+     f"expected {configuration_source('xgboost_classifier', True)}"),
+    # the flat search of another model, another run of the right search, or none at all
+    (PLANNED[1], lambda config: config.update(configuration_source="xgboost/wrong_timestamp/config.json"),
+     f"fixed configuration from xgboost/wrong_timestamp/config.json, expected {configuration_source('lightgbm', False)}"),
+    (PLANNED[1], lambda config: config.pop("configuration_source"),
+     f"fixed configuration from no flat search, expected {configuration_source('lightgbm', False)}"),
+    (PLANNED[0], lambda config: config.update(configuration_source=configuration_source("lightgbm", False)),
+     f"fixed configuration from {configuration_source('lightgbm', False)}, expected none"),
+    (PLANNED[3], lambda config: config.update(configuration_source=configuration_source("lightgbm", False)),
+     f"fixed configuration from {configuration_source('lightgbm', False)}, expected none"),
+    # the search: five TabM candidates that are not those of step 11.6, and chosen settings that are not a candidate
+    (PLANNED[10], lambda config: config["search"].update(candidates=[{"d_block": 64}] * 5),
+     "the TabM candidates are not the five of step 11.6"),
+    (PLANNED[10], lambda config: config["chosen"]["1h"]["1"]["params"].update(d_block=64),
+     "the chosen settings are not the planned candidate in 1 of 1 outer folds"),
+    (PLANNED[3], lambda config: config["chosen"]["1h"]["1"].update(config_id=1),
+     "the chosen settings are not the planned candidate in 1 of 1 outer folds"),
+    (PLANNED[3], lambda config: config.update(chosen={}), "the chosen settings of the search are not recorded"),
+    # identity entries that are missing
+    (PLANNED[1], lambda config: config.pop("step"), "step is not recorded"),
+    (PLANNED[1], lambda config: config.pop("heat"), "heat is not recorded"),
+    # the fitted members of the weighted ensemble and of stacking
+    (PLANNED[14], lambda config: config["combination"]["1h"]["members"].pop(),
+     "the fitted members or their configurations are not the planned ones ({'members': ['lightgbm', 'xgboost', "
+     "'linear_regression'], 'configuration_sources': {'lightgbm': '" + configuration_source("lightgbm", False)
+     + "', 'xgboost': '" + configuration_source("xgboost", False) + "', 'linear_regression': None}})"),
+    (PLANNED[15], lambda config: config["combination"]["1h"]["configuration_sources"].update(
+        xgboost_classifier=configuration_source("xgboost_classifier", False)),
+     "the fitted members or their configurations are not the planned ones ({'members': ['lightgbm_classifier', "
+     "'xgboost_classifier', 'logistic_regression'], 'configuration_sources': {'lightgbm_classifier': '"
+     + configuration_source("lightgbm_classifier", True) + "', 'xgboost_classifier': '"
+     + configuration_source("xgboost_classifier", True) + "', 'logistic_regression': None}})"),
+    (PLANNED[14], lambda config: config.pop("combination"),
+     "the fitted members or their configurations are not the planned ones ({'members': ['lightgbm', 'xgboost', "
+     "'linear_regression'], 'configuration_sources': {'lightgbm': '" + configuration_source("lightgbm", False)
+     + "', 'xgboost': '" + configuration_source("xgboost", False) + "', 'linear_regression': None}})"),
     (PLANNED[1], lambda config: config.update(model="xgboost"), "model 'xgboost', expected 'lightgbm'"),
     (PLANNED[1], lambda config: config.update(step="0.8"), "step '0.8', expected '0.7'"),
     (PLANNED[1], lambda config: config.update(task="severity"), "task 'severity', expected 'delay'"),
@@ -594,10 +637,21 @@ def test_the_audit_checks_the_feature_set_of_an_average_s_members(tmp_path):
               **run.arm_flags, "members": [str(path.relative_to(tmp_path)) for path in members]}
     assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == []
     railway = write_run(tmp_path, Run("0.7", "lightgbm"), {"weather": False}, "20261113-000000")
-    config["members"] = [str(railway.relative_to(tmp_path)), config["members"][1], "advanced_0_7_gone/20261201-000000"]
+    planned = "expected the newest runs of advanced_0_7_lightgbm_heat, advanced_0_7_xgboost_heat"
+    saved = config["members"]
+    config["members"] = [str(railway.relative_to(tmp_path)), saved[1], "advanced_0_7_gone/20261201-000000"]
     assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [
+        f"members {config['members']}, {planned}",
         "member advanced_0_7_lightgbm/20261113-000000 has another feature set",
         "member advanced_0_7_gone/20261201-000000 is missing"]
+    # no members, the members in another order, or a folder with the right name and another feature set inside
+    for members in ([], saved[::-1]):
+        config["members"] = members
+        assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [f"members {members}, {planned}"]
+    (tmp_path / saved[0] / "config.json").write_text(json.dumps({"heat": False}))
+    config["members"] = saved
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [
+        f"member {saved[0]} has another feature set"]
 
 
 def test_runs_saved_before_phase11_pass_the_part_of_the_check_they_can_answer():
@@ -715,8 +769,7 @@ def test_comparison_rows_name_the_flat_searches_of_fixed_configurations_and_of_a
     for model in ("lightgbm", "xgboost", "linear_regression"):
         run = Run("0.7", model, heat=True)
         paths[model] = write_run(tmp_path, run, saved_config(run, tmp_path / "made", monkeypatch), "20261202-000000")
-    flat = {model: str((flat_search_path(model, False) / "config.json").relative_to(FLAT_SEARCHES))
-            for model in ("lightgbm", "xgboost")}
+    flat = {model: configuration_source(model, False) for model in ("lightgbm", "xgboost")}
     assert origin(paths["lightgbm"].relative_to(tmp_path), tmp_path) == f"flat search {flat['lightgbm']}"
     assert origin(paths["linear_regression"].relative_to(tmp_path), tmp_path) == "fixed settings, no search"
     average = next(run for run in phase11_runs("5.1") if run.arm == "heat" and run.variant == "plus_linear")
@@ -724,6 +777,33 @@ def test_comparison_rows_name_the_flat_searches_of_fixed_configurations_and_of_a
     write_run(tmp_path, average, {"members": members}, "20261202-020000")
     assert origin(f"{average.name}/20261202-020000", tmp_path) == (
         f"flat search {flat['lightgbm']}, {flat['xgboost']}")
+    # stacking fits three members again: both flat searches are named, and the member without one
+    stack = Run("5.4", "lightgbm", variant="stack", heat=True)
+    config = saved_config(stack, tmp_path / "made", monkeypatch)
+    assert config["combination"]["1h"]["configuration_sources"] == {**flat, "linear_regression": None}
+    fitted = f"flat search {flat['lightgbm']}, {flat['xgboost']}; fixed settings for linear_regression"
+    write_run(tmp_path, stack, config, "20261202-030000")
+    assert origin(f"{stack.name}/20261202-030000", tmp_path) == fitted
+    # a stack of an earlier phase did not record its members' flat searches; they follow from its feature set
+    earlier = replace(stack, heat=False, weather=True)
+    old = {"weather": True, "configuration_source": configuration_source("lightgbm", True),
+           "combination": {"1h": {"members": ["lightgbm", "xgboost", "linear_regression"]}}}
+    write_run(tmp_path, earlier, old, "20261115-063634")
+    assert origin(f"{earlier.name}/20261115-063634", tmp_path) == (
+        f"flat search {configuration_source('lightgbm', True)}, {configuration_source('xgboost', True)}; "
+        "fixed settings for linear_regression")
+
+
+def test_an_ensemble_without_its_member_runs_here_leaves_the_comparison_pending(monkeypatch, tmp_path, capsys):
+    import run_advanced
+    stack = Run("5.4", "lightgbm", variant="stack", heat=True)
+    out = write_run(tmp_path, stack, saved_config(stack, tmp_path / "made", monkeypatch), "20261202-030000")
+    capsys.readouterr()
+    run_advanced.compare_to_base(stack, out, tmp_path)  # the step 0.7 runs with heat are on another machine
+    assert capsys.readouterr().out.startswith("advanced_5_4_lightgbm_heat_stack: comparison pending its member runs")
+    assert not (out / "paired_vs_base.csv").exists()
+    with pytest.raises(FileNotFoundError):
+        run_advanced.compare_to_base(stack, out, tmp_path, require_reference=True)
 
 
 # ---- existing runs reproduce their saved scores; a new run on the same rows and folds

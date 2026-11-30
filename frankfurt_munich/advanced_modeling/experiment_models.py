@@ -97,6 +97,13 @@ def flat_search_path(model, weather):
     return FLAT_SEARCHES / key / FLAT_TIMESTAMPS[key] if key in FLAT_TIMESTAMPS else None
 
 
+def configuration_source(model, weather):
+    """The flat search that a model's fixed configuration comes from, as config.json names it (its
+    config.json, relative to flat_searches/). None for a model with fixed settings and no search."""
+    source = flat_search_path(model, weather)
+    return str((source / "config.json").relative_to(FLAT_SEARCHES)) if source else None
+
+
 @cache
 def flat_choices(model, weather):
     source = flat_search_path(model, weather)
