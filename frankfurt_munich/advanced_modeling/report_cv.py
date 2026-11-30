@@ -116,7 +116,9 @@ def render(results_dir):
     output = ["### Advanced CV results", "",
               "Scores use the five committed CV week folds. A difference is a run's score minus the score of the run "
               "it is compared with, on the same folds, so positive differences favor the run it is compared with. "
-              "The column `arm` is the feature set (railway only, plus observed weather, plus forecasts, plus both); "
+              "The column `arm` is the feature set (railway only, plus observed weather, plus forecasts, plus both; "
+              "from Phase 11 also heat, extreme_weather, forecast_heat, forecast_extreme_weather and, for all "
+              "weather, weather_forecast_heat_extreme_weather); "
               "`contrast` says whether a group-ablation variant of step 3.1 is compared with timetable-only or with "
               "full inputs."]
     tables = [("Step 0.7 starting scores (inputs known at the cutoff)", reference_table(runs, "0.7"), False),

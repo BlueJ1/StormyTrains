@@ -137,13 +137,30 @@ The 164 runs are listed in `experiment_specs.phase11_runs`, apart from the runs 
 | 0.8 | 56 | LightGBM, XGBoost, random forest and SVR with nested tuning in the four new feature sets; the boosters with automatically chosen feature groups in the four new feature sets and with all weather; XGBoost with nested tuning with forecasts and with observations plus forecasts, which did not exist yet (11.5) |
 | 7.1, 7.2, 7.4 | 32 | MLP and multi-task MLP in the four new feature sets; TabM with a search in the four earlier and the four new feature sets (11.6) |
 | 4.1, 4.3, 4.4, 4.5 | 16 | The two-stage models in the four new feature sets (11.7) |
-| 5.1, 5.3, 5.4 | 36 | The averages, the greedy weighted ensemble and stacking in the four new feature sets (11.7). They read the saved predictions of the step 0.7 runs of the same feature set, so those come first |
+| 5.1, 5.3, 5.4 | 36 | The averages, the greedy weighted ensemble and stacking in the four new feature sets (11.7). The averages (5.1) combine the saved predictions of the step 0.7 runs of the same feature set. The weighted ensemble (5.3) and stacking (5.4) fit their members again and are then compared with those 0.7 runs. So the 0.7 runs come first |
+
+For the runs of Phase 11 the audit also checks that each saved `config.json` is that of the planned run: name, step, task, model, variant and feature set, the nested search with its number of candidates and selection steps, the flat search a fixed configuration comes from, and the feature set of an average's members. It prints `FAIL` with the reasons for each run that does not pass, and its exit code is 1 when a run fails or no run matches the selection.
+
+The runs are spread over several machines (finishing plan H3), all from the same commit. `--model`, `--variant` and `--weather-arm` choose a part of a step's runs, and `--variant ""` the runs without a variant:
+
+```bash
+# LightGBM and XGBoost with nested tuning and no group selection (20 runs)
+.venv/bin/python frankfurt_munich/advanced_modeling/run_advanced.py 0.8 --phase11 --model lightgbm lightgbm_classifier xgboost xgboost_classifier --variant "" --jobs 16
+# random forest and SVR (12 runs)
+.venv/bin/python frankfurt_munich/advanced_modeling/run_advanced.py 0.8 --phase11 --model random_forest random_forest_classifier svr --jobs 8
+# one booster with automatically chosen feature groups, one feature set (1 of the 24 such runs)
+.venv/bin/python frankfurt_munich/advanced_modeling/run_advanced.py 0.8 --phase11 --variant auto_groups --model xgboost_classifier --weather-arm heat
+# TabM for delay on the first GPU, three feature sets (3 of the 16 TabM runs)
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python frankfurt_munich/advanced_modeling/run_advanced.py 7.4 --phase11 --device cuda --model tabm --weather-arm railway heat extreme_weather
+```
+
+After a run the runner compares it with the run of its design that it builds on (for a run with chosen groups, the same model with nested tuning alone), and prints "comparison pending" when that run, or its saved predictions (which are not in git), is on another machine. Once all result folders are gathered in `results/`, the same command with `--compare-only` writes those comparisons without fitting anything.
 
 Fixed-configuration boosters use the flat search of the observed-weather models when the run has observed weather or forecasts, and the railway one otherwise. Heat and extreme weather alone therefore run with the railway configuration. The weather selection step of `auto_groups` applies to every run with a weather source. With heat or extreme weather alone the run has one weather group, and the step compares keeping it with dropping it. With all weather it has ten groups (four observed, four forecast, heat, extreme weather).
 
-TabM (step 7.4) now searches five settings inside each outer training set: the library default and four drawn from `tuning.SPACES["tabm"]` (decision D22). By group decision of 30 November 2026 these runs keep the names of the earlier TabM runs (`advanced_7_4_tabm` and so on). Reports read the latest run in each folder, so once the new runs exist they replace the runs with the default settings in the tables below. By decision of the same day the TabM runs execute on a GPU, on Kaggle: `run_advanced.py 7.4 --phase11 --device cuda` sends the fits of step 7.4 to the named device (default `cpu`; with several GPUs, choose one per process with `CUDA_VISIBLE_DEVICES`), and `config.json` saves it under `device`. A run saved without that entry was fitted on the CPU. A fit on a GPU need not give exactly the numbers of the same fit on a CPU.
+TabM (step 7.4) now searches five settings inside each outer training set: the library default and four drawn from `tuning.SPACES["tabm"]` (decision D21, step 11.6). By group decision of 30 November 2026 these runs keep the names of the earlier TabM runs (`advanced_7_4_tabm` and so on). Reports read the latest run in each folder, so once the new runs exist they replace the runs with the default settings in the tables below. By decision of the same day the TabM runs execute on T4 GPUs, on Kaggle (12 hours) and on Google Colab: `run_advanced.py 7.4 --phase11 --device cuda` sends the fits of step 7.4 to the named device (default `cpu`; with several GPUs, choose one per process with `CUDA_VISIBLE_DEVICES`), and `config.json` saves it under `device`. A run saved without that entry was fitted on the CPU. A fit on a GPU need not give exactly the numbers of the same fit on a CPU.
 
-`phase11_comparisons.py` pairs the runs for the eleven comparisons of D21 (36 designs, 396 pairs) and writes the fold-by-fold differences to `results/phase11_comparisons.csv`. Every pair is labelled exploratory (rule 4 of the plan). `run_final.py` and the hold-out gate do not know the new feature sets yet. They learn them with the registration (step 11.10); until then `run_final.py register` must not be used, because it would read a run with heat as railway only.
+`phase11_comparisons.py` pairs the runs for the eleven comparisons of D21 (36 designs, 396 pairs) and writes the fold-by-fold differences to `results/phase11_comparisons.csv`. Every pair is labelled exploratory (rule 4 of the plan). Each row also names where the configurations of its two runs come from (the nested search, or the flat searches of a fixed configuration), their package versions and their commits. The script writes nothing unless every run of the pairs exists and its newest saved run passes the check of the audit; otherwise it lists the runs concerned and stops with an error. This guards the TabM folders: until a feature set has its TabM run with the search, the newest run there is the one with the default settings, and a comparison with it would not be between runs tuned the same way. `forecast_comparisons.py` labels such a pair "search in one run only". `run_final.py` and the hold-out gate do not know the new feature sets yet. They learn them with the registration (step 11.10); until then `run_final.py register` must not be used, because it would read a run with heat as railway only.
 
 #### Outcome shares on heat, rain and gust days (step 11.2)
 
@@ -250,7 +267,7 @@ The risk trajectories show the earliest journey with all five horizons in each r
 
 ### Advanced CV results
 
-Scores use the five committed CV week folds. A difference is a run's score minus the score of the run it is compared with, on the same folds, so positive differences favor the run it is compared with. The column `arm` is the feature set (railway only, plus observed weather, plus forecasts, plus both); `contrast` says whether a group-ablation variant of step 3.1 is compared with timetable-only or with full inputs.
+Scores use the five committed CV week folds. A difference is a run's score minus the score of the run it is compared with, on the same folds, so positive differences favor the run it is compared with. The column `arm` is the feature set (railway only, plus observed weather, plus forecasts, plus both; from Phase 11 also heat, extreme_weather, forecast_heat, forecast_extreme_weather and, for all weather, weather_forecast_heat_extreme_weather); `contrast` says whether a group-ablation variant of step 3.1 is compared with timetable-only or with full inputs.
 
 #### Step 0.7 starting scores (inputs known at the cutoff)
 

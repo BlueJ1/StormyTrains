@@ -18,7 +18,13 @@ hashes when runs were repeated at a later commit; each run must record one of th
 
 --phase11 audits the 164 runs of Phase 11 instead (experiment_specs.phase11_runs; heat, extreme
 weather, the forecast combinations and the runs that Phase 11 adds on earlier feature sets), all
-feature sets unless --arm names some.
+feature sets unless --arm names some. For these runs the audit also checks that the saved
+configuration is that of the run (metadata_problems): its name, step, task, model, variant and
+feature set, the nested search with its number of candidates and selection steps, the flat search
+a fixed configuration comes from, and the feature set of an average's members. A TabM run made
+before Phase 11, which has no search and lies in the same folder, fails this check.
+
+The exit code is 1 when a run fails or no run matches the selection, and 0 otherwise.
 
 --accept-b17-dirty-flag exists for the forecast CV runs (finishing plan B17) only (students' decision, 20 November 2026):
 the forecast runs were made from commit 7300d61, before cv.git_commit anchored its results/
@@ -39,9 +45,9 @@ import _paths  # noqa: F401  shared modelling code and dataset builders
 from advanced_data import ADVANCED_RESULTS
 from cv import PROBA_COLUMNS, TARGETS
 from data import PREDICTION_TIMES, load_rows
-from experiment_models import MODELS, NEURAL
-from experiment_specs import (ARMS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, NESTED_VARIANT_MODELS, PHASE11_ARMS,
-                              PHASE11_STEPS, VARIANTS, phase11_runs, registered_runs)
+from experiment_models import MODELS, NEURAL, TABM
+from experiment_specs import (ARMS, AUTO_VARIANTS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, NESTED_VARIANT_MODELS,
+                              PHASE11_ARMS, PHASE11_STEPS, SOURCES, VARIANTS, phase11_runs, registered_runs)
 from features import CURRENT_DELAY_TIMES
 from metrics import class_log_loss, rmse
 
@@ -88,7 +94,69 @@ def commit_ok(recorded, commits, run, accept_flagged=False):
             and recorded == B17_COMMIT + DIRTY_FLAG)
 
 
-def audit(run, commit, results_dir, accept_flagged=False):
+def candidates(run):
+    """How many settings the nested search of a Phase 11 run tries (steps 11.5 and 11.6)."""
+    if run.model in TABM:
+        return 5
+    return 8 if run.step in NEURAL else run.n_configs
+
+
+def metadata_problems(run, config, phase11=False, results_dir=None):
+    """Where a saved configuration is not that of the run; empty when it is.
+
+    Always: step, model, variant, the four switches of the feature set, and whether a nested search
+    is recorded. A run saved before a switch existed has no entry for it, which reads as off. All
+    730 runs of the earlier phases pass, apart from the eight TabM runs with the library's default
+    settings: TabM now has a search (step 11.6) and the new runs are saved in the same folders.
+
+    With phase11, also what only a run made by the Phase 11 code records: name and task, the number
+    of candidates of the search, its selection steps, the flat search of a fixed configuration, and
+    the feature set of the members of an average (read from results_dir)."""
+    problems = []
+    for key, expected in (("step", run.step), ("model", run.model), ("variant", run.variant)):
+        if config.get(key, expected) != expected:
+            problems.append(f"{key} {config[key]!r}, expected {expected!r}")
+    saved = {source: bool(config.get(source, False)) for source in SOURCES}
+    if saved != run.arm_flags:
+        used = "_".join(source for source in SOURCES if saved[source]) or "railway"
+        problems.append(f"feature set {used}, expected {run.arm}")
+    search = config.get("search")
+    if run.nested and search is None:
+        problems.append("no nested search recorded" + (
+            " (a TabM run with the library's default settings, made before Phase 11)" if run.model in TABM else ""))
+    if not run.nested and search is not None:
+        problems.append("a nested search is recorded for a run without one")
+    if not phase11:
+        return problems
+    for key, expected in (("name", run.name), ("task", task_of(run))):
+        if config.get(key) != expected:
+            problems.append(f"{key} {config.get(key)!r}, expected {expected!r}")
+    if run.nested and search is not None:
+        if search.get("n_configs") != candidates(run):
+            problems.append(f"search over {search.get('n_configs')} candidates, expected {candidates(run)}")
+        if run.model in TABM and "candidates" not in search:
+            problems.append("the TabM candidates are not recorded")
+        expected = {"feature_selection": run.variant in AUTO_VARIANTS,
+                    "weather_selection": run.variant == "auto_groups" and run.weather_groups}
+        for step, wanted in expected.items():
+            if (step in search) != wanted:
+                problems.append(f"{step} {'missing' if wanted else 'recorded for a run without it'}")
+    source = config.get("configuration_source")
+    if source and Path(source).parts[0].endswith("_weather") != run.flat_weather:
+        problems.append(f"fixed configuration from {source}, expected the "
+                        f"{'observed-weather' if run.flat_weather else 'railway-only'} flat search")
+    for member in config.get("members", []):
+        member_config = results_dir / member / "config.json"
+        if not member_config.is_file():
+            problems.append(f"member {member} is missing")
+            continue
+        member_config = json.loads(member_config.read_text())
+        if {source: bool(member_config.get(source, False)) for source in SOURCES} != run.arm_flags:
+            problems.append(f"member {member} has another feature set")
+    return problems
+
+
+def audit(run, commit, results_dir, accept_flagged=False, phase11=False):
     problems = []
     root = results_dir / run.name
     runs = sorted(p for p in root.glob("*") if (p / "config.json").is_file()) if root.is_dir() else []
@@ -103,6 +171,8 @@ def audit(run, commit, results_dir, accept_flagged=False):
     config = json.loads((out / "config.json").read_text())
     if not commit_ok(config.get("git_commit"), commit, run, accept_flagged):
         problems.append(f"git_commit {config.get('git_commit')!r}")
+    if phase11:
+        problems += metadata_problems(run, config, phase11=True, results_dir=results_dir)
     task = config.get("task") or task_of(run)
     # the current-delay group exists only at 1h, 20min and 0min, so its group ablations (step 3.1) cover only those
     late = run.step in LATE_STEPS or run.variant in LATE_VARIANTS or (run.step == "3.1" and run.variant in ("add_delay", "drop_delay"))
@@ -178,14 +248,17 @@ def main():
                 if not args.arm or run.arm in args.arm]
     else:
         arms = [run for run in active_arms(args.steps) if run.arm in (args.arm or DEFAULT_ARMS)]
+    if not arms:
+        parser.error("no run matches the selection (--steps, --arm, --phase11)")
     failed = 0
     for run in arms:
-        out, problems = audit(run, args.commit, args.results_dir, args.accept_b17_dirty_flag)
+        out, problems = audit(run, args.commit, args.results_dir, args.accept_b17_dirty_flag, args.phase11)
         if problems:
             failed += 1
             print(f"FAIL {run.name}: {'; '.join(problems)}")
     print(f"{len(arms) - failed} of {len(arms)} runs passed")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

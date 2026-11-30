@@ -19,6 +19,9 @@ horizon (group-ablation variants of 3.1 that contain neither run's weather, such
 or a railway add-one), which test nothing. Ties between runs with different inputs are kept.
 
 `configuration` says how the two runs were configured: "tuned per arm" (nested searches, one per feature set),
+"search in one run only" (one run has a nested search and the other not, which happens for TabM
+while runs with the library's default settings and runs with the search of plan step 11.6 lie in
+the same folders),
 "same configuration", or "different flat configuration": fixed-configuration boosters take the
 flat search of their own feature set (D2), so a forecast run uses the observed-weather configuration and
 its railway-only counterpart the railway one. Such a pair compares two pipelines, not inputs alone.
@@ -84,8 +87,11 @@ def configuration_sources(path, results_dir):
 
 def configuration(candidate_path, reference_path, results_dir):
     configs = [json.loads((path / "config.json").read_text()) for path in (candidate_path, reference_path)]
-    if all("search" in config for config in configs):
+    searches = ["search" in config for config in configs]
+    if all(searches):
         return "tuned per arm"
+    if any(searches):
+        return "search in one run only"
     same = (configuration_sources(candidate_path, results_dir)
             == configuration_sources(reference_path, results_dir))
     return "same configuration" if same else "different flat configuration"

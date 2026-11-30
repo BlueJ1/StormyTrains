@@ -359,6 +359,10 @@ def compare_to_base(run, out, results_dir, *, require_reference=False):
         reference_run = Run("0.7", run.model, **run.arm_flags)
     try:
         reference = latest_run(results_dir, reference_run)
+        # A result folder from git has no predictions (oof_predictions.parquet is not committed), so on a fresh
+        # clone, as on Kaggle or Colab, the run to compare with can be there without them.
+        if not (reference / "oof_predictions.parquet").is_file():
+            raise FileNotFoundError(f"the saved predictions of the run to compare with are missing: {reference}")
     except FileNotFoundError:
         if require_reference:
             raise

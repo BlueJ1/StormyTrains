@@ -24,20 +24,35 @@ its forecast run, so five of the eleven comparisons have the "same configuration
 the new column only; the other six have a "different flat configuration" and compare two
 pipelines, not inputs alone (D21).
 
+Each row also says where its two runs come from (step 11.9): `candidate_configuration` and
+`reference_configuration` (the nested search with its number of candidates, or the flat searches
+a fixed configuration comes from, through the members of an average too), `candidate_packages`
+and `reference_packages` (the Python and package versions and the processor architecture saved
+with the run) and the two commits.
+
+Nothing is written unless every run of the 396 pairs exists and its newest saved run is the run of
+the plan (audit_cv_results.metadata_problems). The second check matters for TabM, whose runs with
+a search are saved in the folders of the earlier runs with the library's default settings (step
+11.6): as long as an earlier feature set has only the old run there, a tuned TabM with heat would
+be compared with an untuned TabM without. The script then lists the runs that are missing or
+are not the planned ones, and stops with exit code 1. It does the same for a run whose saved
+predictions are not on this machine (they are not in git).
+
 Usage, once the runs exist:
     .venv/bin/python frankfurt_munich/advanced_modeling/phase11_comparisons.py
 """
 from __future__ import annotations
 
 import argparse
+import json
 from dataclasses import replace
 from pathlib import Path
 
 import _paths  # noqa: F401  shared modelling code and dataset builders
 import forecast_comparisons
 from advanced_data import ADVANCED_RESULTS
-from audit_cv_results import STEPS, active_arms
-from experiment_specs import PHASE11_STEPS, SOURCES, Run, phase11_runs
+from audit_cv_results import STEPS, active_arms, metadata_problems
+from experiment_specs import PHASE11_STEPS, SOURCES, Run, latest_run, phase11_runs
 
 
 def arm(*sources):
@@ -80,9 +95,65 @@ def stage(row):
     return STAGES.get(str(row.step), "two-stage models (11.7)")
 
 
+def unusable_runs(results_dir=ADVANCED_RESULTS):
+    """{run name: why it cannot be compared} for the runs of the pairs that are missing or are not the planned run.
+
+    A run made by the Phase 11 code gets the full check of the output audit, a run of an earlier
+    phase the part its saved configuration can answer (audit_cv_results.metadata_problems)."""
+    phase11 = {run.name for step in PHASE11_STEPS for run in phase11_runs(step)}
+    problems = {}
+    for _, *runs in pairs():
+        for run in runs:
+            if run.name in problems:
+                continue
+            try:
+                out = latest_run(results_dir, run)
+            except FileNotFoundError:
+                problems[run.name] = ["no saved run"]
+                continue
+            config = json.loads((out / "config.json").read_text())
+            problems[run.name] = metadata_problems(run, config, phase11=run.name in phase11,
+                                                   results_dir=results_dir)
+            if not (out / "oof_predictions.parquet").is_file():
+                # the predictions are not in git, so a folder from a clone has config.json alone
+                problems[run.name].append("its saved predictions (oof_predictions.parquet) are not here")
+    return {name: found for name, found in problems.items() if found}
+
+
+def origin(path, results_dir):
+    """Where a run's configuration comes from, for the comparison table (step 11.9)."""
+    config = json.loads((results_dir / path / "config.json").read_text())
+    if "search" in config:
+        return f"nested search, {config['search']['n_configs']} candidates"
+    sources = sorted(forecast_comparisons.configuration_sources(results_dir / path, results_dir))
+    return "flat search " + ", ".join(sources) if sources else "fixed settings, no search"
+
+
+def packages(path, results_dir):
+    """The Python and package versions and the processor architecture saved with a run."""
+    runtime = json.loads((results_dir / path / "config.json").read_text()).get("runtime", {})
+    return ", ".join(f"{name} {version}" for name, version in runtime.items())
+
+
+def commit(path, results_dir):
+    return json.loads((results_dir / path / "config.json").read_text()).get("git_commit", "")
+
+
 def comparisons(results_dir=ADVANCED_RESULTS):
+    problems = unusable_runs(results_dir)
+    if problems:
+        blocked = sum(candidate.name in problems or reference.name in problems for _, candidate, reference in pairs())
+        raise ValueError(
+            f"{blocked} of the {len(list(pairs()))} pairs cannot be scored, because {len(problems)} runs are "
+            "missing or are not the planned runs:\n"
+            + "\n".join(f"  {name}: {'; '.join(found)}" for name, found in sorted(problems.items())))
     table = forecast_comparisons.comparisons(results_dir, pairs=pairs)
-    return table.assign(evaluation="exploratory", stage=table.apply(stage, axis=1))
+    table = table.assign(evaluation="exploratory", stage=table.apply(stage, axis=1))
+    for side in ("candidate", "reference"):
+        for column, describe in (("configuration", origin), ("packages", packages), ("commit", commit)):
+            values = {path: describe(path, results_dir) for path in table[side].unique()}
+            table[f"{side}_{column}"] = table[side].map(values)
+    return table
 
 
 def summary(table):
@@ -94,7 +165,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--results-dir", type=Path, default=ADVANCED_RESULTS)
     args = parser.parse_args()
-    table = comparisons(args.results_dir)
+    try:
+        table = comparisons(args.results_dir)
+    except ValueError as error:
+        raise SystemExit(str(error))
     table.to_csv(args.results_dir / OUTPUT.name, index=False)
     print(summary(table).to_string(index=False))
 

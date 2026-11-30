@@ -11,15 +11,16 @@ import pytest
 from advanced_data import ADVANCED, ADVANCED_RESULTS, load_advanced_rows
 from audit_cv_results import STEPS, active_arms
 from data import PREDICTION_TIMES, ROW_KEY, load_rows
-from experiment_models import (LIGHTGBM, LINEAR, MODELS, RANDOM_FOREST, SVR, TABM, TABM_DEFAULT, XGBOOST,
-                               flat_choices, tabm_candidates)
-from experiment_specs import (ALL_WEATHER, ARMS, FORECAST_ARMS, NEW_ARMS, PHASE11_ARMS, PHASE11_STEPS, SOURCES, Run,
-                              latest_run, nested_feature_variants, phase11_runs, registered_runs,
+from experiment_models import (FLAT_SEARCHES, LIGHTGBM, LINEAR, MODELS, RANDOM_FOREST, SVR, TABM, TABM_DEFAULT,
+                               XGBOOST, flat_choices, flat_search_path, tabm_candidates)
+from experiment_specs import (ALL_WEATHER, ARMS, DECOMPOSED, FORECAST_ARMS, NEW_ARMS, PHASE11_ARMS, PHASE11_STEPS,
+                              SOURCES, Run, latest_run, nested_feature_variants, phase11_runs, registered_runs,
                               weather_group_variants)
 from extreme_weather_columns import EXTREME_LOG, GUST, HEAT, HEAT_LOG, RAIN
 from features import CURRENT_DELAY_TIMES, feature_columns, feature_groups
 from forecast_columns import FORECAST
 from representations import WEATHER
+from tuning import SCORE
 
 NEW_COLUMNS = {"heat": [HEAT_LOG], "extreme_weather": [EXTREME_LOG],
                "forecast_heat": [*FORECAST, HEAT_LOG], "forecast_extreme_weather": [*FORECAST, EXTREME_LOG]}
@@ -453,8 +454,14 @@ def test_comparisons_with_a_phase11_feature_set_are_labelled_exploratory(monkeyp
     def save(run, evaluation="nested"):
         out = tmp_path / run.name / "20261201-000000"
         out.mkdir(parents=True)
-        (out / "config.json").write_text(json.dumps({"evaluation": evaluation, "search": {"n_configs": 20},
-                                                     "features": {"24h": [run.arm]}}))
+        search = {"n_configs": 20}
+        if run.variant == "auto_groups":
+            search |= {"feature_selection": "...", "weather_selection": "..."}
+        (out / "config.json").write_text(json.dumps({
+            "name": run.name, "step": run.step, "task": "delay", "model": run.model, "variant": run.variant,
+            **run.arm_flags, "evaluation": evaluation, "search": search, "features": {"24h": [run.arm]},
+            "git_commit": "abc", "runtime": {"python": "3.13.7", "lightgbm": "4.7.0"}}))
+        (out / "oof_predictions.parquet").touch()
         return out
 
     differences = pd.DataFrame({"prediction_time": ["24h"], "mean": [-0.2], "reaches_minimum_gain": [True]})
@@ -478,15 +485,245 @@ def test_comparisons_with_a_phase11_feature_set_are_labelled_exploratory(monkeyp
 
     import forecast_comparisons
     monkeypatch.setattr(forecast_comparisons, "compare_runs", lambda *args, **kwargs: differences.copy())
-    monkeypatch.setattr(forecast_comparisons, "latest_run",
-                        lambda results_dir, run: save(run) if not (tmp_path / run.name).exists()
-                        else latest_run(results_dir, run))
+    save(replace(plain, heat=False))
     import phase11_comparisons
     monkeypatch.setattr(phase11_comparisons, "pairs", lambda: [
         ("heat_vs_railway", plain, replace(plain, heat=False))])
     table = comparisons(tmp_path)
     assert table[["contrast", "evaluation", "configuration", "stage"]].iloc[0].tolist() == [
         "heat_vs_railway", "exploratory", "tuned per arm", "standard models, nested tuning (11.5)"]
+    # where the two runs come from (step 11.9)
+    for side in ("candidate", "reference"):
+        assert table[[f"{side}_configuration", f"{side}_packages", f"{side}_commit"]].iloc[0].tolist() == [
+            "nested search, 20 candidates", "python 3.13.7, lightgbm 4.7.0", "abc"]
+
+
+# ---- the saved configuration is that of the planned run (output audit and comparisons)
+
+def saved_config(run, folder, monkeypatch):
+    """config.json as run_advanced.py writes it for a run, with the fits and the search replaced by one made-up score."""
+    import run_advanced
+
+    def scores(prediction_time, task):
+        return (pd.DataFrame({"prediction_time": [prediction_time], "fold": [1], SCORE[task]: [1.0]}),
+                pd.DataFrame({"prediction_time": [prediction_time]}))
+
+    def nested_search(rows, prediction_time, task, make_model, configs, numeric, categorical, **kwargs):
+        table = pd.DataFrame({"chosen": [True], "config_id": [0], "outer_fold": [1], "cpu_seconds": [1.0],
+                              "feature_variant": ["all_groups"], "weather_variant": ["all_weather"]})
+        return table, *scores(prediction_time, task)
+
+    monkeypatch.setattr(run_advanced, "git_commit", lambda: "test-revision")
+    monkeypatch.setattr(run_advanced, "load_advanced_rows", lambda *args, **kwargs: "rows")
+    monkeypatch.setattr(run_advanced, "nested_search", nested_search)
+    monkeypatch.setattr(run_advanced, "cross_validate",
+                        lambda rows, prediction_time, task, *args: scores(prediction_time, task))
+    out = run_advanced.evaluate_run(run, inputs_dir=folder, results_dir=folder, prediction_times=("1h",))
+    return json.loads((out / "config.json").read_text())
+
+
+def write_run(results_dir, run, config, stamp):
+    out = results_dir / run.name / stamp
+    out.mkdir(parents=True)
+    (out / "config.json").write_text(json.dumps(config))
+    (out / "oof_predictions.parquet").touch()  # stands for the saved predictions, which no test here reads
+    return out
+
+
+PLANNED = [Run("0.7", "linear_regression", heat=True), Run("0.7", "lightgbm", extreme_weather=True),
+           Run("0.7", "xgboost_classifier", forecast=True, heat=True),
+           Run("0.8", "lightgbm", nested=True, heat=True), Run("0.8", "random_forest", nested=True, heat=True),
+           Run("0.8", "svr", nested=True, forecast=True, extreme_weather=True),
+           Run("0.8", "lightgbm", variant="auto_groups", nested=True, heat=True),
+           Run("0.8", "xgboost", variant="auto_groups", nested=True, **ALL_WEATHER),
+           Run("0.8", "xgboost", nested=True, forecast=True),
+           Run("7.1", "mlp", nested=True, heat=True), Run("7.4", "tabm", nested=True),
+           Run("7.4", "tabm_classifier", nested=True, forecast=True, heat=True),
+           Run("4.1", DECOMPOSED["4.1"][0], variant=DECOMPOSED["4.1"][1], heat=True),
+           Run("4.5", DECOMPOSED["4.5"][0], variant=DECOMPOSED["4.5"][1], extreme_weather=True)]
+
+
+@pytest.mark.parametrize("run", PLANNED, ids=lambda run: run.name)
+def test_the_runner_saves_a_configuration_that_the_audit_accepts_as_the_planned_run(monkeypatch, tmp_path, run):
+    from audit_cv_results import metadata_problems
+    assert run.name in {planned.name for planned in all_phase11_runs()}
+    config = saved_config(run, tmp_path, monkeypatch)
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == []
+    # the same file read as another run of Phase 11 is refused
+    other = replace(run, heat=not run.heat)
+    found = metadata_problems(other, config, phase11=True, results_dir=tmp_path)
+    assert f"feature set {run.arm}, expected {other.arm}" in found and any(p.startswith("name ") for p in found)
+
+
+@pytest.mark.parametrize("run, change, problem", [
+    (PLANNED[10], lambda config: config.pop("search"),
+     "no nested search recorded (a TabM run with the library's default settings, made before Phase 11)"),
+    (PLANNED[10], lambda config: config["search"].pop("candidates"), "the TabM candidates are not recorded"),
+    (PLANNED[10], lambda config: config["search"].update(n_configs=8), "search over 8 candidates, expected 5"),
+    (PLANNED[9], lambda config: config["search"].update(n_configs=5), "search over 5 candidates, expected 8"),
+    (PLANNED[3], lambda config: config["search"].update(n_configs=3), "search over 3 candidates, expected 20"),
+    (PLANNED[3], lambda config: config["search"].update(feature_selection="..."),
+     "feature_selection recorded for a run without it"),
+    (PLANNED[6], lambda config: config["search"].pop("weather_selection"), "weather_selection missing"),
+    (PLANNED[6], lambda config: config.update(variant=""), "variant '', expected 'auto_groups'"),
+    (PLANNED[1], lambda config: config.update(search={"n_configs": 20}),
+     "a nested search is recorded for a run without one"),
+    (PLANNED[1], lambda config: config.update(configuration_source="lightgbm_weather/20261026/config.json"),
+     "fixed configuration from lightgbm_weather/20261026/config.json, expected the railway-only flat search"),
+    (PLANNED[2], lambda config: config.update(configuration_source="xgboost_classifier/20261026/config.json"),
+     "fixed configuration from xgboost_classifier/20261026/config.json, expected the observed-weather flat search"),
+    (PLANNED[1], lambda config: config.update(model="xgboost"), "model 'xgboost', expected 'lightgbm'"),
+    (PLANNED[1], lambda config: config.update(step="0.8"), "step '0.8', expected '0.7'"),
+    (PLANNED[1], lambda config: config.update(task="severity"), "task 'severity', expected 'delay'"),
+    (PLANNED[1], lambda config: config.update(name="advanced_0_7_lightgbm"),
+     "name 'advanced_0_7_lightgbm', expected 'advanced_0_7_lightgbm_extreme_weather'"),
+])
+def test_the_audit_names_what_differs_from_the_planned_run(monkeypatch, tmp_path, run, change, problem):
+    from audit_cv_results import metadata_problems
+    config = saved_config(run, tmp_path, monkeypatch)
+    change(config)
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [problem]
+
+
+def test_the_audit_checks_the_feature_set_of_an_average_s_members(tmp_path):
+    from audit_cv_results import metadata_problems
+    run = next(run for run in phase11_runs("5.1") if run.arm == "heat")
+    members = [write_run(tmp_path, Run("0.7", model, heat=True), {"heat": True}, "20261201-000000")
+               for model in ("lightgbm", "xgboost")]
+    config = {"name": run.name, "step": "5.1", "task": "delay", "model": run.model, "variant": run.variant,
+              **run.arm_flags, "members": [str(path.relative_to(tmp_path)) for path in members]}
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == []
+    railway = write_run(tmp_path, Run("0.7", "lightgbm"), {"weather": False}, "20261113-000000")
+    config["members"] = [str(railway.relative_to(tmp_path)), config["members"][1], "advanced_0_7_gone/20261201-000000"]
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [
+        "member advanced_0_7_lightgbm/20261113-000000 has another feature set",
+        "member advanced_0_7_gone/20261201-000000 is missing"]
+
+
+def test_runs_saved_before_phase11_pass_the_part_of_the_check_they_can_answer():
+    from audit_cv_results import metadata_problems
+    # a run saved before the forecast, heat and extreme-weather switches existed
+    old = {"step": "0.7", "model": "lightgbm", "weather": True, "configuration_source": "lightgbm_weather/x/config.json"}
+    assert metadata_problems(Run("0.7", "lightgbm", weather=True), old) == []
+    assert metadata_problems(Run("0.7", "lightgbm", weather=True, heat=True), old) == [
+        "feature set weather, expected weather_heat"]
+    # the earlier TabM runs have the library's default settings and share their folder with the Phase 11 runs
+    tabm = {"step": "7.4", "model": "tabm", "variant": "", "weather": False, "evaluation": "prespecified"}
+    assert metadata_problems(Run("7.4", "tabm", nested=True), tabm) == [
+        "no nested search recorded (a TabM run with the library's default settings, made before Phase 11)"]
+
+
+def test_the_audit_of_phase11_reads_the_newest_run_in_a_shared_tabm_folder(monkeypatch, tmp_path):
+    from audit_cv_results import audit
+    run = Run("7.4", "tabm", nested=True)
+    config = saved_config(run, tmp_path, monkeypatch)
+    out = latest_run(tmp_path, run)
+    (out / "oof_predictions.parquet").unlink()  # the audit stops there, after the checks of config.json
+    del config["search"]
+    (out / "config.json").write_text(json.dumps(config))
+    problem = "no nested search recorded (a TabM run with the library's default settings, made before Phase 11)"
+    assert problem in audit(run, "test-revision", tmp_path, False, True)[1]
+    assert problem not in audit(run, "test-revision", tmp_path)[1]  # the audits of the earlier phases are unchanged
+
+
+def test_the_audit_exits_with_an_error_when_a_run_fails_or_none_is_selected(monkeypatch, capsys):
+    import sys
+    import audit_cv_results
+    monkeypatch.setattr(sys, "argv", ["audit", "--commit", "x", "--phase11", "--steps", "0.7"])
+    monkeypatch.setattr(audit_cv_results, "audit", lambda run, *args: (None, []))
+    assert audit_cv_results.main() == 0 and "24 of 24 runs passed" in capsys.readouterr().out
+    monkeypatch.setattr(audit_cv_results, "audit",
+                        lambda run, *args: (None, ["no completed run"] if run.model == "lightgbm" else []))
+    assert audit_cv_results.main() == 1 and "20 of 24 runs passed" in capsys.readouterr().out
+    monkeypatch.setattr(sys, "argv", ["audit", "--commit", "x", "--phase11", "--steps", "3.1"])
+    with pytest.raises(SystemExit) as error:  # step 3.1 has no Phase 11 runs
+        audit_cv_results.main()
+    assert error.value.code == 2 and "no run matches the selection" in capsys.readouterr().err
+
+
+def test_comparisons_refuse_a_tabm_run_without_the_search_in_the_shared_folder(monkeypatch, tmp_path):
+    import sys
+    import forecast_comparisons
+    import phase11_comparisons
+    heat, railway = Run("7.4", "tabm", nested=True, heat=True), Run("7.4", "tabm", nested=True)
+    tuned = {run.name: saved_config(run, tmp_path / "made", monkeypatch) for run in (heat, railway)}
+    heat_path = write_run(tmp_path, heat, tuned[heat.name], "20261202-000000")
+    # the railway-only TabM of 14 November: the library's default settings, no search
+    default = {key: value for key, value in tuned[railway.name].items() if key not in ("search", "device")}
+    old_path = write_run(tmp_path, railway, default | {"evaluation": "prespecified"}, "20261114-191917")
+    differences = pd.DataFrame({"prediction_time": ["1h"], "mean": [-0.2], "reaches_minimum_gain": [True]})
+    monkeypatch.setattr(forecast_comparisons, "compare_runs", lambda *args, **kwargs: differences.copy())
+    monkeypatch.setattr(phase11_comparisons, "pairs", lambda: [("heat_vs_railway", heat, railway)])
+    with pytest.raises(ValueError, match="1 of the 1 pairs cannot be scored") as error:
+        phase11_comparisons.comparisons(tmp_path)
+    assert "advanced_7_4_tabm: no nested search recorded (a TabM run with the library's default" in str(error.value)
+    # the comparisons of the earlier phases say so too, instead of "same configuration"
+    assert forecast_comparisons.configuration(heat_path, old_path, tmp_path) == "search in one run only"
+    monkeypatch.setattr(sys, "argv", ["phase11_comparisons", "--results-dir", str(tmp_path)])
+    with pytest.raises(SystemExit) as stopped:
+        phase11_comparisons.main()
+    assert "cannot be scored" in str(stopped.value.code) and not (tmp_path / "phase11_comparisons.csv").exists()
+
+    # once the railway-only TabM with the search exists, the newest run in the folder is compared
+    write_run(tmp_path, railway, tuned[railway.name], "20261202-010000")
+    table = phase11_comparisons.comparisons(tmp_path)
+    assert table[["configuration", "candidate", "reference", "reference_configuration"]].iloc[0].tolist() == [
+        "tuned per arm", "advanced_7_4_tabm_heat/20261202-000000", "advanced_7_4_tabm/20261202-010000",
+        "nested search, 5 candidates"]
+    assert table["reference_packages"].iloc[0].startswith("python ") and table["reference_commit"].iloc[0] == (
+        "test-revision")
+
+    # a run that does not exist yet is named as well
+    missing = Run("7.4", "tabm", nested=True, extreme_weather=True)
+    monkeypatch.setattr(phase11_comparisons, "pairs", lambda: [("extreme_weather_vs_railway", missing, railway)])
+    with pytest.raises(ValueError, match="advanced_7_4_tabm_extreme_weather: no saved run"):
+        phase11_comparisons.comparisons(tmp_path)
+    # and so is a run whose folder came from git, without its predictions
+    (heat_path / "oof_predictions.parquet").unlink()
+    monkeypatch.setattr(phase11_comparisons, "pairs", lambda: [("heat_vs_railway", heat, railway)])
+    with pytest.raises(ValueError, match="advanced_7_4_tabm_heat: its saved predictions .* are not here"):
+        phase11_comparisons.comparisons(tmp_path)
+
+
+def test_a_run_to_compare_with_that_has_no_saved_predictions_leaves_the_comparison_pending(
+        monkeypatch, tmp_path, capsys):
+    """On a fresh clone (Kaggle, Colab) the folders of earlier runs come from git: config.json, no predictions."""
+    import run_advanced
+    monkeypatch.setattr(run_advanced, "compare_runs", lambda *args, **kwargs: pytest.fail("nothing to compare with"))
+    tabm, mlp = Run("7.4", "tabm", nested=True), Run("7.1", "mlp", nested=True)
+    out = write_run(tmp_path, tabm, {"evaluation": "nested"}, "20261202-000000")
+    reference = write_run(tmp_path, mlp, {"evaluation": "nested"}, "20261114-165121")
+    (reference / "oof_predictions.parquet").unlink()
+    run_advanced.compare_to_base(tabm, out, tmp_path)
+    assert capsys.readouterr().out == "advanced_7_4_tabm: comparison pending advanced_7_1_mlp\n"
+    assert not (out / "paired_vs_base.csv").exists()
+    with pytest.raises(FileNotFoundError, match="saved predictions of the run to compare with are missing"):
+        run_advanced.compare_to_base(tabm, out, tmp_path, require_reference=True)  # --compare-only says so
+    # with the predictions there, the comparison is written
+    differences = pd.DataFrame({"prediction_time": ["1h"], "mean": [-0.2], "reaches_minimum_gain": [True]})
+    monkeypatch.setattr(run_advanced, "compare_runs", lambda *args, **kwargs: differences.copy())
+    (reference / "oof_predictions.parquet").touch()
+    run_advanced.compare_to_base(tabm, out, tmp_path)
+    table = pd.read_csv(out / "paired_vs_base.csv")
+    assert table["reference"].tolist() == ["advanced_7_1_mlp/20261114-165121"]
+
+
+def test_comparison_rows_name_the_flat_searches_of_fixed_configurations_and_of_an_average_s_members(
+        monkeypatch, tmp_path):
+    from phase11_comparisons import origin
+    paths = {}
+    for model in ("lightgbm", "xgboost", "linear_regression"):
+        run = Run("0.7", model, heat=True)
+        paths[model] = write_run(tmp_path, run, saved_config(run, tmp_path / "made", monkeypatch), "20261202-000000")
+    flat = {model: str((flat_search_path(model, False) / "config.json").relative_to(FLAT_SEARCHES))
+            for model in ("lightgbm", "xgboost")}
+    assert origin(paths["lightgbm"].relative_to(tmp_path), tmp_path) == f"flat search {flat['lightgbm']}"
+    assert origin(paths["linear_regression"].relative_to(tmp_path), tmp_path) == "fixed settings, no search"
+    average = next(run for run in phase11_runs("5.1") if run.arm == "heat" and run.variant == "plus_linear")
+    members = [str(path.relative_to(tmp_path)) for path in paths.values()]
+    write_run(tmp_path, average, {"members": members}, "20261202-020000")
+    assert origin(f"{average.name}/20261202-020000", tmp_path) == (
+        f"flat search {flat['lightgbm']}, {flat['xgboost']}")
 
 
 # ---- existing runs reproduce their saved scores; a new run on the same rows and folds
