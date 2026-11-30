@@ -658,7 +658,7 @@ def test_the_audit_checks_the_feature_set_of_an_average_s_members(tmp_path):
               **run.arm_flags, "members": [str(path.relative_to(tmp_path)) for path in members]}
     assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == []
     railway = write_run(tmp_path, Run("0.7", "lightgbm"), {"weather": False}, "20261113-000000")
-    planned = "expected the newest runs of advanced_0_7_lightgbm_heat, advanced_0_7_xgboost_heat"
+    planned = "expected one run each of advanced_0_7_lightgbm_heat, advanced_0_7_xgboost_heat, in this order"
     saved = config["members"]
     config["members"] = [str(railway.relative_to(tmp_path)), saved[1], "advanced_0_7_gone/20261201-000000"]
     assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [

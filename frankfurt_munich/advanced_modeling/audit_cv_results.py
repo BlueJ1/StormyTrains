@@ -209,7 +209,7 @@ def phase11_problems(run, config, results_dir):
         members = config.get("members", [])
         expected = [member.name for member in average_members(run)]
         if [Path(member).parts[0] for member in members] != expected:
-            problems.append(f"members {members}, expected the newest runs of {', '.join(expected)}")
+            problems.append(f"members {members}, expected one run each of {', '.join(expected)}, in this order")
         for member in members:
             member_config = results_dir / member / "config.json"
             if not member_config.is_file():
