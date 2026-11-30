@@ -32,8 +32,8 @@
 
 \begin{document}
 
-\title{How Early Can a Disrupted Train Journey Be Foreseen?\\
-Severity and Delay Prediction for Frankfurt--M\"unchen\\ With and Without Weather
+\title{Does Knowing the Weather Improve Train Delay Prediction?\\
+A German Railway Corridor Case Study}
 \thanks{Project in Data Science (1DL507), Uppsala University, HT2026. Supervisor: Qing He, Mid
 Sweden University. Division of work: \todo{one sentence per author, for text and for code; the
 course requires this, see ProjectInstructions.md, ``Final report'' and ``Code and scripts''}.}
@@ -81,189 +81,69 @@ wants them in the abstract.}
 \end{IEEEkeywords}
 
 \section{Introduction}
+Train delays and cancellations can make passengers miss connections, arrive late for appointments, or change their plans. If passengers know the risk early, they have more time to choose another train or route. A useful prediction should therefore indicate both the expected arrival delay and the chance of a serious disruption.
 
-Long-distance trains in Germany are often late. On the route studied here, one journey in four
-arrives 20 to 59 minutes late, and more than one in ten arrives at least an hour late or does not
-run as planned. For a passenger, the average delay matters less than the risk of a serious disruption: a
-missed connection, an appointment or a flight. A useful forecast is therefore a probability of
-disruption, given early enough that the passenger can still change plans.
+In this study, we focus on direct Intercity-Express (ICE) and Intercity (IC) journeys from Frankfurt (Main) Hbf to München Hbf. These long-distance services connect cities, and our aim is to predict delays and cancellations early enough for passengers to consider another departure or route. We predict final arrival delay and disruption severity, including cancellation, at several times from 24 hours before scheduled departure to the scheduled departure time. A day ahead, the model relies mainly on the timetable and past service reliability. Closer to departure, the incoming train’s current delay may also be available. This allows us to study how predictions change as more information about the train becomes available.
 
-This project asks how likely a journey is to suffer a serious disruption, and how that estimate
-changes as the departure approaches. We consider direct ICE and IC journeys between one selected
-origin--destination pair, Frankfurt (Main) Hbf to M\"unchen Hbf, and answer three questions:
+We also examine the role of weather in predicting these disruptions. When a prediction is made a day before departure, recent observations may describe different conditions from those expected during the journey. We therefore study weather observations and forecasts separately and together, asking whether they add useful information to the railway records. We also examine whether their contribution changes with the prediction time or under conditions such as heat and heavy rain.
 
-\begin{enumerate}
-\item How accurately can the arrival delay and the disruption severity of a journey be predicted
-24~h, 6~h, 1~h, 20~min and 0~min before its scheduled departure?
-\item Does weather along the route improve these predictions over railway information alone?
-\item Which information carries the prediction at each of these times, and how does the predicted
-risk of a journey change between them?
-\end{enumerate}
-
-We build a journey dataset from public records of Deutsche Bahn train movements and from station
-observations of the German weather service (DWD). Standard models (logistic and linear regression,
-random forests, gradient-boosted trees) and a range of further model families are compared under one
-evaluation protocol. The comparison of railway-only models with railway-plus-weather models uses the
-same journeys, the same models and the same search budget, and is confirmed once on held-out weeks.
-
-Three results stand out. First, the predictions beat simple baselines at every prediction time, but
-by a modest margin, and journeys that end 60 minutes or more late are predicted poorly. Second,
-weather observations add nothing measurable. Third, the definition of ``known at the prediction
-time'' changes the apparent accuracy more than any choice of model does.
-
-Section~\ref{sec:related} relates the work to earlier studies. Section~\ref{sec:method} defines the
-prediction task, the inputs, the models and the evaluation. Section~\ref{sec:results} describes the
-data and reports the results, and Section~\ref{sec:discussion} discusses them and their limitations.
+To investigate these questions, we first build a journey dataset from public train records and match the journeys with weather information along the route. Historical delay averages and class proportions provide simple baselines for comparison with linear models, random forests, and gradient-boosted trees. We evaluate models with and without weather on the same journeys and data splits to assess the contribution of weather information. We also check archived updates to establish what railway information was known at each prediction time, since final records may contain later changes. Finally, we examine the contribution of different feature groups and errors for severe delays and cancellations. This helps us assess both the value and the limits of the predictions for passengers.
 
 \section{Related Work}
 \label{sec:related}
 
-Spanninger et al.~\cite{spanninger2022review} review train delay prediction and classify approaches
-by what is predicted (a delay at a later stop, or an event time), by the prediction horizon, and by
-whether the output is a single value or a distribution. Most studies predict the delay at one of the
-next stops from the current delay, minutes ahead. Li et al.~\cite{li2021nearterm} do so for the
-Dutch network about 20 minutes ahead with random forests, gradient boosting and neural networks, and
-find the current delay to be by far the most important input. Our setting differs in two ways: the
-target is the arrival at the passenger's destination several hours later, and four of our five
-prediction times lie before the train has left the passenger's origin.
+Spanninger et al.~\cite{spanninger2022review} review train delay prediction approaches. They sort
+them by the modelling paradigm, the input data, the prediction horizon, and by whether the output is
+a single value or a distribution. Across the studies they compare, the prediction error generally
+grows with the horizon. Many studies predict the delay at one of the next stops, minutes ahead. Li
+et al.~\cite{li2021nearterm} do so for the Dutch network 20 minutes ahead with a random forest, and
+use XGBoost, gradient boosting and a neural network as benchmarks. For delays above three minutes,
+the current delay is their most important input. Our setting differs in two ways. The target is the
+arrival at the passenger's destination several hours later, and four of our five prediction times
+lie before the train has left the passenger's origin.
 
-Fewer studies predict a probability of a class of outcome. Jiang et al.~\cite{jiang2019punctuality}
-predict the punctuality at the final stop in Sweden by combining a logistic model with a random
-forest, with a threshold of about six minutes. Cancellations are usually removed from the data; we
-keep them as a class of their own, because for the passenger they are the worst outcome.
+Fewer studies predict the probability of a class of outcome. Jiang et
+al.~\cite{jiang2019punctuality} predict whether a train in Sweden reaches its final stop on time,
+with a threshold of just under six minutes. Their best model feeds the probabilities of a random
+forest into a logistic regression. Among the studies we found however, none treats a cancellation
+as a class next to the delay classes. We keep cancellations as a class of their own, since for the
+passenger they are the worst outcome.
 
-The value of weather has been studied with mixed results. Oneto et
-al.~\cite{oneto2016weather} add weather observations and forecasts to a delay prediction system for
-the Italian network and report better accuracy. Huang et al.~\cite{huang2020sequences} combine
-operational and weather data in a sequence model for Chinese high-speed lines. In contrast,
-Spanninger et al.~\cite{spanninger2024predictability} \todo{check the exact statement in the paper
-before citing it for ``weather did not help''}. \todo{Add two or three of the weather studies from
-literature\_review/regression\_models.md and classification\_models.md once someone has read the
-full texts.}
+The value of weather has been studied with mixed results. Oneto et al.~\cite{oneto2016weather} add
+weather observations and forecasts to a delay prediction system for the Italian network, which
+improves the accuracy of their random forest by about 10\%. Huang et al.~\cite{huang2020sequences}
+combine operational and weather data in a sequence model for Chinese high-speed lines. Nair et
+al.~\cite{nair2019ensemble} use weather as one of many inputs to an ensemble model for the whole
+Deutsche Bahn network. They note however that weather generally does not have a large impact, and
+that less than 3\% of the delays are directly attributed to it. Spanninger et
+al.~\cite{spanninger2024predictability} predict the final delay of Swiss trains with a neural
+network. Adding weather data did not improve their results, and they attribute most of the
+remaining variation to unexpected events, such as technical issues on the train. It is therefore not
+clear in advance whether weather helps in our setting, which is why we compare every model with and
+without it.
 
 Network-wide models such as the transformer of Arthaud et al.~\cite{arthaud2024transformers} use the
-state of all trains at once. We work with one origin--destination pair and tabular models, where
-gradient-boosted trees are known to be hard to beat~\cite{grinsztajn2022trees}. For the evaluation
-we follow the recommendation of Tiong et al.~\cite{tiong2025apgrip} to look beyond one accuracy
-figure: we report performance by prediction time, by outcome class and by period, and we separate
-the error on completed journeys from the classification of disruptions.
+state of all trains at once. We work with one origin--destination pair and tabular models instead,
+where gradient-boosted trees are known to be hard to beat~\cite{grinsztajn2022trees}. For the
+evaluation, we follow the recommendation of Tiong et al.~\cite{tiong2025apgrip} to look beyond one
+accuracy figure. We report the performance by prediction time, by outcome class and by period, and
+we separate the error on completed journeys from the classification of disruptions.
 
 \section{Methodology}
-\label{sec:method}
+\subsection{Problem Formulation}
 
-\subsection{Problem formulation}
+This paper studies German railway data to use to create models that predict delays to the end station of a major German railway corridor. The most important problem formulation of this work is to look at the effects that weather has on the accuracy of these predictions. This is achieved by comparing the performance of one model that does not use weather data with one that does. If the model or models trained on weather data perform significantly better or consistently better across multiple models there is evidence for weather being useful as training data and input when predicting the train delay.
 
-A \emph{journey} is one dated run of one ICE or IC train that stops at Frankfurt (Main) Hbf and
-later at M\"unchen Hbf. For each journey we predict two targets. The \emph{arrival delay} is the
-reported minus the planned arrival time at M\"unchen Hbf in minutes; it is defined for completed
-journeys only. The \emph{severity class} is one of: under 20~min, 20 to 59~min, 60~min or more, and
-cancelled. A journey counts as cancelled when its departure from Frankfurt or its arrival in
-M\"unchen is cancelled; a cancellation at an intermediate stop alone does not count.
+\subsection{Data Preparation and Features}
 
-Predictions are made at five \emph{prediction times}: 24~h, 6~h, 1~h, 20~min and 0~min before the
-scheduled departure from Frankfurt. No prediction is made for a journey whose cancellation has
-already been announced at that time, since the passenger then knows the outcome. A separate model is
-fitted for each prediction time and each target.
+The railway data used for the project were the publicly available railway data from Deutsche Bahn, using all the data available for the corridor Frankfurt-Munich between July 2024 and September 2026 consisting of a table of data with 23 459 rows. The weather data was accessed through DWD, deutscher wetterdienst, matching each of the 19 railway stations to a primary and a back up weather station within 50 km. When building the Frankfurt-Munich dataset certain rwos in the the selected data are redundant and have to be removed. Duplicates, created when a train is canceled but replaced with another train, have to be removed. Removing the replaced but canceled trains removes 14000 rows from the dataset. Unusual journeys are also dropped, this includes journeys that are unusually long that just happen to stop in both Frankfurt and Munich.
 
-\subsection{Features}
-\label{sec:inputs}
+\subsection{Models and Implementation}
+We implement two baselines, one for each of the prediction problems. The first predicts the class shares of the training journeys, the second their mean delay. The standard models are multinomial logistic regression and linear regression, XGBoost and Light-GBM. The linear models are a simple and cheap reference and were useful when developing new features. We expected the boosted trees to be stronger, since our data are tabular, with about 17,000 journeys and ten to thirty features. Linear models receive standardized numeric inputs and one-hot encoded categories. A missing current\_delay is set to zero and marked as missing by an indicator variable. The two boosting libraries split on categories directly.
 
-The monthly files of the source keep, for every stop, only the last reported values. They do not say
-when a value became known. A model trained on them can therefore use information from after the
-prediction time without anyone noticing. Two examples: the stops recorded for a journey (their
-number and the route they form) depend on the outcome, because a diverted or curtailed train records
-different stops; and the delay of the train on its way to Frankfurt, as it stands in the final
-records, need not have been reported by the prediction time.
+We also include two-stage models, weighted ensembles and neural networks which might improve on the standard models. To be specific, the two-stage model splits the severity prediction into two LightGBM classifiers. The first is trained on all journeys and predicts whether a journey is canceled. The second is trained on the completed journeys only and predicts one of the three delay classes. The probability of a delay class is then the probability that the journey is not canceled, multiplied by the probability of that class from the second model. The weighted ensemble method of choice was greedy ensemble selection, which combines LightGBM, XGBoost and the linear model. Starting from an empty ensemble, it adds the model that improves the score the most, 30 times in a row, and a model can be added more than once. The weight of a model is the share of these 30 steps in which it was chosen. The weights are chosen on predictions for the inner folds, so the outer fold plays no part in them. The neural networks included one MLP, and one TabM model, a new architecture that has been shown to perform very well on tabular data. The MLP is a simple network with two to four hidden layers, dropout and weight decay, while TabM trains several MLPs that share most of their weights and averages their predictions. We included the latter because recent work has shown TabM models to be effective, and to see them applied.
 
-All results in this report therefore use inputs reconstructed from the
-archive of live-update snapshots of the same source. An event counts as known only if a snapshot
-requested at or before the prediction time shows it. The inputs fall into the following groups.
-
-\begin{itemize}
-\item \emph{Timetable and calendar:} planned travel time, planned number of stops, planned minutes
-the run has travelled before Frankfurt, train type, whether the run starts in Frankfurt, a planned
-route identifier, and the hour, weekday and month of the departure.
-\item \emph{Holidays:} public and school holidays in Hesse, Baden-W\"urttemberg and Bavaria, bridge
-days, and the days before and after a holiday.
-\item \emph{Recent reliability:} for the same scheduled service, the share of severe or cancelled
-journeys and the mean delay over the last 7 and 28 days; for all journeys of the pair, the same over
-the last 24 hours.
-\item \emph{Current delay} (from 1~h on): the latest delay of the run reported by the prediction
-time, the number of stops reported, and the planned minutes still to run before Frankfurt.
-\item \emph{Weather:} 14 values from hourly DWD observations at the stations along the route, for
-the last full hour before the prediction time: temperature at both ends, the highest and lowest
-temperature, the highest precipitation, mean wind and gust on the route in that hour and over the
-previous 24 hours, snow depth, and whether snow fell.
-\item \emph{Forecast weather} (separate runs): 9 values from the latest run of the NOAA Global
-Forecast System (GFS) that started by the prediction time, at the grid cells nearest the route
-stations, over the hours of the planned journey: temperature at Frankfurt at departure and at
-M\"unchen at arrival, the highest and lowest temperature, the highest hourly precipitation and the
-largest total at one cell, the highest wind and gust, and the greatest snow depth.
-\end{itemize}
-
-Inputs that would mostly measure when the archive fetched its updates rather than the trains were
-left out: the archive requested live updates in blocks about six hours apart, so a share of
-delayed trains in the last hour, a reliability window shorter than six hours, the time since the
-last report and the change of the current delay between prediction times follow the fetch clock.
-
-The route used for the weather is a fixed list of stations for each of the two branches (via
-N\"urnberg and via Stuttgart), chosen by the timetable of the scheduled train, not by the stops the
-journey recorded. The forecasts use the same station lists. Each model with weather is run three times on
-the same journeys and folds: with the observations, with the forecasts in their place, and with
-both.
-
-\subsection{Models}
-
-Two baselines need no features: the class shares of the training journeys, and their mean delay.
-The standard models are multinomial logistic regression and linear regression, a random forest
-\cite{breiman2001forests}, XGBoost~\cite{chen2016xgboost}, LightGBM~\cite{ke2017lightgbm} and, for
-the delay only, support vector regression. Linear models receive standardised numeric inputs,
-one-hot encoded categories, and a missing \cdelay{} as zero with an indicator. Tree models receive
-missing values as such; the two boosting libraries split on categories directly.
-
-Beyond these we tested, as planned extensions: CatBoost~\cite{prokhorenkova2018catboost}; an
-explainable boosting machine~\cite{nori2019interpretml}; two-stage models that first predict
-cancellation and then the delay class or the delay distribution; ensembles (averages, greedy
-weighting, stacking); probability calibration; multilayer perceptrons, including a multi-task
-network for both targets, an architecture search with gated neurons~\cite{orucu2026tabgns},
-RealMLP~\cite{holzmuller2024realmlp} and TabM~\cite{gorishniy2025tabm}; a recurrent network over the
-stops before Frankfurt; one model pooled over all prediction times; and transfer from three other
-origin--destination pairs and from all long-distance runs in the network. The work was implemented
-in Python with scikit-learn~\cite{pedregosa2011sklearn}, LightGBM, XGBoost and PyTorch.
-
-\subsection{Evaluation}
-\label{sec:evaluation}
-
-\emph{Split.} With about two years of data, a chronological split would test on a single season. We
-instead split by ISO week: all journeys of a week are on the same side, because weather, strikes and
-construction work affect neighbouring days together. Of 118 weeks, 23 form a hold-out set and 95 a
-cross-validation (CV) set, divided into five folds of whole weeks. Weeks were assigned by a
-stratified group split on the severity class, and the assignment was fixed before any model was
-fitted. \todo{State that this split was agreed with the supervisor on 12 October 2026, or leave it
-out.}
-
-\emph{Metrics.} Severity models are chosen by the multi-class log loss, which judges the predicted
-probabilities; we also report macro-F1 of the most probable class. Delay models are scored by the
-root mean squared error (RMSE) in minutes on completed journeys.
-
-\emph{Tuning.} Hyperparameters were chosen by random search (20 configurations for the boosted
-trees, eight for the neural networks). For results reported as findings the search is nested: each
-of the five outer folds chooses its configuration, and where applicable its feature groups, on four
-inner folds of its own training weeks. Results with a configuration reused from an earlier search
-are labelled exploratory.
-
-\emph{Comparing models.} The five folds share training weeks, so their score differences are not
-independent and a paired $t$-test on them is too
-optimistic~\cite{bengio2004variance}. We report the mean of the five paired differences and the
-number of folds that improve. Before screening, we fixed the smallest difference that we count as a
-gain: 0.003 in log loss and 0.1~min in RMSE, two to three times the measured optimism of a
-non-nested search.
-
-\emph{Hold-out evaluation.} Before the hold-out set was opened, one pair of models was registered
-for each target and prediction time: the pipeline with the best railway-only CV score, and the same
-pipeline with the weather inputs added and tuned with the same budget. Each model was refitted on
-the 95 CV weeks and scored once on the 23 hold-out weeks. Intervals for the difference between the
-two models come from 2{,}000 bootstrap resamples of whole ISO weeks, using the same weeks for both.
+Everything was implemented in Python with scikit-learn, LightGBM, XGBoost and PyTorch.
 
 \section{Results}
 \label{sec:results}
