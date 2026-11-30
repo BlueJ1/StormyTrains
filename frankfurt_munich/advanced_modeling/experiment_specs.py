@@ -22,6 +22,10 @@ NESTED_VARIANT_MODELS = (*LIGHTGBM, *XGBOOST)
 # The weather sources a feature set can add to the railway inputs: DWD observations, GFS forecasts (D17),
 # and the heat and extreme-weather columns of Phase 11 (D20). A run has one switch for each.
 SOURCES = ("weather", "forecast", "heat", "extreme_weather")
+# Step 0.8 variants without the month and the departure hour (decision D19, 30 November 2026): can the
+# weather inputs stand in for the season and the time of day? Variant name -> the feature set it starts from.
+NO_MONTH_HOUR = {"no_month_hour": "base", "all_groups_no_month_hour": "all_groups"}
+MONTH_HOUR = ("month", "hour")
 
 
 @dataclass(frozen=True)

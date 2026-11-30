@@ -1,0 +1,2 @@
+prediction_time,log_loss_mean,log_loss_std,macro_f1_mean,macro_f1_std
+0min,0.838189249719209,0.01729512294282097,0.2685799919648078,0.02164283630300262
