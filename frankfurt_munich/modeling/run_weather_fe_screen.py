@@ -6,7 +6,9 @@ diagnostic feature set of the preliminary runs:
 - railway: railway features only;
 - base: railway + the 14 base weather columns;
 - fe_replace: railway + the two endpoint temperatures + the engineered columns;
-- fe_add: railway + the 14 base columns + the engineered columns.
+- fe_add: railway + the 14 base columns + the engineered columns;
+- heat: railway + log(1 + heat_degree_hours_24h) only (added 17 November 2026);
+- extreme: railway + log(1 + extreme_weather_24h) only (added 30 November 2026).
 
 Linear and logistic regression have no hyperparameters and are simply
 cross-validated. The tuned models are not searched again: each arm uses, per
@@ -18,7 +20,9 @@ The railway and base arms are rerun as well, so that every arm comes from the
 same code, and their scores are checked against the saved preliminary results.
 Everything is written to results_weather_fe/, not to results/.
 
-Usage: run_weather_fe_screen.py [model ...]   (default: all nine)
+Usage: run_weather_fe_screen.py [--arms arm,arm] [model ...]
+(default: every arm, all nine models). The runs are deterministic, so a new
+arm can be screened alone and compared with the saved runs of the others.
 """
 from __future__ import annotations
 
@@ -39,7 +43,8 @@ from tuning import SCORE, fixed_configurations, run_fixed
 
 SCREEN = Path(__file__).resolve().parent / "results_weather_fe"
 FEATURE_SET = "recorded_route_diagnostic"
-ARMS = {"railway": False, "base": True, "fe_replace": "fe_replace", "fe_add": "fe_add"}
+ARMS = {"railway": False, "base": True, "fe_replace": "fe_replace", "fe_add": "fe_add",
+        "heat": "heat", "extreme": "extreme"}
 LINEAR = {"linear_regression": ("delay", make_linear_regression),
           "logistic_regression": ("severity", make_logistic_regression)}
 TUNED = {"lightgbm": ("delay", make_lightgbm), "xgboost": ("delay", make_xgboost),
@@ -51,7 +56,8 @@ TUNED = {"lightgbm": ("delay", make_lightgbm), "xgboost": ("delay", make_xgboost
 
 def run_name(model: str, arm: str) -> str:
     return model + {"railway": "", "base": "_weather", "fe_replace": "_weather_fe_replace",
-                    "fe_add": "_weather_fe_add"}[arm]
+                    "fe_add": "_weather_fe_add", "heat": "_weather_heat", "extreme": "_weather_extreme",
+                    "heat_tuned": "_weather_heat_tuned"}[arm]
 
 
 def latest(name: str, file: str) -> Path:
@@ -72,10 +78,11 @@ def check_reproduced(model: str, arm: str, summary: pd.DataFrame, task: str) -> 
                              f"{pd.DataFrame({'rerun': rerun, 'saved': saved[column]})}")
 
 
-def screen(model: str) -> None:
+def screen(model: str, arms=tuple(ARMS)) -> None:
     linear = model in LINEAR
     task, factory = (LINEAR if linear else TUNED)[model]
-    for arm, weather in ARMS.items():
+    for arm in arms:
+        weather = ARMS[arm]
         name = run_name(model, arm)
         start = time.perf_counter()
         print(f"\n{name} ({task})", flush=True)
@@ -102,9 +109,15 @@ def screen(model: str) -> None:
 
 if __name__ == "__main__":
     pd.set_option("display.width", 200)
-    names = sys.argv[1:] or [*LINEAR, *TUNED]
+    args = sys.argv[1:]
+    arms = tuple(ARMS)
+    if args[:1] == ["--arms"]:
+        arms, args = tuple(args[1].split(",")), args[2:]
+        if set(arms) - set(ARMS):
+            sys.exit(f"unknown arms: {sorted(set(arms) - set(ARMS))}; choose from {list(ARMS)}")
+    names = args or [*LINEAR, *TUNED]
     unknown = set(names) - set(LINEAR) - set(TUNED)
     if unknown:
         sys.exit(f"unknown models: {sorted(unknown)}; choose from {[*LINEAR, *TUNED]}")
     for model in names:
-        screen(model)
+        screen(model, arms)

@@ -98,3 +98,54 @@ def test_features_match_a_hand_computation():
         assert row.freeze_thaw_24h == below.ne(below.shift()).iloc[1:].sum().max()
         assert np.isclose(row.route_precip_72h_mm, day(p, 72).sum().max())
         assert np.isclose(row.rain_excess5_24h, (day(p) - 5).clip(lower=0).to_numpy().sum())
+
+
+@pytest.mark.parametrize("prediction_time", PREDICTION_TIMES)
+def test_heat_arm(prediction_time):
+    """Same rows as base weather; one feature, log(1 + heat degree-hours), zero when not hot."""
+    from features import HEAT_LOG
+    base, heat = rows_for(prediction_time, True), rows_for(prediction_time, "heat")
+    pd.testing.assert_frame_equal(heat[base.columns], base)
+    railway, categorical = feature_columns(prediction_time)
+    assert feature_columns(prediction_time, "heat") == (railway + [HEAT_LOG], categorical)
+    np.testing.assert_allclose(np.expm1(heat[HEAT_LOG]), heat["heat_degree_hours_24h"])
+    assert (heat[HEAT_LOG] == 0).eq(heat["heat_degree_hours_24h"] == 0).all()
+
+
+@pytest.mark.parametrize("prediction_time", PREDICTION_TIMES)
+def test_extreme_arm(prediction_time):
+    """Same rows as base weather plus one feature, log(1 + extreme weather)."""
+    from features import EXTREME_LOG
+    base, extreme = rows_for(prediction_time, True), rows_for(prediction_time, "extreme")
+    pd.testing.assert_frame_equal(extreme[base.columns], base)
+    railway, categorical = feature_columns(prediction_time)
+    assert feature_columns(prediction_time, "extreme") == (railway + [EXTREME_LOG], categorical)
+    np.testing.assert_allclose(np.expm1(extreme[EXTREME_LOG]), extreme["extreme_weather_24h"], atol=1e-9)
+
+
+def test_extreme_parts_by_hand():
+    """Recompute the parts row by row, from the hourly tables, for the most extreme and some calm rows."""
+    table = pd.read_parquet(DATA / "prediction_rows_weather_extreme_cv.parquet")
+    branches = journey_branches()
+    t = hourly_table("temperature", "temperature_c")
+    p = hourly_table("precipitation", "precipitation_mm")
+    g = hourly_table("gust", "gust_ms")
+    picks = pd.concat([table.nlargest(3, c) for c in ("heat_part", "rain_part", "gust_part")]
+                      + [table.sample(5, random_state=0)])
+    for row in picks.itertuples():
+        stations = ROUTES[branches[row.journey_id]]
+        window = slice(row.weather_hour_utc - pd.Timedelta(hours=23), row.weather_hour_utc)
+        heat = sum(max(0, v - 32) for s in stations for v in t.loc[window, s].dropna())
+        gust = sum(max(0, v - 22) for s in stations for v in g.loc[window, s].dropna())
+        rain = sum(max(0, p.loc[window, s].sum() - 30) for s in stations)
+        np.testing.assert_allclose([row.heat_part, row.rain_part, row.gust_part], [heat, rain, gust], atol=1e-6)
+
+
+def test_out_of_date_extreme_file_is_refused(tmp_path, monkeypatch):
+    for name in ("prediction_rows_cv.parquet", "prediction_rows_weather_cv.parquet"):
+        pd.read_parquet(DATA / name).to_parquet(tmp_path / name)
+    extreme = pd.read_parquet(DATA / "prediction_rows_weather_extreme_cv.parquet")
+    extreme.iloc[1:].to_parquet(tmp_path / "prediction_rows_weather_extreme_cv.parquet")
+    monkeypatch.setattr(data, "DATA", tmp_path)
+    with pytest.raises(ValueError, match="weather_extreme.py"):
+        load_rows("1h", weather="extreme")

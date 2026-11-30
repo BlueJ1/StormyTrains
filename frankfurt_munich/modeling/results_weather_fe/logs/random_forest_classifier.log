@@ -18,3 +18,19 @@ prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
   8.7 min
 
 random_forest_classifier_weather_fe_replace (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9270        0.0143         0.2100        0.0176
+             6h         0.9201        0.0147         0.2036        0.0113
+             1h         0.8227        0.0136         0.3259        0.0195
+          20min         0.7879        0.0109         0.3558        0.0179
+           0min         0.7686        0.0123         0.3712        0.0158
+  9.9 min
+
+random_forest_classifier_weather_fe_add (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9286        0.0141         0.2111        0.0167
+             6h         0.9229        0.0152         0.2033        0.0127
+             1h         0.8248        0.0127         0.3219        0.0154
+          20min         0.7896        0.0121         0.3544        0.0182
+           0min         0.7704        0.0116         0.3722        0.0132
+  12.6 min

@@ -1,0 +1,195 @@
+{
+  "name": "lightgbm_classifier_weather_heat_tuned",
+  "task": "severity",
+  "target": "severity_class",
+  "model": "make_lightgbm_classifier",
+  "weather": "heat",
+  "feature_set": "recorded_route_diagnostic",
+  "evaluation": "exploratory",
+  "search": {
+    "n_configs": 50,
+    "seed": 42,
+    "space": {
+      "n_estimators": "LogUniformInt(100, 2000)",
+      "learning_rate": "<scipy.stats._distn_infrastructure.rv_continuous_frozen object at 0x11f618c80>",
+      "num_leaves": "LogUniformInt(4, 256)",
+      "min_child_samples": "LogUniformInt(5, 200)",
+      "subsample": "<scipy.stats._distn_infrastructure.rv_continuous_frozen object at 0x11f33f7d0>",
+      "colsample_bytree": "<scipy.stats._distn_infrastructure.rv_continuous_frozen object at 0x11f33f890>",
+      "reg_lambda": "<scipy.stats._distn_infrastructure.rv_continuous_frozen object at 0x11f5ddde0>",
+      "reg_alpha": "<scipy.stats._distn_infrastructure.rv_continuous_frozen object at 0x11f5de150>",
+      "cat_smooth": "<scipy.stats._distn_infrastructure.rv_continuous_frozen object at 0x11f62a670>"
+    },
+    "selection": "lowest mean log_loss over the folds"
+  },
+  "chosen": {
+    "24h": {
+      "config_id": 42,
+      "params": {
+        "cat_smooth": 42.55366449682055,
+        "colsample_bytree": 0.49729834234137993,
+        "learning_rate": 0.008111196830115335,
+        "min_child_samples": 65,
+        "n_estimators": 658,
+        "num_leaves": 154,
+        "reg_alpha": 0.871533680689944,
+        "reg_lambda": 10.408895582954855,
+        "subsample": 0.6410172862856532
+      }
+    },
+    "6h": {
+      "config_id": 35,
+      "params": {
+        "cat_smooth": 24.65746425339272,
+        "colsample_bytree": 0.5862670610899889,
+        "learning_rate": 0.010165143555207987,
+        "min_child_samples": 9,
+        "n_estimators": 212,
+        "num_leaves": 39,
+        "reg_alpha": 0.7217448452444784,
+        "reg_lambda": 1.9998014714101113,
+        "subsample": 0.6399669484729714
+      }
+    },
+    "1h": {
+      "config_id": 32,
+      "params": {
+        "cat_smooth": 3.741816659607169,
+        "colsample_bytree": 0.7135832823983075,
+        "learning_rate": 0.0056650541034924205,
+        "min_child_samples": 6,
+        "n_estimators": 1176,
+        "num_leaves": 18,
+        "reg_alpha": 0.003222864528968034,
+        "reg_lambda": 0.4085228003668622,
+        "subsample": 0.8849967765493054
+      }
+    },
+    "20min": {
+      "config_id": 32,
+      "params": {
+        "cat_smooth": 3.741816659607169,
+        "colsample_bytree": 0.7135832823983075,
+        "learning_rate": 0.0056650541034924205,
+        "min_child_samples": 6,
+        "n_estimators": 1176,
+        "num_leaves": 18,
+        "reg_alpha": 0.003222864528968034,
+        "reg_lambda": 0.4085228003668622,
+        "subsample": 0.8849967765493054
+      }
+    },
+    "0min": {
+      "config_id": 32,
+      "params": {
+        "cat_smooth": 3.741816659607169,
+        "colsample_bytree": 0.7135832823983075,
+        "learning_rate": 0.0056650541034924205,
+        "min_child_samples": 6,
+        "n_estimators": 1176,
+        "num_leaves": 18,
+        "reg_alpha": 0.003222864528968034,
+        "reg_lambda": 0.4085228003668622,
+        "subsample": 0.8849967765493054
+      }
+    }
+  },
+  "features": {
+    "24h": {
+      "numeric": [
+        "planned_travel_min",
+        "observed_stops",
+        "unobserved_sequence_positions",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "recorded_route",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "6h": {
+      "numeric": [
+        "planned_travel_min",
+        "observed_stops",
+        "unobserved_sequence_positions",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "recorded_route",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "1h": {
+      "numeric": [
+        "planned_travel_min",
+        "observed_stops",
+        "unobserved_sequence_positions",
+        "current_delay",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "recorded_route",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "20min": {
+      "numeric": [
+        "planned_travel_min",
+        "observed_stops",
+        "unobserved_sequence_positions",
+        "current_delay",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "recorded_route",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "0min": {
+      "numeric": [
+        "planned_travel_min",
+        "observed_stops",
+        "unobserved_sequence_positions",
+        "current_delay",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "recorded_route",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    }
+  },
+  "git_commit": "c02a0e6373170aa231cf5bcdf6ba38eb66b1b43d (uncommitted changes)",
+  "runtime": {
+    "python": "3.13.2",
+    "architecture": "arm64",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "pyarrow": "26.0.0",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1"
+  },
+  "created": "2026-11-17T18:27:28"
+}

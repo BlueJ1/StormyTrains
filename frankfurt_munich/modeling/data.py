@@ -25,13 +25,14 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "data"
 sys.path.insert(0, str(HERE.parent))
 from folds import TIME_COLUMN  # noqa: E402  frankfurt_munich/folds.py
-from features import WEATHER, WEATHER_FE, weather_version  # noqa: E402
+from features import EXTREME_LOG, HEAT_LOG, WEATHER, WEATHER_FE, weather_version  # noqa: E402
 
 PREDICTION_TIMES = ["24h", "6h", "1h", "20min", "0min"]
 JOURNEY_COLUMNS = ["journey_id", "train_type", "starts_at_origin",
@@ -42,11 +43,14 @@ ROW_KEY = ["journey_id", "prediction_time", "predicted_at"]
 
 def load_rows(prediction_time: str, split: str = "cv", allow_holdout: bool = False,
               weather: bool | str = False) -> pd.DataFrame:
-    """weather: False (railway only), True or "base", "fe_replace" or "fe_add".
+    """weather: False (railway only), True or "base", "fe_replace", "fe_add", "heat" or "extreme".
 
-    Every weather arm merges the 14 base columns; the "fe_*" arms also merge the
-    engineered columns from data/prediction_rows_weather_fe_<split>.parquet
-    (see frankfurt_munich/weather_engineered.py). Which columns are features is
+    Every weather arm merges the 14 base columns; the "fe_*" and "heat" arms also
+    merge the engineered columns from data/prediction_rows_weather_fe_<split>.parquet
+    (see frankfurt_munich/weather_engineered.py), and "heat" adds HEAT_LOG =
+    log(1 + heat_degree_hours_24h), which squashes the long tail for the linear
+    models and SVR (trees are nearly unaffected by it); "extreme" adds EXTREME_LOG likewise from
+    data/prediction_rows_weather_extreme_<split>.parquet (weather_extreme.py). Which columns are features is
     decided by features.weather_columns.
     """
     version = weather_version(weather)
@@ -67,7 +71,7 @@ def load_rows(prediction_time: str, split: str = "cv", allow_holdout: bool = Fal
                              "re-run frankfurt_munich/weather_features.py")
         rows = rows.join(weather_rows.drop(columns=ROW_KEY))
         rows["snow_on_route_24h"] = rows["snow_on_route_24h"].astype(float)
-    if version in ("fe_replace", "fe_add"):
+    if version in ("fe_replace", "fe_add", "heat"):
         path = DATA / f"prediction_rows_weather_fe_{split}.parquet"
         engineered = pd.read_parquet(path, columns=[*ROW_KEY, "weather_hour_utc", *WEATHER_FE])
         if not (engineered[ROW_KEY].equals(rows[ROW_KEY])
@@ -75,6 +79,17 @@ def load_rows(prediction_time: str, split: str = "cv", allow_holdout: bool = Fal
             raise ValueError(f"{path.name} does not match the prediction rows; "
                              "re-run frankfurt_munich/weather_engineered.py")
         rows = rows.join(engineered[WEATHER_FE])
+    if version == "heat":
+        rows[HEAT_LOG] = np.log1p(rows["heat_degree_hours_24h"])
+    if version == "extreme":
+        path = DATA / f"prediction_rows_weather_extreme_{split}.parquet"
+        extreme = pd.read_parquet(path, columns=[*ROW_KEY, "weather_hour_utc", "extreme_weather_24h"])
+        if not (extreme[ROW_KEY].equals(rows[ROW_KEY])
+                and extreme["weather_hour_utc"].equals(rows["weather_hour_utc"])):
+            raise ValueError(f"{path.name} does not match the prediction rows; "
+                             "re-run frankfurt_munich/weather_extreme.py")
+        rows["extreme_weather_24h"] = extreme["extreme_weather_24h"]
+        rows[EXTREME_LOG] = np.log1p(rows["extreme_weather_24h"])
     rows = rows[rows["prediction_time"] == prediction_time]
     journeys = pd.read_parquet(DATA / f"journeys_{split}.parquet",
                                columns=JOURNEY_COLUMNS)

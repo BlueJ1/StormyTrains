@@ -1,0 +1,81 @@
+
+linear_regression_weather_heat (delay)
+prediction_time  rmse_mean  rmse_std
+            24h    24.4827    0.8796
+             6h    24.4977    0.8821
+             1h    22.8876    0.8396
+          20min    22.3383    0.8927
+           0min    22.0035    1.0222
+  0.0 min
+
+logistic_regression_weather_heat (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9237        0.0205         0.2335        0.0091
+             6h         0.9149        0.0180         0.2298        0.0100
+             1h         0.8226        0.0142         0.3357        0.0202
+          20min         0.7926        0.0162         0.3524        0.0178
+           0min         0.7761        0.0157         0.3675        0.0180
+  0.2 min
+
+lightgbm_weather_heat (delay)
+prediction_time  rmse_mean  rmse_std
+            24h    24.3468    0.7533
+             6h    24.4323    0.8056
+             1h    22.5743    0.7587
+          20min    21.8789    0.8295
+           0min    21.5229    0.9237
+  0.3 min
+
+xgboost_weather_heat (delay)
+prediction_time  rmse_mean  rmse_std
+            24h    24.3593    0.7654
+             6h    24.3621    0.8162
+             1h    22.5831    0.7649
+          20min    21.9236    0.8526
+           0min    21.5960    0.9222
+  0.6 min
+
+random_forest_weather_heat (delay)
+prediction_time  rmse_mean  rmse_std
+            24h    24.4396    0.8360
+             6h    24.4035    0.8943
+             1h    22.7622    0.8068
+          20min    22.0535    0.8378
+           0min    21.6253    0.9183
+  3.7 min
+
+svr_weather_heat (delay)
+prediction_time  rmse_mean  rmse_std
+            24h    24.5264    0.9293
+             6h    24.4879    0.9246
+             1h    22.6545    0.8731
+          20min    21.9724    0.8249
+           0min    21.6125    0.9331
+  1.4 min
+
+lightgbm_classifier_weather_heat (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9195        0.0147         0.2484        0.0142
+             6h         0.9116        0.0139         0.2144        0.0187
+             1h         0.8094        0.0114         0.3387        0.0174
+          20min         0.7748        0.0120         0.3861        0.0244
+           0min         0.7576        0.0113         0.3920        0.0165
+  2.4 min
+
+xgboost_classifier_weather_heat (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9160        0.0143         0.2177        0.0114
+             6h         0.9076        0.0131         0.2177        0.0131
+             1h         0.8095        0.0126         0.3354        0.0171
+          20min         0.7757        0.0120         0.3655        0.0198
+           0min         0.7584        0.0111         0.3847        0.0190
+  2.4 min
+
+random_forest_classifier_weather_heat (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9228        0.0151         0.1994        0.0053
+             6h         0.9136        0.0141         0.2008        0.0067
+             1h         0.8141        0.0119         0.3329        0.0176
+          20min         0.7813        0.0118         0.3693        0.0194
+           0min         0.7606        0.0122         0.3772        0.0190
+  1.7 min

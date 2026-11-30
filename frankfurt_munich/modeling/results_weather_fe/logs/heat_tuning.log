@@ -1,0 +1,89 @@
+
+lightgbm_weather_heat_tuned (delay)
+  24h: rmse 24.343, 5.4 min searching
+  6h: rmse 24.340, 5.3 min searching
+  1h: rmse 22.574, 6.0 min searching
+  20min: rmse 21.879, 6.1 min searching
+  0min: rmse 21.523, 6.1 min searching
+prediction_time  rmse_mean  rmse_std
+            24h    24.3431    0.8058
+             6h    24.3397    0.8327
+             1h    22.5743    0.7587
+          20min    21.8789    0.8295
+           0min    21.5229    0.9237
+  28.9 min
+
+xgboost_weather_heat_tuned (delay)
+  24h: rmse 24.359, 5.9 min searching
+  6h: rmse 24.362, 5.9 min searching
+  1h: rmse 22.583, 8.0 min searching
+  20min: rmse 21.902, 8.0 min searching
+  0min: rmse 21.569, 7.9 min searching
+prediction_time  rmse_mean  rmse_std
+            24h    24.3593    0.7654
+             6h    24.3621    0.8162
+             1h    22.5831    0.7649
+          20min    21.9017    0.7816
+           0min    21.5690    0.8267
+  35.7 min
+
+lightgbm_classifier_weather_heat_tuned (severity)
+  24h: log_loss 0.916, 22.1 min searching
+  6h: log_loss 0.907, 23.7 min searching
+  1h: log_loss 0.809, 25.1 min searching
+  20min: log_loss 0.775, 22.3 min searching
+  0min: log_loss 0.758, 22.0 min searching
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9159        0.0162         0.2373        0.0124
+             6h         0.9074        0.0133         0.2159        0.0153
+             1h         0.8090        0.0108         0.3517        0.0197
+          20min         0.7748        0.0120         0.3861        0.0244
+           0min         0.7576        0.0113         0.3920        0.0165
+  115.3 min
+
+xgboost_classifier_weather_heat_tuned (severity)
+  24h: log_loss 0.916, 20.5 min searching
+  6h: log_loss 0.907, 20.7 min searching
+  1h: log_loss 0.809, 28.5 min searching
+  20min: log_loss 0.776, 29.0 min searching
+  0min: log_loss 0.758, 30.1 min searching
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9160        0.0143         0.2177        0.0114
+             6h         0.9071        0.0145         0.2327        0.0125
+             1h         0.8095        0.0126         0.3354        0.0171
+          20min         0.7757        0.0120         0.3655        0.0198
+           0min         0.7584        0.0111         0.3847        0.0190
+  128.8 min
+
+svr_weather_heat_tuned (delay)
+  24h: rmse 24.526, 26.9 min searching
+  6h: rmse 24.488, 26.6 min searching
+  1h: rmse 22.654, 28.2 min searching
+  20min: rmse 21.972, 29.2 min searching
+  0min: rmse 21.612, 30.2 min searching
+prediction_time  rmse_mean  rmse_std
+            24h    24.5264    0.9293
+             6h    24.4879    0.9246
+             1h    22.6545    0.8731
+          20min    21.9724    0.8249
+           0min    21.6125    0.9331
+  141.2 min
+
+random_forest_classifier_weather_heat_tuned (severity)
+  24h: log_loss 0.922, 27.8 min searching
+  6h: log_loss 0.913, 27.9 min searching
+  1h: log_loss 0.814, 29.7 min searching
+  20min: log_loss 0.780, 30.0 min searching
+  0min: log_loss 0.761, 30.6 min searching
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9219        0.0174         0.2187        0.0147
+             6h         0.9127        0.0157         0.2181        0.0167
+             1h         0.8141        0.0119         0.3329        0.0176
+          20min         0.7801        0.0125         0.3701        0.0171
+           0min         0.7606        0.0122         0.3772        0.0190
+  146.0 min
+
+random_forest_weather_heat_tuned (delay)
+  24h: rmse 24.417, 26.6 min searching
+  6h: rmse 24.371, 28.3 min searching
+  1h: rmse 22.582, 30.2 min searching

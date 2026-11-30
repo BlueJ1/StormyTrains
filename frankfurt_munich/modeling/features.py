@@ -23,9 +23,13 @@ PHASE2_GROUPS.update({group: (tuple(c for c in columns if c != "current_delay"),
 
 # Weather arms. weather=True is "base" and weather=False (or None) is railway only.
 # fe_replace: the two endpoint temperatures plus the engineered columns;
-# fe_add: the 14 base columns plus the engineered columns.
-WEATHER_VERSIONS = ("base", "fe_replace", "fe_add")
+# fe_add: the 14 base columns plus the engineered columns;
+# heat: only HEAT_LOG, log(1 + heat_degree_hours_24h) (made in data.load_rows);
+# extreme: only EXTREME_LOG, log(1 + extreme_weather_24h), see weather_extreme.py.
+WEATHER_VERSIONS = ("base", "fe_replace", "fe_add", "heat", "extreme")
 ENDPOINT_TEMPERATURES = ("origin_temperature_c", "destination_temperature_c")
+HEAT_LOG = "heat_degree_hours_24h_log"
+EXTREME_LOG = "extreme_weather_24h_log"
 
 
 def weather_version(weather) -> str | None:
@@ -48,7 +52,9 @@ def weather_columns(prediction_time: str, weather) -> list[str]:
                   if c not in WEATHER_FE_INTERACTION or prediction_time in CURRENT_DELAY_TIMES]
     return {"base": list(WEATHER),
             "fe_replace": [*ENDPOINT_TEMPERATURES, *engineered],
-            "fe_add": [*WEATHER, *engineered]}[version]
+            "fe_add": [*WEATHER, *engineered],
+            "heat": [HEAT_LOG],
+            "extreme": [EXTREME_LOG]}[version]
 
 
 def feature_groups(prediction_time: str, weather: bool = False):

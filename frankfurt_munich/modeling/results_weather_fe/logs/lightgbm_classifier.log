@@ -9,3 +9,28 @@ prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
   9.3 min
 
 lightgbm_classifier_weather (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9197        0.0152         0.2471        0.0130
+             6h         0.9133        0.0129         0.2097        0.0129
+             1h         0.8139        0.0130         0.3271        0.0174
+          20min         0.7781        0.0102         0.3753        0.0215
+           0min         0.7617        0.0096         0.3810        0.0157
+  7.9 min
+
+lightgbm_classifier_weather_fe_replace (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9224        0.0142         0.2411        0.0143
+             6h         0.9133        0.0131         0.2092        0.0154
+             1h         0.8141        0.0131         0.3300        0.0190
+          20min         0.7819        0.0092         0.3711        0.0198
+           0min         0.7636        0.0090         0.3772        0.0186
+  9.0 min
+
+lightgbm_classifier_weather_fe_add (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9208        0.0145         0.2438        0.0145
+             6h         0.9137        0.0129         0.2092        0.0147
+             1h         0.8143        0.0132         0.3271        0.0210
+          20min         0.7810        0.0099         0.3705        0.0208
+           0min         0.7643        0.0095         0.3798        0.0191
+  10.4 min

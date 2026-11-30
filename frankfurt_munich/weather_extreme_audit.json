@@ -1,0 +1,28 @@
+{
+  "onsets": {
+    "heat_c": 32.0,
+    "gust_ms": 22.0,
+    "rain_24h_mm": 30.0
+  },
+  "weights": {
+    "heat_part": 1.0,
+    "rain_part": 5.014514132960541,
+    "gust_part": 13.506669546227151
+  },
+  "cv": {
+    "rows": 85901,
+    "missing": 0,
+    "share_nonzero": {
+      "heat_part": 0.0876,
+      "rain_part": 0.0203,
+      "gust_part": 0.0187,
+      "extreme_weather_24h": 0.1193
+    },
+    "max": {
+      "heat_part": 489.7,
+      "rain_part": 76.3,
+      "gust_part": 20.0,
+      "extreme_weather_24h": 489.7
+    }
+  }
+}

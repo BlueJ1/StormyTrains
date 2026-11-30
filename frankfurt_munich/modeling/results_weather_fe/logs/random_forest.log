@@ -9,3 +9,28 @@ prediction_time  rmse_mean  rmse_std
   3.4 min
 
 random_forest_weather (delay)
+prediction_time  rmse_mean  rmse_std
+            24h    24.5353    0.8412
+             6h    24.5614    0.8550
+             1h    22.8394    0.7967
+          20min    22.1118    0.8424
+           0min    21.7385    1.0178
+  20.5 min
+
+random_forest_weather_fe_replace (delay)
+prediction_time  rmse_mean  rmse_std
+            24h    24.5415    0.8014
+             6h    24.5587    0.8948
+             1h    22.8814    0.7832
+          20min    22.1329    0.8323
+           0min    21.8243    0.9919
+  19.9 min
+
+random_forest_weather_fe_add (delay)
+prediction_time  rmse_mean  rmse_std
+            24h    24.5709    0.8083
+             6h    24.6212    0.8653
+             1h    22.8806    0.7944
+          20min    22.1391    0.8358
+           0min    21.8115    1.0120
+  15.6 min
