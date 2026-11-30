@@ -461,7 +461,8 @@ def test_comparisons_with_a_phase11_feature_set_are_labelled_exploratory(monkeyp
         (out / "config.json").write_text(json.dumps({
             "name": run.name, "step": run.step, "task": "delay", "model": run.model, "variant": run.variant,
             **run.arm_flags, "evaluation": evaluation, "search": search, "features": {"24h": [run.arm]},
-            "chosen": {"24h": {"1": {"config_id": 3, "params": candidates(run)[3]}}},
+            "chosen": {pt: {str(fold): {"config_id": 3, "params": candidates(run)[3]} for fold in range(1, 6)}
+                       for pt in PREDICTION_TIMES},
             "git_commit": "abc", "runtime": {"python": "3.13.7", "lightgbm": "4.7.0"}}))
         (out / "oof_predictions.parquet").touch()
         return out
@@ -511,8 +512,8 @@ def saved_config(run, folder, monkeypatch):
                 pd.DataFrame({"prediction_time": [prediction_time]}))
 
     def nested_search(rows, prediction_time, task, make_model, configs, numeric, categorical, **kwargs):
-        table = pd.DataFrame({"chosen": [True], "config_id": [0], "outer_fold": [1], "cpu_seconds": [1.0],
-                              "feature_variant": ["all_groups"], "weather_variant": ["all_weather"]})
+        table = pd.DataFrame({"chosen": True, "config_id": 0, "outer_fold": range(1, 6), "cpu_seconds": 1.0,
+                              "feature_variant": "all_groups", "weather_variant": "all_weather"})
         return table, *scores(prediction_time, task)
 
     monkeypatch.setattr(run_advanced, "git_commit", lambda: "test-revision")
@@ -522,7 +523,7 @@ def saved_config(run, folder, monkeypatch):
                         lambda rows, prediction_time, task, *args: scores(prediction_time, task))
     monkeypatch.setattr(run_advanced, "cv_ensemble",
                         lambda rows, prediction_time, task, *args: (*scores(prediction_time, task), {}))
-    out = run_advanced.evaluate_run(run, inputs_dir=folder, results_dir=folder, prediction_times=("1h",))
+    out = run_advanced.evaluate_run(run, inputs_dir=folder, results_dir=folder, prediction_times=PREDICTION_TIMES)
     return json.loads((out / "config.json").read_text())
 
 
@@ -561,6 +562,10 @@ def test_the_runner_saves_a_configuration_that_the_audit_accepts_as_the_planned_
     assert f"feature set {run.arm}, expected {other.arm}" in found and any(p.startswith("name ") for p in found)
 
 
+ALL = "24h, 6h, 1h, 20min, 0min"
+COVERAGE = f"the chosen settings do not cover exactly the planned prediction times ({ALL}) and outer folds 1 to 5"
+
+
 @pytest.mark.parametrize("run, change, problem", [
     (PLANNED[10], lambda config: config.pop("search"),
      "no nested search recorded (a TabM run with the library's default settings, made before Phase 11)"),
@@ -593,10 +598,28 @@ def test_the_runner_saves_a_configuration_that_the_audit_accepts_as_the_planned_
     (PLANNED[10], lambda config: config["search"].update(candidates=[{"d_block": 64}] * 5),
      "the TabM candidates are not the five of step 11.6"),
     (PLANNED[10], lambda config: config["chosen"]["1h"]["1"]["params"].update(d_block=64),
-     "the chosen settings are not the planned candidate in 1 of 1 outer folds"),
+     "the chosen settings are not the planned candidate in 1 of 25 outer folds"),
     (PLANNED[3], lambda config: config["chosen"]["1h"]["1"].update(config_id=1),
-     "the chosen settings are not the planned candidate in 1 of 1 outer folds"),
-    (PLANNED[3], lambda config: config.update(chosen={}), "the chosen settings of the search are not recorded"),
+     "the chosen settings are not the planned candidate in 1 of 25 outer folds"),
+    # chosen settings that do not cover the planned prediction times and outer folds: none at all, a
+    # prediction time moved to one that does not exist, a fold missing, a prediction time too many
+    (PLANNED[3], lambda config: config.update(chosen={}), COVERAGE),
+    (PLANNED[10], lambda config: config["chosen"].update({"2h": config["chosen"].pop("1h")}), COVERAGE),
+    (PLANNED[6], lambda config: config["chosen"]["0min"].pop("5"), COVERAGE),
+    (PLANNED[9], lambda config: config["chosen"].update({"2h": config["chosen"]["1h"]}), COVERAGE),
+    # a fixed configuration with the right flat search named and other settings saved, or a prediction time missing
+    (PLANNED[1], lambda config: config["chosen"]["1h"].update(params={"n_estimators": 1}),
+     f"the saved fixed settings are not those of the planned flat search at exactly the planned prediction times ({ALL})"),
+    (PLANNED[1], lambda config: config["chosen"].pop("24h"),
+     f"the saved fixed settings are not those of the planned flat search at exactly the planned prediction times ({ALL})"),
+    (PLANNED[13], lambda config: config["chosen"].update({"24h": config["chosen"]["1h"]}),
+     "the saved fixed settings are not those of the planned flat search at exactly the planned prediction times "
+     "(1h, 20min, 0min)"),
+    (PLANNED[0], lambda config: config.update(chosen={"1h": {"params": {}}}),
+     f"the saved fixed settings are not those of the planned flat search at exactly the planned prediction times ({ALL})"),
+    # a weighted ensemble whose recipe sits at a prediction time that does not exist
+    (PLANNED[14], lambda config: config["combination"].update({"2h": config["combination"].pop("1h")}),
+     f"the fitted members are not recorded for exactly the planned prediction times ({ALL})"),
     # identity entries that are missing
     (PLANNED[1], lambda config: config.pop("step"), "step is not recorded"),
     (PLANNED[1], lambda config: config.pop("heat"), "heat is not recorded"),
@@ -612,9 +635,7 @@ def test_the_runner_saves_a_configuration_that_the_audit_accepts_as_the_planned_
      + configuration_source("lightgbm_classifier", True) + "', 'xgboost_classifier': '"
      + configuration_source("xgboost_classifier", True) + "', 'logistic_regression': None}})"),
     (PLANNED[14], lambda config: config.pop("combination"),
-     "the fitted members or their configurations are not the planned ones ({'members': ['lightgbm', 'xgboost', "
-     "'linear_regression'], 'configuration_sources': {'lightgbm': '" + configuration_source("lightgbm", False)
-     + "', 'xgboost': '" + configuration_source("xgboost", False) + "', 'linear_regression': None}})"),
+     f"the fitted members are not recorded for exactly the planned prediction times ({ALL})"),
     (PLANNED[1], lambda config: config.update(model="xgboost"), "model 'xgboost', expected 'lightgbm'"),
     (PLANNED[1], lambda config: config.update(step="0.8"), "step '0.8', expected '0.7'"),
     (PLANNED[1], lambda config: config.update(task="severity"), "task 'severity', expected 'delay'"),
