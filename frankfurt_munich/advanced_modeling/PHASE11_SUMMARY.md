@@ -136,8 +136,8 @@ These are the final runs of the project.
 # 12. Order of the work
 
 1. Build the two columns (done, for the 95 development weeks).
-2. Outcome shares on extreme days.
-3. Teach the experiment code the five new sets of inputs.
+2. Outcome shares on extreme days (done, 30 November).
+3. Teach the experiment code the five new sets of inputs (done, 30 November).
 4. Quick screen.
 5. Tuned standard models and the models that choose their own inputs.
 6. Neural networks.

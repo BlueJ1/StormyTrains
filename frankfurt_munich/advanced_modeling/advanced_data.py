@@ -9,6 +9,7 @@ import pandas as pd
 import _paths  # noqa: F401  shared modelling code and dataset builders
 from data import DATA, ROW_KEY, load_rows, merge_inputs
 from features import CURRENT_DELAY_TIMES, FEATURE_COLUMNS_BY_GROUP, HOLIDAYS, PLANNED_TIMETABLE, WEATHER
+from extreme_weather_columns import EXTREME_LOG, HEAT_LOG
 from forecast_columns import FORECAST, FORECAST_LAG
 from holiday_features import add_holiday_features
 from representations import WEATHER_LAG
@@ -31,11 +32,13 @@ def read_inputs(path: Path, columns: tuple[str, ...]) -> pd.DataFrame:
 
 
 def load_advanced_rows(prediction_time: str, *, weather: bool = False, forecast: bool = False,
+                       heat: bool = False, extreme_weather: bool = False,
                        inputs_dir: Path = ADVANCED, extra_inputs: tuple[str, ...] = (),
                        split: str = "cv", allow_holdout: bool = False) -> pd.DataFrame:
     """Load the rows, the same for every feature set, with only reconstructed timetable, live and weather inputs.
 
-    weather merges the observed (DWD) inputs, forecast the GFS forecast inputs (forecast decision D17)."""
+    weather merges the observed (DWD) inputs, forecast the GFS forecast inputs (forecast decision D17),
+    heat and extreme_weather their column of extreme_weather_<split>.parquet (Phase 11, decision D20)."""
     rows = load_rows(prediction_time, split=split, allow_holdout=allow_holdout)
     timetable_columns = (*TIMETABLE_INPUTS, *(c for c in ROUTE_INPUTS if c in extra_inputs))
     timetable = read_inputs(inputs_dir / f"timetable_{split}.parquet", timetable_columns)
@@ -66,4 +69,7 @@ def load_advanced_rows(prediction_time: str, *, weather: bool = False, forecast:
         forecast_columns = (*FORECAST, *(c for c in FORECAST_LAG if c in extra_inputs))
         rows = merge_inputs(rows, read_inputs(inputs_dir / f"forecast_weather_{split}.parquet",
                                               forecast_columns))
+    extreme_columns = tuple(column for column, used in ((HEAT_LOG, heat), (EXTREME_LOG, extreme_weather)) if used)
+    if extreme_columns:
+        rows = merge_inputs(rows, read_inputs(inputs_dir / f"extreme_weather_{split}.parquet", extreme_columns))
     return add_holiday_features(rows) if set(HOLIDAYS).intersection(extra_inputs) else rows

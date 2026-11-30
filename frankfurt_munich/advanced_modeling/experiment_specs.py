@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 import _paths  # noqa: F401  shared modelling code and dataset builders
 from corridor_transfer import METHODS as CORRIDOR_METHODS
 from experiment_models import (CATBOOST, DISTRIBUTION_CLASSIFIERS, DISTRIBUTIONS, EBM, LIGHTGBM, LINEAR, NEURAL,
-                               RANDOM_FOREST, SVR, XGBOOST)
+                               RANDOM_FOREST, SVR, TABM, XGBOOST)
 from features import CURRENT_DELAY_TIMES, PHASE2_GROUPS, feature_columns, feature_groups
 from group_selection import ablations
 from representations import route_representation
@@ -19,6 +19,9 @@ SEARCH_CONFIGS = 20
 # The models whose step 0.8 runs also have the nested feature variants (auto_groups and the others).
 # The random forests and SVR have the plain nested search only.
 NESTED_VARIANT_MODELS = (*LIGHTGBM, *XGBOOST)
+# The weather sources a feature set can add to the railway inputs: DWD observations, GFS forecasts (D17),
+# and the heat and extreme-weather columns of Phase 11 (D20). A run has one switch for each.
+SOURCES = ("weather", "forecast", "heat", "extreme_weather")
 
 
 @dataclass(frozen=True)
@@ -32,23 +35,36 @@ class Run:
     calendar: str = ""
     n_configs: int = SEARCH_CONFIGS
     forecast: bool = False
+    heat: bool = False
+    extreme_weather: bool = False
+
+    @property
+    def arm_flags(self):
+        """The switches of the feature set, as keyword arguments for the feature lists, the loader and other runs."""
+        return {source: getattr(self, source) for source in SOURCES}
 
     @property
     def arm(self):
-        """railway, weather (observed), forecast or weather_forecast (D17)."""
-        return "_".join(name for name, used in (("weather", self.weather), ("forecast", self.forecast))
-                        if used) or "railway"
+        """The feature set: railway, or the weather sources it adds, joined (weather_forecast, forecast_heat, ...)."""
+        return "_".join(source for source, used in self.arm_flags.items() if used) or "railway"
 
     @property
     def flat_weather(self):
         """The feature set whose flat-search configuration a fixed-configuration run uses (D2).
 
-        The forecast runs reuse the observed-weather configuration (forecast decision D17)."""
+        The forecast runs reuse the observed-weather configuration (forecast decision D17). Heat or
+        extreme weather alone keep the railway-only configuration, and a forecast combination that
+        of its forecast run (D21)."""
         return self.weather or self.forecast
 
     @property
+    def weather_groups(self):
+        """Whether the feature set has weather groups, so that the weather selection step applies (step 0.8)."""
+        return any(self.arm_flags.values())
+
+    @property
     def name(self):
-        suffix = ("_weather" if self.weather else "") + ("_forecast" if self.forecast else "")
+        suffix = "" if self.arm == "railway" else f"_{self.arm}"
         suffix += f"_{self.variant}" if self.variant else ""
         if self.calendar:
             suffix += f"_{self.calendar}"
@@ -57,6 +73,55 @@ class Run:
 
 ARMS = ("railway", "weather", "forecast", "weather_forecast")
 FORECAST_ARMS = ({"weather": False, "forecast": True}, {"weather": True, "forecast": True})
+# Phase 11 (D21): the four new feature sets of every run, and all weather for the designs that choose their groups.
+NEW_ARMS = ({"heat": True}, {"extreme_weather": True},
+            {"forecast": True, "heat": True}, {"forecast": True, "extreme_weather": True})
+ALL_WEATHER = dict.fromkeys(SOURCES, True)
+PHASE11_ARMS = tuple(Run("", "", **arm).arm for arm in (*NEW_ARMS, ALL_WEATHER))
+PHASE11_STEPS = ("0.7", "0.8", "7.1", "7.2", "7.4", *DECOMPOSED, "5.1", "5.3", "5.4")
+
+
+def phase11_runs(step: str):
+    """The 164 runs of Phase 11 (decision D21), by the step whose design they repeat.
+
+    Kept apart from registered_runs, so that the runs, counts and comparisons of the earlier
+    phases stay as they were. 0.7: the screen with fixed configurations (11.4, 24 runs). 0.8: the
+    standard models with nested tuning, the designs with automatically chosen feature groups, and the
+    XGBoost forecast runs that step 10.9 left out (11.5, 56). 7.1, 7.2, 7.4: MLP, multi-task MLP and
+    TabM, which is also run again on the four earlier feature sets because it now gets a search
+    (11.6, 32). 4.1, 4.3-4.5 and 5.1, 5.3, 5.4: two-stage models and ensembles (11.7, 52)."""
+    if step == "0.7":
+        for model in (*LINEAR, *LIGHTGBM, *XGBOOST):
+            for arm in NEW_ARMS:
+                yield Run(step, model, **arm)
+    elif step == "0.8":
+        for model in (*LIGHTGBM, *XGBOOST, *RANDOM_FOREST, *SVR):
+            for arm in NEW_ARMS:
+                yield Run(step, model, nested=True, **arm)
+        for model in NESTED_VARIANT_MODELS:
+            for arm in (*NEW_ARMS, ALL_WEATHER):
+                yield Run(step, model, variant="auto_groups", nested=True, **arm)
+        for model in XGBOOST:
+            for variant in ("", "auto_groups"):
+                for arm in FORECAST_ARMS:
+                    yield Run(step, model, variant=variant, nested=True, **arm)
+    elif step in ("7.1", "7.2", "7.4"):
+        for model in TABM if step == "7.4" else NEURAL[step]:
+            earlier = ({}, {"weather": True}, *FORECAST_ARMS) if model in TABM else ()
+            for arm in (*earlier, *NEW_ARMS):
+                yield Run(step, model, nested=True, **arm)
+    elif step in DECOMPOSED:
+        model, variant = DECOMPOSED[step]
+        for arm in NEW_ARMS:
+            yield Run(step, model, variant=variant, **arm)
+    elif step in ("5.1", "5.3", "5.4"):
+        for arm in NEW_ARMS:
+            for run in ensemble_runs(step):
+                # the averages with CatBoost and with the neural networks are left out, as in the forecast runs
+                if not run.weather and run.variant not in ("plus_catboost", "plus_neural"):
+                    yield replace(run, **arm)
+    else:
+        raise ValueError(f"step {step} has no Phase 11 runs")
 
 
 def registered_runs(step: str):
@@ -153,7 +218,8 @@ def observed_runs(step: str):
     if step in NEURAL:
         for model in NEURAL[step]:
             for weather in (False, True):
-                yield Run(step, model, weather=weather, nested=step in ("7.1", "7.2", "7.5"))
+                # TabM gets a nested search since Phase 11 (step 11.6); its runs keep their names.
+                yield Run(step, model, weather=weather, nested=step in ("7.1", "7.2", "7.5") or model in TABM)
         return
     if step in ("8.2", "8.4"):
         for model in LIGHTGBM:
@@ -211,6 +277,31 @@ def ensemble_runs(step):
                 yield Run(step, model, weather, "geometric")
 
 
+def average_members(run):
+    """The saved runs whose predictions an average of step 5.1 combines, in the order config.json lists them."""
+    index = LIGHTGBM.index(run.model)
+    names = [("0.7", run.model), ("0.7", XGBOOST[index])]
+    if run.variant in ("plus_linear", "plus_catboost", "plus_neural"):
+        names.append(("0.7", LINEAR[index]))
+    if run.variant in ("plus_catboost", "plus_neural"):
+        names.append(("6.1", CATBOOST[index]))
+    if run.variant == "plus_neural":
+        names += [(step, model) for step in ("7.1", "7.2", "7.3", "7.4")
+                  for model in NEURAL[step][index::2]]
+    return [Run(step, model, calendar=run.calendar if step.startswith("7.") else "", **run.arm_flags)
+            for step, model in names]
+
+
+def fitted_members(model, variant):
+    """The models that an ensemble fits again in every fold: the weighted ensemble (5.3) and stacking (5.4)
+    add the linear model to the two boosters."""
+    index = LIGHTGBM.index(model)
+    names = [model, XGBOOST[index]]
+    if variant in ("greedy", "stack"):
+        names.append(LINEAR[index])
+    return names
+
+
 def latest_run(results_dir, run):
     root = results_dir / run.name
     paths = [p for p in root.glob("*") if (p / "config.json").is_file()]
@@ -222,7 +313,7 @@ def latest_run(results_dir, run):
 def tuning_reference(run):
     """The single booster with nested tuning that bagging or calibration is compared with."""
     step = "6.1" if run.model in CATBOOST else "0.8"
-    return Run(step, run.model, run.weather, nested=True, forecast=run.forecast)
+    return Run(step, run.model, nested=True, **run.arm_flags)
 
 
 def weather_group_variants(run, prediction_time, variant):
@@ -231,12 +322,14 @@ def weather_group_variants(run, prediction_time, variant):
 
     Starting from the railway groups chosen in the first step: keep all of the feature set's
     weather groups, keep none, or drop one group at a time. Its observed and forecast groups
-    count separately. None for other runs and for railway-only runs."""
-    if run.variant != "auto_groups" or not run.flat_weather:
+    count separately, and heat and extreme weather are a group each (Phase 11). With a single
+    weather group, dropping it is keeping none, so the step compares those two only. None for
+    other runs and for railway-only runs."""
+    if run.variant != "auto_groups" or not run.weather_groups:
         return None
     factory, numeric, categorical = variant
     railway = feature_groups(prediction_time)
-    groups = feature_groups(prediction_time, run.weather, run.forecast)
+    groups = feature_groups(prediction_time, **run.arm_flags)
     weather = [group for group in groups if group not in railway]
 
     def without(dropped):
@@ -244,7 +337,7 @@ def weather_group_variants(run, prediction_time, variant):
         return (factory, [column for column in numeric if column not in columns],
                 [column for column in categorical if column not in columns])
     return {"all_weather": variant, "no_weather": without(weather),
-            **{f"drop_{group}": without([group]) for group in weather}}
+            **({f"drop_{group}": without([group]) for group in weather} if len(weather) > 1 else {})}
 
 
 LATE_STEPS = ("1.4", "2.4", "4.5", "7.5", "8.4")
@@ -257,14 +350,13 @@ AUTO_VARIANTS = ("auto_groups", "auto_representations")
 def nested_feature_variants(run, prediction_time, task, factory):
     if run.variant not in AUTO_VARIANTS:
         return None
-    numeric, categorical = feature_columns(prediction_time, run.weather, forecast=run.forecast)
+    numeric, categorical = feature_columns(prediction_time, **run.arm_flags)
     variants = {"base": (factory, numeric, categorical)}
     late = prediction_time in CURRENT_DELAY_TIMES
     if run.variant == "auto_groups":
         groups = [group for group in PHASE2_GROUPS if late or group != "delay_dynamics"]
         for group in (*groups, "all_groups"):
-            num, cat = feature_columns(prediction_time, run.weather, feature_set=group,
-                                       forecast=run.forecast)
+            num, cat = feature_columns(prediction_time, feature_set=group, **run.arm_flags)
             variants[group] = factory, num, cat
     else:
         for step in ("1.1", "1.2", "1.3", "1.4"):
