@@ -11,6 +11,7 @@ The experiments of the [advanced modelling plan](PLAN.md), added in PR #12: inpu
 | `scheduled_timetable.py`, `history_features.py`, `recent_reliability.py`, `holiday_features.py` | Inputs known at the cutoff, built from the plan and change snapshots: planned timetable, live delay and its dynamics, recent reliability, network state, holidays |
 | `build_advanced_weather.py`, `build_corridor_inputs.py`, `network_transfer.py`, `sequence_inputs.py` | Weather on the planned route, other corridors (8.3), network-wide delay pairs (8.4), upstream sequences (7.5) |
 | `build_forecast_weather.py` | GFS forecast weather for the hours of the planned journey (step 10.8, decision D17), alongside the observed weather |
+| `build_extreme_weather.py`, `extreme_weather_weights.json` | Heat and extreme-weather columns from the DWD observations (step 11.1, open decision D20): heat above 30 °C, 24-hour rain above 30 mm and gusts above 22 m/s, each averaged over the route stations, and the weights that combine them. Built for the CV set; not used by any run yet |
 | `holdout_gate.py` | Refuses to build hold-out inputs unless the code still matches the checksums stored in the committed finalist list (`finalists.json`) |
 | `run_advanced.py`, `experiment_specs.py`, `experiment_models.py`, `advanced_data.py` | The CV steps of the plan: which runs exist (model, inputs and feature set), their models and inputs |
 | `representations.py`, `group_selection.py`, `decomposed.py`, `ensembles.py`, `extra_models.py`, `distributions.py`, `neural.py`, `gated_neural.py`, `sequence_model.py`, `corridor_transfer.py` | Phase 1 and 3 to 8 methods |
@@ -58,6 +59,7 @@ Inputs that follow the archive's fetch clock rather than the trains are not used
 .venv/bin/python frankfurt_munich/advanced_modeling/history_features.py --feature all
 .venv/bin/python frankfurt_munich/advanced_modeling/build_advanced_weather.py
 .venv/bin/python frankfurt_munich/advanced_modeling/build_forecast_weather.py
+.venv/bin/python frankfurt_munich/advanced_modeling/build_extreme_weather.py
 .venv/bin/python frankfurt_munich/advanced_modeling/run_advanced.py 0.7 --jobs 4
 .venv/bin/python frankfurt_munich/advanced_modeling/run_advanced.py 1.1 --jobs 4
 .venv/bin/python frankfurt_munich/advanced_modeling/report_cv.py --write-readme

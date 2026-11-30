@@ -1,6 +1,6 @@
 # Status
 
-Updated 25 November 2026. This file records decisions and where things are. What is left to do is in [FINISHING_PLAN.md](FINISHING_PLAN.md); the report draft is in [report/](report/README.md).
+Updated 30 November 2026. This file records decisions and where things are. What is left to do is in [FINISHING_PLAN.md](FINISHING_PLAN.md); the report draft is in [report/](report/README.md).
 
 `FINISHING_PLAN.md` and `finishing_plan.html` hold the same plan; the HTML is published at https://claude.ai/artifact/HKS8W5KAvZb3zty1MbaqBv. Keep the two in sync and republish when a decision is taken or a step is completed.
 
@@ -55,6 +55,10 @@ The CV results are from the rerun on the corrected inputs (15 November 2026). Th
 ## GFS forecasts
 
 Decided 17 November 2026 (finishing plan Q13, B13–B15; modelling plan D17, 10.8–10.9). Forecasts supplement the DWD observations. A run counts as available from its start time; NOAA's files actually arrive about 3.8 h later, so this is optimistic, and the report must say so. Features cover the hours of the planned journey. Snow enters only as forecast snow depth; `wrtr` is not used (unknown for 31% of wet rows). Where GFS and DWD wet hours are compared, an hour is wet from 0.1 mm in both. The forecast inputs for the CV set are built (finishing plan B16), and the 364 forecast runs are done and audited (B17, 20 November 2026; results in `advanced_modeling/README.md`). They ran from commit 7300d61; 356 recorded a false "(uncommitted changes)" from a bug in `cv.git_commit` (fixed), which the audit accepts for them only (`--accept-b17-dirty-flag`, group decision). The finalists are registered and scored on the hold-out set (second hold-out evaluation, B6, 24 November 2026; results in `advanced_modeling/README.md`). The report's forecast text was revised on 24 November with the CV results; its hold-out sentences, abstract and conclusion still have to be written from these hold-out results.
+
+## Heat and extreme weather (proposed, 30 November 2026)
+
+Branch `heat-extreme-weather`. Two columns were carried over from the branch `feature-engineering`, whose own results came from the first models and are not merged: heat (degree-hours above 30 °C in the last 24 h) and extreme weather (heat plus 24-hour rain above 30 mm and gusts above 22 m/s, weights 7.46 and 18.68), each averaged over the route stations. `advanced_modeling/build_extreme_weather.py` builds them for the CV set; no run uses them yet. Phase 11 of the modelling plan proposes to repeat all models with them and to measure the impact of every single feature. It waits for three open decisions (D20 scope, D21 which runs, D22 hold-out set); if the group agrees, the finishing plan needs the same decision (scope freeze Q8) and the new steps.
 
 ## Local data, not in the repository
 
