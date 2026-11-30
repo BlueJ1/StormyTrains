@@ -45,3 +45,37 @@ prediction_time  rmse_mean  rmse_std
   3.5 min
 
 svr_weather_extreme (delay)
+prediction_time  rmse_mean  rmse_std
+            24h    24.5631    0.9463
+             6h    24.5429    0.9502
+             1h    22.6710    0.9196
+          20min    22.0018    0.8835
+           0min    21.6402    0.9919
+  1.5 min
+
+lightgbm_classifier_weather_extreme (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9201        0.0148         0.2457        0.0158
+             6h         0.9111        0.0150         0.2119        0.0107
+             1h         0.8095        0.0123         0.3394        0.0157
+          20min         0.7757        0.0119         0.3838        0.0208
+           0min         0.7579        0.0115         0.3909        0.0161
+  2.5 min
+
+xgboost_classifier_weather_extreme (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9167        0.0140         0.2138        0.0102
+             6h         0.9070        0.0143         0.2162        0.0092
+             1h         0.8093        0.0131         0.3349        0.0137
+          20min         0.7756        0.0129         0.3652        0.0192
+           0min         0.7578        0.0124         0.3843        0.0189
+  2.4 min
+
+random_forest_classifier_weather_extreme (severity)
+prediction_time  log_loss_mean  log_loss_std  macro_f1_mean  macro_f1_std
+            24h         0.9230        0.0148         0.1970        0.0028
+             6h         0.9135        0.0147         0.1971        0.0035
+             1h         0.8137        0.0135         0.3340        0.0181
+          20min         0.7817        0.0124         0.3657        0.0158
+           0min         0.7614        0.0134         0.3785        0.0140
+  1.7 min
