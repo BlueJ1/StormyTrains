@@ -9,7 +9,8 @@ over the parts, every other config entry equal in all parts (checked), and "crea
 workspace when the parts lie in <workspace>/<machine>/<part>). The output folder is named after that "created" time.
 Before writing, each part's fold metrics, predictions and search results must hold only its own prediction time, its
 fold metrics folds 1 to 5 once each, and its predictions each journey once and one prediction per validation row of
-each fold; either every part has chosen settings for its prediction time or none has.
+each fold (and no prediction without a fold); either every part has chosen settings for its prediction time or none
+has, and none has an empty entry for it.
 
 Usage:
     .venv/bin/python frankfurt_munich/advanced_modeling/merge_horizons.py RUN_NAME OUT_RESULTS_DIR PART_RESULTS_DIR...
@@ -44,6 +45,8 @@ def merge(name: str, out_root: Path, part_roots: list[Path]) -> Path:
         horizon = next(iter(config["features"]))
         if horizon not in PREDICTION_TIMES:
             raise ValueError(f"{configs[0]} is for the unknown prediction time {horizon!r}")
+        if horizon in config.get("chosen", {}) and not config["chosen"][horizon]:
+            raise ValueError(f"{configs[0]} has empty chosen settings for {horizon}")
         parts.append((horizon, configs[0].parent, config))
     parts.sort(key=lambda part: PREDICTION_TIMES.index(part[0]))
     if [part[0] for part in parts] != list(PREDICTION_TIMES):
@@ -87,9 +90,9 @@ def merge(name: str, out_root: Path, part_roots: list[Path]) -> Path:
             raise ValueError(f"{folder}: fold_metrics does not hold folds 1 to 5 once each")
         if frames["oof_predictions"]["journey_id"].duplicated().any():
             raise ValueError(f"{folder}: oof_predictions holds a journey more than once")
-        predicted = frames["oof_predictions"].groupby("fold").size()
+        predicted = frames["oof_predictions"]["fold"]
         rows = frames["fold_metrics"].set_index("fold")["validation_rows"]
-        if not predicted.reindex(rows.index, fill_value=0).eq(rows).all() or set(predicted.index) - set(rows.index):
+        if predicted.isna().any() or predicted.value_counts().sort_index().to_dict() != rows.sort_index().to_dict():
             raise ValueError(f"{folder}: oof_predictions does not hold one prediction per validation row of each fold")
     folds = pd.concat(tables["fold_metrics"], ignore_index=True)
     oof = pd.concat(tables["oof_predictions"], ignore_index=True)

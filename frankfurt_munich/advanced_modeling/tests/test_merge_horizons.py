@@ -97,6 +97,20 @@ def test_parts_with_missing_folds_repeated_journeys_or_unknown_settings_are_refu
                                                                               index=False)
     with pytest.raises(ValueError, match="one prediction per validation row of each fold"):
         merge(NAME, tmp_path / "results", roots)
+    roots = parts(tmp_path / "nullfold")
+    folder = next((roots[2] / NAME).iterdir())
+    oof = pd.read_parquet(folder / "oof_predictions.parquet")
+    extra = oof.iloc[:1].assign(journey_id=10_000, fold=None)   # a unique journey without a fold
+    pd.concat([oof, extra], ignore_index=True).to_parquet(folder / "oof_predictions.parquet", index=False)
+    with pytest.raises(ValueError, match="one prediction per validation row of each fold"):
+        merge(NAME, tmp_path / "results", roots)
+    roots = parts(tmp_path / "emptyhorizon")
+    config_path = next((roots[0] / NAME).iterdir()) / "config.json"
+    config = json.loads(config_path.read_text())
+    config["chosen"] = {"24h": {}}
+    config_path.write_text(json.dumps(config))
+    with pytest.raises(ValueError, match="empty chosen settings for 24h"):
+        merge(NAME, tmp_path / "results", roots)
     roots = [write_part(tmp_path / "unknown" / h, h, i) for i, h in enumerate([*PREDICTION_TIMES[:-1], "2h"])]
     with pytest.raises(ValueError, match="unknown prediction time '2h'"):
         merge(NAME, tmp_path / "results", roots)
