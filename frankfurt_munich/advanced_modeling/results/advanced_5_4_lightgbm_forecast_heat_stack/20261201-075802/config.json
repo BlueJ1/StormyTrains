@@ -1,0 +1,491 @@
+{
+  "name": "advanced_5_4_lightgbm_forecast_heat_stack",
+  "step": "5.4",
+  "task": "delay",
+  "model": "lightgbm",
+  "target": "arrival_delay_min",
+  "weather": false,
+  "forecast": true,
+  "heat": true,
+  "extreme_weather": false,
+  "features": {
+    "24h": {
+      "numeric": [
+        "planned_travel_min",
+        "forecast_origin_temperature_c",
+        "forecast_destination_temperature_c",
+        "forecast_route_temp_max_c",
+        "forecast_route_temp_min_c",
+        "forecast_route_precip_max_mm",
+        "forecast_route_precip_total_mm",
+        "forecast_route_wind_max_ms",
+        "forecast_route_gust_max_ms",
+        "forecast_route_snow_depth_cm",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "6h": {
+      "numeric": [
+        "planned_travel_min",
+        "forecast_origin_temperature_c",
+        "forecast_destination_temperature_c",
+        "forecast_route_temp_max_c",
+        "forecast_route_temp_min_c",
+        "forecast_route_precip_max_mm",
+        "forecast_route_precip_total_mm",
+        "forecast_route_wind_max_ms",
+        "forecast_route_gust_max_ms",
+        "forecast_route_snow_depth_cm",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "1h": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "forecast_origin_temperature_c",
+        "forecast_destination_temperature_c",
+        "forecast_route_temp_max_c",
+        "forecast_route_temp_min_c",
+        "forecast_route_precip_max_mm",
+        "forecast_route_precip_total_mm",
+        "forecast_route_wind_max_ms",
+        "forecast_route_gust_max_ms",
+        "forecast_route_snow_depth_cm",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "20min": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "forecast_origin_temperature_c",
+        "forecast_destination_temperature_c",
+        "forecast_route_temp_max_c",
+        "forecast_route_temp_min_c",
+        "forecast_route_precip_max_mm",
+        "forecast_route_precip_total_mm",
+        "forecast_route_wind_max_ms",
+        "forecast_route_gust_max_ms",
+        "forecast_route_snow_depth_cm",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "0min": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "forecast_origin_temperature_c",
+        "forecast_destination_temperature_c",
+        "forecast_route_temp_max_c",
+        "forecast_route_temp_min_c",
+        "forecast_route_precip_max_mm",
+        "forecast_route_precip_total_mm",
+        "forecast_route_wind_max_ms",
+        "forecast_route_gust_max_ms",
+        "forecast_route_snow_depth_cm",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    }
+  },
+  "feature_set": "base",
+  "variant": "stack",
+  "evaluation": "exploratory",
+  "git_commit": "4b6018ec41fa47d29cc3aefd15dfc9dfb9a2b4ce",
+  "chosen": {
+    "24h": {
+      "config_id": 38,
+      "params": {
+        "cat_smooth": 2.2202595144810537,
+        "colsample_bytree": 0.6036961544665811,
+        "learning_rate": 0.02556063837470779,
+        "min_child_samples": 48,
+        "n_estimators": 670,
+        "num_leaves": 5,
+        "reg_alpha": 0.0315101491238403,
+        "reg_lambda": 1.3467890557370734,
+        "subsample": 0.7515681292900438
+      }
+    },
+    "6h": {
+      "config_id": 41,
+      "params": {
+        "cat_smooth": 1.3763300805327483,
+        "colsample_bytree": 0.3705446009641986,
+        "learning_rate": 0.00538730007236937,
+        "min_child_samples": 7,
+        "n_estimators": 774,
+        "num_leaves": 5,
+        "reg_alpha": 0.01887567630782228,
+        "reg_lambda": 16.76395764312379,
+        "subsample": 0.511635967867913
+      }
+    },
+    "1h": {
+      "config_id": 26,
+      "params": {
+        "cat_smooth": 2.4574572727813155,
+        "colsample_bytree": 0.8057164806830537,
+        "learning_rate": 0.01578431472182506,
+        "min_child_samples": 5,
+        "n_estimators": 691,
+        "num_leaves": 8,
+        "reg_alpha": 5.77875573445746,
+        "reg_lambda": 58.83596555133606,
+        "subsample": 0.9574321951102243
+      }
+    },
+    "20min": {
+      "config_id": 26,
+      "params": {
+        "cat_smooth": 2.4574572727813155,
+        "colsample_bytree": 0.8057164806830537,
+        "learning_rate": 0.01578431472182506,
+        "min_child_samples": 5,
+        "n_estimators": 691,
+        "num_leaves": 8,
+        "reg_alpha": 5.77875573445746,
+        "reg_lambda": 58.83596555133606,
+        "subsample": 0.9574321951102243
+      }
+    },
+    "0min": {
+      "config_id": 26,
+      "params": {
+        "cat_smooth": 2.4574572727813155,
+        "colsample_bytree": 0.8057164806830537,
+        "learning_rate": 0.01578431472182506,
+        "min_child_samples": 5,
+        "n_estimators": 691,
+        "num_leaves": 8,
+        "reg_alpha": 5.77875573445746,
+        "reg_lambda": 58.83596555133606,
+        "subsample": 0.9574321951102243
+      }
+    }
+  },
+  "configuration_source": "lightgbm_weather/20261026-093239/config.json",
+  "combination": {
+    "24h": {
+      "members": [
+        "lightgbm",
+        "xgboost",
+        "linear_regression"
+      ],
+      "configuration_sources": {
+        "lightgbm": "lightgbm_weather/20261026-093239/config.json",
+        "xgboost": "xgboost_weather/20261026-094318/config.json",
+        "linear_regression": null
+      },
+      "fitted": {
+        "1": {
+          "weights": [
+            -0.19286826901146314,
+            0.9632938556933043,
+            0.1654985255676705
+          ],
+          "intercept": 0.8935066911465235
+        },
+        "2": {
+          "weights": [
+            -0.22349603189925238,
+            0.9863267365992737,
+            0.22899395742371223
+          ],
+          "intercept": 0.24342530011439578
+        },
+        "3": {
+          "weights": [
+            0.4245224928143445,
+            0.3239542974462448,
+            0.15461417008741643
+          ],
+          "intercept": 1.6115795930555095
+        },
+        "4": {
+          "weights": [
+            -0.16639842103198713,
+            1.0092923787382084,
+            0.14222638924663233
+          ],
+          "intercept": 0.6201831609112567
+        },
+        "5": {
+          "weights": [
+            -0.07596293022061903,
+            0.8848100615487068,
+            0.210820351554288
+          ],
+          "intercept": -0.3066801722302763
+        }
+      }
+    },
+    "6h": {
+      "members": [
+        "lightgbm",
+        "xgboost",
+        "linear_regression"
+      ],
+      "configuration_sources": {
+        "lightgbm": "lightgbm_weather/20261026-093239/config.json",
+        "xgboost": "xgboost_weather/20261026-094318/config.json",
+        "linear_regression": null
+      },
+      "fitted": {
+        "1": {
+          "weights": [
+            0.09014194596249081,
+            0.9115100617619298,
+            0.05766258677525668
+          ],
+          "intercept": -0.8878347073796817
+        },
+        "2": {
+          "weights": [
+            0.20169918259502603,
+            0.6540253859304576,
+            0.08734962422425256
+          ],
+          "intercept": 0.9919200807201172
+        },
+        "3": {
+          "weights": [
+            0.017146164303623222,
+            0.955550369441682,
+            0.00036556424681582795
+          ],
+          "intercept": 0.35567604843497236
+        },
+        "4": {
+          "weights": [
+            -0.2511269210166392,
+            1.0192642506532634,
+            0.07526957521126422
+          ],
+          "intercept": 2.7460575633630917
+        },
+        "5": {
+          "weights": [
+            0.009700528860179978,
+            0.7606553059261365,
+            0.21799388536414324
+          ],
+          "intercept": 0.10183476739358355
+        }
+      }
+    },
+    "1h": {
+      "members": [
+        "lightgbm",
+        "xgboost",
+        "linear_regression"
+      ],
+      "configuration_sources": {
+        "lightgbm": "lightgbm_weather/20261026-093239/config.json",
+        "xgboost": "xgboost_weather/20261026-094318/config.json",
+        "linear_regression": null
+      },
+      "fitted": {
+        "1": {
+          "weights": [
+            0.4388746331254836,
+            0.2770437782807519,
+            0.2277652920918477
+          ],
+          "intercept": 1.149146190800959
+        },
+        "2": {
+          "weights": [
+            0.6146699763491983,
+            0.13386346748878128,
+            0.1497669850335111
+          ],
+          "intercept": 2.1311112559234466
+        },
+        "3": {
+          "weights": [
+            0.27358006684404246,
+            0.4122709349495106,
+            0.26129137939642655
+          ],
+          "intercept": 0.7852667311321504
+        },
+        "4": {
+          "weights": [
+            0.5160292169786113,
+            0.27429240084242545,
+            0.1676883965498452
+          ],
+          "intercept": 0.9154207353277961
+        },
+        "5": {
+          "weights": [
+            0.9517296112679625,
+            -0.07694019249075296,
+            0.023024063145745465
+          ],
+          "intercept": 1.7274601204603428
+        }
+      }
+    },
+    "20min": {
+      "members": [
+        "lightgbm",
+        "xgboost",
+        "linear_regression"
+      ],
+      "configuration_sources": {
+        "lightgbm": "lightgbm_weather/20261026-093239/config.json",
+        "xgboost": "xgboost_weather/20261026-094318/config.json",
+        "linear_regression": null
+      },
+      "fitted": {
+        "1": {
+          "weights": [
+            0.17240553326107455,
+            0.7783322618979625,
+            0.08904800177041859
+          ],
+          "intercept": -0.5293209638364367
+        },
+        "2": {
+          "weights": [
+            0.30825005752564777,
+            0.5184456953641082,
+            0.13151584169208488
+          ],
+          "intercept": 0.5227513047193106
+        },
+        "3": {
+          "weights": [
+            0.3841878629226228,
+            0.4934876409787846,
+            0.11335452020806477
+          ],
+          "intercept": -0.05876281976226849
+        },
+        "4": {
+          "weights": [
+            0.38169194180060034,
+            0.5436957188024466,
+            0.08457171790847864
+          ],
+          "intercept": -0.20579417802323263
+        },
+        "5": {
+          "weights": [
+            0.3280259551419389,
+            0.5973279775475036,
+            0.07369281188069661
+          ],
+          "intercept": 0.005148245201098689
+        }
+      }
+    },
+    "0min": {
+      "members": [
+        "lightgbm",
+        "xgboost",
+        "linear_regression"
+      ],
+      "configuration_sources": {
+        "lightgbm": "lightgbm_weather/20261026-093239/config.json",
+        "xgboost": "xgboost_weather/20261026-094318/config.json",
+        "linear_regression": null
+      },
+      "fitted": {
+        "1": {
+          "weights": [
+            0.5063442209601615,
+            0.29844517182620983,
+            0.13401404571164072
+          ],
+          "intercept": 0.9821026243482365
+        },
+        "2": {
+          "weights": [
+            0.4155894407824682,
+            0.5064389783520976,
+            0.08486609089048777
+          ],
+          "intercept": -0.2227387327361754
+        },
+        "3": {
+          "weights": [
+            0.1850518734013475,
+            0.826401356219606,
+            -0.009821886980635899
+          ],
+          "intercept": -0.059657819947247503
+        },
+        "4": {
+          "weights": [
+            0.30382931109448885,
+            0.6767947524041156,
+            0.03762113755473668
+          ],
+          "intercept": -0.4953572142053524
+        },
+        "5": {
+          "weights": [
+            0.14017458628403395,
+            0.640159909878481,
+            0.24187284333964842
+          ],
+          "intercept": -0.44242768905256113
+        }
+      }
+    }
+  },
+  "runtime": {
+    "python": "3.13.7",
+    "architecture": "arm64",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "pyarrow": "25.0.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "interpret-core": "0.7.8",
+    "torch": "2.9.1",
+    "pytabkit": "1.8.0"
+  },
+  "created": "2026-12-01T07:58:02"
+}

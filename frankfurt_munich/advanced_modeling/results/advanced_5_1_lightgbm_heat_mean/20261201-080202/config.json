@@ -1,0 +1,33 @@
+{
+  "name": "advanced_5_1_lightgbm_heat_mean",
+  "step": "5.1",
+  "task": "delay",
+  "model": "lightgbm",
+  "weather": false,
+  "forecast": false,
+  "heat": true,
+  "extreme_weather": false,
+  "evaluation": "exploratory",
+  "variant": "mean",
+  "members": [
+    "advanced_0_7_lightgbm_heat/20261130-220140",
+    "advanced_0_7_xgboost_heat/20261130-220209"
+  ],
+  "git_commit": "4b6018ec41fa47d29cc3aefd15dfc9dfb9a2b4ce",
+  "runtime": {
+    "python": "3.13.7",
+    "architecture": "arm64",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "pyarrow": "25.0.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "interpret-core": "0.7.8",
+    "torch": "2.9.1",
+    "pytabkit": "1.8.0"
+  },
+  "created": "2026-12-01T08:02:02"
+}

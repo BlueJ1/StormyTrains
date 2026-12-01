@@ -649,6 +649,39 @@ def test_the_audit_names_what_differs_from_the_planned_run(monkeypatch, tmp_path
     assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [problem]
 
 
+def test_the_audit_accepts_chosen_settings_that_differ_in_the_last_binary_digit(monkeypatch, tmp_path):
+    from audit_cv_results import candidates, metadata_problems
+    run = PLANNED[3]
+    config = saved_config(run, tmp_path, monkeypatch)
+    params = config["chosen"]["1h"]["1"]["params"]
+    key = next(key for key, value in params.items() if isinstance(value, float))
+    params[key] = float(np.nextafter(params[key], np.inf))
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == []
+    params[key] *= 1.001
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [
+        "the chosen settings are not the planned candidate in 1 of 25 outer folds"]
+    # candidate 1 under the ID True: True == 1 in Python, so the boolean ID must be refused by its type
+    config["chosen"]["1h"]["1"] = {**config["chosen"]["1h"]["1"], "config_id": True,
+                                   "params": json.loads(json.dumps(candidates(run)[1]))}
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [
+        "the chosen settings are not the planned candidate in 1 of 25 outer folds"]
+
+
+def test_the_audit_accepts_tabm_candidates_that_differ_in_the_last_binary_digit_but_not_booleans(monkeypatch, tmp_path):
+    from audit_cv_results import metadata_problems, same_settings
+    run = PLANNED[10]
+    config = saved_config(run, tmp_path, monkeypatch)
+    candidate = config["search"]["candidates"][1]
+    key = next(key for key, value in candidate.items() if isinstance(value, float))
+    candidate[key] = float(np.nextafter(candidate[key], np.inf))
+    for folds in config["chosen"].values():
+        for decision in folds.values():
+            if decision["config_id"] == 1:
+                decision["params"] = dict(candidate)
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == []
+    assert not same_settings({"a": True}, {"a": 1.0}) and same_settings({"a": 1.0}, {"a": 1.0})
+
+
 def test_the_audit_checks_the_feature_set_of_an_average_s_members(tmp_path):
     from audit_cv_results import metadata_problems
     run = next(run for run in phase11_runs("5.1") if run.arm == "heat")
