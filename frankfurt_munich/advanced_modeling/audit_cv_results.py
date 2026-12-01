@@ -207,7 +207,8 @@ def phase11_problems(run, config, results_dir):
             problems.append("the chosen settings do not cover exactly the planned prediction times "
                             f"({', '.join(planned_times)}) and outer folds 1 to 5")
         decisions = [decision for folds in chosen.values() for decision in folds.values()]
-        other = sum(not isinstance(decision.get("config_id"), int) or not 0 <= decision["config_id"] < len(planned)
+        other = sum(type(decision.get("config_id")) is not int   # not a bool, which Python counts as an int
+                    or not 0 <= decision["config_id"] < len(planned)
                     or not same_settings(decision.get("params"), planned[decision["config_id"]]) for decision in decisions)
         if other:
             problems.append(f"the chosen settings are not the planned candidate in {other} of {len(decisions)} "

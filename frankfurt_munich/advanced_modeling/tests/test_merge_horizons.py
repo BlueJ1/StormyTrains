@@ -19,7 +19,9 @@ def write_part(root, horizon, offset, **change):
                           "macro_f1": 0.2})
     folds.to_csv(out / "fold_metrics.csv", index=False)
     summarize(folds).to_csv(out / "summary.csv", index=False)
-    pd.DataFrame({"journey_id": [offset], "prediction_time": [horizon], "p_severe": [0.1]}).to_parquet(
+    # one prediction per validation row: 20 in each of the five folds
+    pd.DataFrame({"journey_id": range(offset * 100, offset * 100 + 100), "prediction_time": horizon,
+                  "fold": [f for f in range(1, 6) for _ in range(20)], "p_severe": 0.1}).to_parquet(
         out / "oof_predictions.parquet", index=False)
     pd.DataFrame({"prediction_time": [horizon], "config_id": [0]}).to_csv(out / "search_results.csv", index=False)
     config = {"name": NAME, "step": "0.8", "features": {horizon: {"numeric": ["a"], "categorical": []}},
@@ -42,7 +44,7 @@ def test_the_parts_of_a_split_run_merge_into_one_run_in_prediction_time_order(tm
     folds = pd.read_csv(out / "fold_metrics.csv")
     assert folds["prediction_time"].drop_duplicates().tolist() == list(PREDICTION_TIMES)
     pd.testing.assert_frame_equal(pd.read_csv(out / "summary.csv"), summarize(folds))
-    assert pd.read_parquet(out / "oof_predictions.parquet")["journey_id"].tolist() == [0, 1, 2, 3, 4]
+    assert pd.read_parquet(out / "oof_predictions.parquet")["journey_id"].tolist() == list(range(500))
     assert len(pd.read_csv(out / "search_results.csv")) == 5
 
 
@@ -85,10 +87,22 @@ def test_parts_with_missing_folds_repeated_journeys_or_unknown_settings_are_refu
     roots = parts(tmp_path / "chosen")
     config_path = next((roots[3] / NAME).iterdir()) / "config.json"
     config = json.loads(config_path.read_text())
-    config.pop("chosen")
+    config["chosen"] = {}   # run_advanced.py writes {} for a run without saved choices
     config_path.write_text(json.dumps(config))
-    with pytest.raises(ValueError, match="chosen settings and others not"):
+    with pytest.raises(ValueError, match="chosen settings for their prediction time and others not"):
+        merge(NAME, tmp_path / "results", roots)
+    roots = parts(tmp_path / "rows")
+    folder = next((roots[4] / NAME).iterdir())
+    pd.read_parquet(folder / "oof_predictions.parquet").iloc[1:].to_parquet(folder / "oof_predictions.parquet",
+                                                                              index=False)
+    with pytest.raises(ValueError, match="one prediction per validation row of each fold"):
         merge(NAME, tmp_path / "results", roots)
     roots = [write_part(tmp_path / "unknown" / h, h, i) for i, h in enumerate([*PREDICTION_TIMES[:-1], "2h"])]
     with pytest.raises(ValueError, match="unknown prediction time '2h'"):
         merge(NAME, tmp_path / "results", roots)
+
+
+def test_parts_without_saved_choices_merge_with_empty_chosen_settings(tmp_path):
+    roots = [write_part(tmp_path / "a" / h, h, i, chosen={}) for i, h in enumerate(PREDICTION_TIMES)]
+    out = merge(NAME, tmp_path / "results", roots)
+    assert json.loads((out / "config.json").read_text())["chosen"] == {}

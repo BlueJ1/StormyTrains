@@ -8,7 +8,8 @@ over the parts, every other config entry equal in all parts (checked), and "crea
 "merged_from", the part folders relative to the parent of the folder that holds all part results folders (the run
 workspace when the parts lie in <workspace>/<machine>/<part>). The output folder is named after that "created" time.
 Before writing, each part's fold metrics, predictions and search results must hold only its own prediction time, its
-fold metrics folds 1 to 5 once each, and its predictions each journey once.
+fold metrics folds 1 to 5 once each, and its predictions each journey once and one prediction per validation row of
+each fold; either every part has chosen settings for its prediction time or none has.
 
 Usage:
     .venv/bin/python frankfurt_munich/advanced_modeling/merge_horizons.py RUN_NAME OUT_RESULTS_DIR PART_RESULTS_DIR...
@@ -48,8 +49,9 @@ def merge(name: str, out_root: Path, part_roots: list[Path]) -> Path:
     if [part[0] for part in parts] != list(PREDICTION_TIMES):
         raise ValueError(f"the parts cover {[part[0] for part in parts]}, not each of {list(PREDICTION_TIMES)} once")
 
-    if len({"chosen" in config for _, _, config in parts}) != 1:
-        raise ValueError("some parts have chosen settings and others not")
+    # run_advanced.py writes "chosen" as {} (or not at all) for a run without saved choices
+    if len({horizon in config.get("chosen", {}) for horizon, _, config in parts}) != 1:
+        raise ValueError("some parts have chosen settings for their prediction time and others not")
     first = parts[0][2]
     for horizon, _, config in parts:
         differ = sorted(key for key in set(config) | set(first)
@@ -61,7 +63,8 @@ def merge(name: str, out_root: Path, part_roots: list[Path]) -> Path:
     merged = {}
     for key in first:
         if key in ("features", "chosen"):
-            merged[key] = {horizon: config[key][horizon] for horizon, _, config in parts if horizon in config[key]}
+            merged[key] = {horizon: config[key][horizon] for horizon, _, config in parts
+                           if horizon in config.get(key, {})}
         else:
             merged[key] = created if key == "created" else first[key]
     merged["merged_from"] = [str(folder.resolve().relative_to(base)) for _, folder, _ in parts]
@@ -84,6 +87,10 @@ def merge(name: str, out_root: Path, part_roots: list[Path]) -> Path:
             raise ValueError(f"{folder}: fold_metrics does not hold folds 1 to 5 once each")
         if frames["oof_predictions"]["journey_id"].duplicated().any():
             raise ValueError(f"{folder}: oof_predictions holds a journey more than once")
+        predicted = frames["oof_predictions"].groupby("fold").size()
+        rows = frames["fold_metrics"].set_index("fold")["validation_rows"]
+        if not predicted.reindex(rows.index, fill_value=0).eq(rows).all() or set(predicted.index) - set(rows.index):
+            raise ValueError(f"{folder}: oof_predictions does not hold one prediction per validation row of each fold")
     folds = pd.concat(tables["fold_metrics"], ignore_index=True)
     oof = pd.concat(tables["oof_predictions"], ignore_index=True)
     summary = summarize(folds)

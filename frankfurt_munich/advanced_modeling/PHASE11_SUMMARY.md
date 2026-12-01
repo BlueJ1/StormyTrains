@@ -26,7 +26,7 @@ Each prediction is made at five moments: 24 hours, 6 hours, 1 hour, 20 minutes a
 
 **Scores.** Delay is scored by the root mean squared error in minutes (RMSE). Severity is scored by the log loss, which rewards probabilities that are both correct and appropriately confident. Lower is better for both.
 
-**Minimum gain.** A difference between two models counts only if it reaches 0.1 minutes of RMSE or 0.003 of log loss. This threshold was fixed before the experiments, so that small random differences are not reported as findings. As a sensitivity check, added on 1 December 2026 after the results, the comparison tables (11.9) will also show whether a log-loss difference reaches 0.01: the same XGBoost run gave log losses up to 0.003 apart in a single fold (0.001 in the five-fold mean) on different processor types (the laptop and the x86 machines).
+**Minimum gain.** A difference between two models counts only if it reaches 0.1 minutes of RMSE or 0.003 of log loss. This threshold was fixed before the experiments, so that small random differences are not reported as findings. As a sensitivity check, added on 1 December 2026 after the results, the comparison tables (11.9) will also show whether a log-loss difference reaches 0.01: the same XGBoost run gave log losses up to 0.003 apart in a single fold (0.001 in the five-fold mean) on different processor types (the laptop and the x86 machines). That was measured on one fixed-configuration severity run; the size of the effect in the tuned runs and for RMSE is not measured.
 
 **One run.** In this document a run is one model, for one task, with one set of inputs, trained and scored at all five prediction times.
 
@@ -108,7 +108,7 @@ Most models have settings that must be chosen, such as the number of trees or th
 - **Fixed settings.** The quick screen, the two-stage models and the members of the ensembles use settings from an earlier search. That search chose and scored on the same five groups, so these results are slightly optimistic and are labelled as exploratory. With heat or extreme weather alone a run uses the settings found for railway only; with a forecast combination it uses the settings of the forecast run.
 - **No settings.** Linear regression has none; logistic regression uses its standard penalty.
 
-Where a run is compared with another, both use the same rows and the same groups of weeks. In the tuned runs both are tuned by the same procedure, so they differ only in their inputs. In the runs with fixed settings this holds for five of the eleven comparisons: heat and extreme weather against railway only, extreme weather against heat, and each forecast combination against forecasts alone. The other six also compare two different fixed settings, and the result tables mark them.
+Where a run is compared with another, both use the same rows and the same groups of weeks. In the tuned runs both are tuned by the same procedure, so they differ only in their inputs, and in 90 of the 396 comparisons also in the hardware they ran on (an arm64 or an x86 processor, or a T4 or an L4 GPU). The effect of the hardware is measured only for XGBoost (see the minimum gain) and LightGBM (none). In the runs with fixed settings this holds for five of the eleven comparisons: heat and extreme weather against railway only, extreme weather against heat, and each forecast combination against forecasts alone. The other six also compare two different fixed settings, and the result tables mark them.
 
 # 9. Two further analyses
 
