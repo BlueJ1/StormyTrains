@@ -1,0 +1,446 @@
+{
+  "name": "advanced_5_4_lightgbm_heat_stack",
+  "step": "5.4",
+  "task": "delay",
+  "model": "lightgbm",
+  "target": "arrival_delay_min",
+  "weather": false,
+  "forecast": false,
+  "heat": true,
+  "extreme_weather": false,
+  "features": {
+    "24h": {
+      "numeric": [
+        "planned_travel_min",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "6h": {
+      "numeric": [
+        "planned_travel_min",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "1h": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "20min": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "0min": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "heat_degree_hours_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    }
+  },
+  "feature_set": "base",
+  "variant": "stack",
+  "evaluation": "exploratory",
+  "git_commit": "4b6018ec41fa47d29cc3aefd15dfc9dfb9a2b4ce",
+  "chosen": {
+    "24h": {
+      "config_id": 23,
+      "params": {
+        "cat_smooth": 21.23261760236048,
+        "colsample_bytree": 0.30354310869235307,
+        "learning_rate": 0.009658530198821904,
+        "min_child_samples": 38,
+        "n_estimators": 795,
+        "num_leaves": 60,
+        "reg_alpha": 0.007890004262668575,
+        "reg_lambda": 3.638279896646448,
+        "subsample": 0.6186245437484
+      }
+    },
+    "6h": {
+      "config_id": 23,
+      "params": {
+        "cat_smooth": 21.23261760236048,
+        "colsample_bytree": 0.30354310869235307,
+        "learning_rate": 0.009658530198821904,
+        "min_child_samples": 38,
+        "n_estimators": 795,
+        "num_leaves": 60,
+        "reg_alpha": 0.007890004262668575,
+        "reg_lambda": 3.638279896646448,
+        "subsample": 0.6186245437484
+      }
+    },
+    "1h": {
+      "config_id": 32,
+      "params": {
+        "cat_smooth": 3.741816659607169,
+        "colsample_bytree": 0.7135832823983075,
+        "learning_rate": 0.0056650541034924205,
+        "min_child_samples": 6,
+        "n_estimators": 1176,
+        "num_leaves": 18,
+        "reg_alpha": 0.003222864528968034,
+        "reg_lambda": 0.4085228003668622,
+        "subsample": 0.8849967765493054
+      }
+    },
+    "20min": {
+      "config_id": 26,
+      "params": {
+        "cat_smooth": 2.4574572727813155,
+        "colsample_bytree": 0.8057164806830537,
+        "learning_rate": 0.01578431472182506,
+        "min_child_samples": 5,
+        "n_estimators": 691,
+        "num_leaves": 8,
+        "reg_alpha": 5.77875573445746,
+        "reg_lambda": 58.83596555133606,
+        "subsample": 0.9574321951102243
+      }
+    },
+    "0min": {
+      "config_id": 26,
+      "params": {
+        "cat_smooth": 2.4574572727813155,
+        "colsample_bytree": 0.8057164806830537,
+        "learning_rate": 0.01578431472182506,
+        "min_child_samples": 5,
+        "n_estimators": 691,
+        "num_leaves": 8,
+        "reg_alpha": 5.77875573445746,
+        "reg_lambda": 58.83596555133606,
+        "subsample": 0.9574321951102243
+      }
+    }
+  },
+  "configuration_source": "lightgbm/20261026-092616/config.json",
+  "combination": {
+    "24h": {
+      "members": [
+        "lightgbm",
+        "xgboost",
+        "linear_regression"
+      ],
+      "configuration_sources": {
+        "lightgbm": "lightgbm/20261026-092616/config.json",
+        "xgboost": "xgboost/20261026-093649/config.json",
+        "linear_regression": null
+      },
+      "fitted": {
+        "1": {
+          "weights": [
+            0.38629725372919255,
+            0.2750228117834897,
+            0.21923214861768758
+          ],
+          "intercept": 2.0481072459991125
+        },
+        "2": {
+          "weights": [
+            0.301015463694725,
+            0.3844870817674988,
+            0.27622341963753505
+          ],
+          "intercept": 0.8052987066448196
+        },
+        "3": {
+          "weights": [
+            0.4015226899439526,
+            0.4939252937556378,
+            0.040292942981627444
+          ],
+          "intercept": 1.02557639918113
+        },
+        "4": {
+          "weights": [
+            0.29157384218991705,
+            0.5453136054613117,
+            0.13224196496401175
+          ],
+          "intercept": 0.9925470832563938
+        },
+        "5": {
+          "weights": [
+            0.03538978621390526,
+            0.8442205731186926,
+            0.12022932688200633
+          ],
+          "intercept": 0.07819710380571365
+        }
+      }
+    },
+    "6h": {
+      "members": [
+        "lightgbm",
+        "xgboost",
+        "linear_regression"
+      ],
+      "configuration_sources": {
+        "lightgbm": "lightgbm/20261026-092616/config.json",
+        "xgboost": "xgboost/20261026-093649/config.json",
+        "linear_regression": null
+      },
+      "fitted": {
+        "1": {
+          "weights": [
+            0.24549922417131023,
+            0.5788962170028503,
+            0.20000038368872738
+          ],
+          "intercept": -0.15889669583987853
+        },
+        "2": {
+          "weights": [
+            0.09167297104837548,
+            0.7710590870824774,
+            0.08049937247690633
+          ],
+          "intercept": 1.1500344670289486
+        },
+        "3": {
+          "weights": [
+            0.5169801858278003,
+            0.44676676755432276,
+            -0.009802594642089529
+          ],
+          "intercept": 0.7405889286389638
+        },
+        "4": {
+          "weights": [
+            0.5569198587795987,
+            0.4664557629140484,
+            -0.07972230337057237
+          ],
+          "intercept": 0.9231627948499472
+        },
+        "5": {
+          "weights": [
+            -0.0634420645390499,
+            1.018582570670847,
+            0.07021824681783534
+          ],
+          "intercept": -0.46845776465782407
+        }
+      }
+    },
+    "1h": {
+      "members": [
+        "lightgbm",
+        "xgboost",
+        "linear_regression"
+      ],
+      "configuration_sources": {
+        "lightgbm": "lightgbm/20261026-092616/config.json",
+        "xgboost": "xgboost/20261026-093649/config.json",
+        "linear_regression": null
+      },
+      "fitted": {
+        "1": {
+          "weights": [
+            0.2649137024257297,
+            0.3840257999905527,
+            0.31395140333659305
+          ],
+          "intercept": 0.7620013211882153
+        },
+        "2": {
+          "weights": [
+            0.4709281330063217,
+            0.28966411469073416,
+            0.12942451463694055
+          ],
+          "intercept": 2.409811003878069
+        },
+        "3": {
+          "weights": [
+            0.3301551322637151,
+            0.3665282776131785,
+            0.24159966085215387
+          ],
+          "intercept": 0.9520535905566625
+        },
+        "4": {
+          "weights": [
+            0.4457968310319921,
+            0.3131087852132805,
+            0.19833317818966695
+          ],
+          "intercept": 0.7739673158180764
+        },
+        "5": {
+          "weights": [
+            0.45102492840892616,
+            0.30768680442798624,
+            0.07862818904124001
+          ],
+          "intercept": 2.806721034642864
+        }
+      }
+    },
+    "20min": {
+      "members": [
+        "lightgbm",
+        "xgboost",
+        "linear_regression"
+      ],
+      "configuration_sources": {
+        "lightgbm": "lightgbm/20261026-092616/config.json",
+        "xgboost": "xgboost/20261026-093649/config.json",
+        "linear_regression": null
+      },
+      "fitted": {
+        "1": {
+          "weights": [
+            0.5866662179479872,
+            0.3273405587789503,
+            0.04028206427144732
+          ],
+          "intercept": 1.1009709842567794
+        },
+        "2": {
+          "weights": [
+            0.9209840828733032,
+            0.009463872487769278,
+            0.0018051272022473989
+          ],
+          "intercept": 1.0879690087572769
+        },
+        "3": {
+          "weights": [
+            0.5738896778115301,
+            0.23044626004243698,
+            0.13318010152067886
+          ],
+          "intercept": 0.9946132156056855
+        },
+        "4": {
+          "weights": [
+            0.5746764033290003,
+            0.3480802957876976,
+            0.04845826576919958
+          ],
+          "intercept": 0.5671962299842725
+        },
+        "5": {
+          "weights": [
+            0.590741188249946,
+            0.2549485964555189,
+            0.09671241820642548
+          ],
+          "intercept": 1.1659704357129783
+        }
+      }
+    },
+    "0min": {
+      "members": [
+        "lightgbm",
+        "xgboost",
+        "linear_regression"
+      ],
+      "configuration_sources": {
+        "lightgbm": "lightgbm/20261026-092616/config.json",
+        "xgboost": "xgboost/20261026-093649/config.json",
+        "linear_regression": null
+      },
+      "fitted": {
+        "1": {
+          "weights": [
+            0.43972535351075975,
+            0.3439798863845651,
+            0.13369574596851844
+          ],
+          "intercept": 1.4020334259836638
+        },
+        "2": {
+          "weights": [
+            0.3739441597437763,
+            0.4875639154282183,
+            0.10103859786706362
+          ],
+          "intercept": 0.6575863379873539
+        },
+        "3": {
+          "weights": [
+            0.3690211587874087,
+            0.44481135925218623,
+            0.11889987600120233
+          ],
+          "intercept": 1.4135923114565365
+        },
+        "4": {
+          "weights": [
+            0.5098359903213444,
+            0.387430904283293,
+            0.058908448857693
+          ],
+          "intercept": 0.8251668149015003
+        },
+        "5": {
+          "weights": [
+            0.4415475026936896,
+            0.31107059272984433,
+            0.20444683032977326
+          ],
+          "intercept": 0.8563192583661063
+        }
+      }
+    }
+  },
+  "runtime": {
+    "python": "3.13.7",
+    "architecture": "arm64",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "pyarrow": "25.0.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "interpret-core": "0.7.8",
+    "torch": "2.9.1",
+    "pytabkit": "1.8.0"
+  },
+  "created": "2026-12-01T07:41:40"
+}

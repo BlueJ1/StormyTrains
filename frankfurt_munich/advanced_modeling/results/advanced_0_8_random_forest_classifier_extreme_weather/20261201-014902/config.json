@@ -1,0 +1,342 @@
+{
+  "name": "advanced_0_8_random_forest_classifier_extreme_weather",
+  "step": "0.8",
+  "task": "severity",
+  "model": "random_forest_classifier",
+  "target": "severity_class",
+  "weather": false,
+  "forecast": false,
+  "heat": false,
+  "extreme_weather": true,
+  "features": {
+    "24h": {
+      "numeric": [
+        "planned_travel_min",
+        "extreme_weather_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "6h": {
+      "numeric": [
+        "planned_travel_min",
+        "extreme_weather_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "1h": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "extreme_weather_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "20min": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "extreme_weather_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "0min": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "extreme_weather_24h_log"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    }
+  },
+  "feature_set": "base",
+  "variant": "",
+  "evaluation": "nested",
+  "git_commit": "4b6018ec41fa47d29cc3aefd15dfc9dfb9a2b4ce",
+  "chosen": {
+    "24h": {
+      "1": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      },
+      "2": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      },
+      "3": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      },
+      "4": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      },
+      "5": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      }
+    },
+    "6h": {
+      "1": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      },
+      "2": {
+        "config_id": 0,
+        "params": {
+          "max_depth": 16,
+          "max_features": 0.8168886881742096,
+          "max_samples": 0.5917173949330818,
+          "min_samples_leaf": 21
+        }
+      },
+      "3": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      },
+      "4": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      },
+      "5": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      }
+    },
+    "1h": {
+      "1": {
+        "config_id": 2,
+        "params": {
+          "max_depth": 32,
+          "max_features": 0.4003377500251196,
+          "max_samples": 0.5714334089609704,
+          "min_samples_leaf": 13
+        }
+      },
+      "2": {
+        "config_id": 0,
+        "params": {
+          "max_depth": 16,
+          "max_features": 0.8168886881742096,
+          "max_samples": 0.5917173949330818,
+          "min_samples_leaf": 21
+        }
+      },
+      "3": {
+        "config_id": 2,
+        "params": {
+          "max_depth": 32,
+          "max_features": 0.4003377500251196,
+          "max_samples": 0.5714334089609704,
+          "min_samples_leaf": 13
+        }
+      },
+      "4": {
+        "config_id": 2,
+        "params": {
+          "max_depth": 32,
+          "max_features": 0.4003377500251196,
+          "max_samples": 0.5714334089609704,
+          "min_samples_leaf": 13
+        }
+      },
+      "5": {
+        "config_id": 9,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.1585464336867516,
+          "max_samples": 0.9744427686266666,
+          "min_samples_leaf": 44
+        }
+      }
+    },
+    "20min": {
+      "1": {
+        "config_id": 2,
+        "params": {
+          "max_depth": 32,
+          "max_features": 0.4003377500251196,
+          "max_samples": 0.5714334089609704,
+          "min_samples_leaf": 13
+        }
+      },
+      "2": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      },
+      "3": {
+        "config_id": 2,
+        "params": {
+          "max_depth": 32,
+          "max_features": 0.4003377500251196,
+          "max_samples": 0.5714334089609704,
+          "min_samples_leaf": 13
+        }
+      },
+      "4": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      },
+      "5": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      }
+    },
+    "0min": {
+      "1": {
+        "config_id": 2,
+        "params": {
+          "max_depth": 32,
+          "max_features": 0.4003377500251196,
+          "max_samples": 0.5714334089609704,
+          "min_samples_leaf": 13
+        }
+      },
+      "2": {
+        "config_id": 0,
+        "params": {
+          "max_depth": 16,
+          "max_features": 0.8168886881742096,
+          "max_samples": 0.5917173949330818,
+          "min_samples_leaf": 21
+        }
+      },
+      "3": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      },
+      "4": {
+        "config_id": 2,
+        "params": {
+          "max_depth": 32,
+          "max_features": 0.4003377500251196,
+          "max_samples": 0.5714334089609704,
+          "min_samples_leaf": 13
+        }
+      },
+      "5": {
+        "config_id": 17,
+        "params": {
+          "max_depth": null,
+          "max_features": 0.4498095607205338,
+          "max_samples": 0.6356745158869479,
+          "min_samples_leaf": 26
+        }
+      }
+    }
+  },
+  "search": {
+    "n_configs": 20,
+    "selection": "inner mean log_loss"
+  },
+  "runtime": {
+    "python": "3.13.7",
+    "architecture": "x86_64",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "pyarrow": "26.0.0",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "interpret-core": "0.7.8",
+    "torch": "2.9.1+cpu",
+    "pytabkit": "1.8.0"
+  },
+  "created": "2026-12-01T01:49:02"
+}

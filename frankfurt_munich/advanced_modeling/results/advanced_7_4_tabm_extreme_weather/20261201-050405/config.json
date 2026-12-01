@@ -1,0 +1,414 @@
+{
+  "name": "advanced_7_4_tabm_extreme_weather",
+  "step": "7.4",
+  "task": "delay",
+  "model": "tabm",
+  "target": "arrival_delay_min",
+  "weather": false,
+  "forecast": false,
+  "heat": false,
+  "extreme_weather": true,
+  "features": {
+    "24h": {
+      "numeric": [
+        "planned_travel_min",
+        "extreme_weather_24h_log",
+        "origin_departure_planned_local"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "6h": {
+      "numeric": [
+        "planned_travel_min",
+        "extreme_weather_24h_log",
+        "origin_departure_planned_local"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "1h": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "extreme_weather_24h_log",
+        "origin_departure_planned_local"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "20min": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "extreme_weather_24h_log",
+        "origin_departure_planned_local"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    },
+    "0min": {
+      "numeric": [
+        "planned_travel_min",
+        "current_delay",
+        "extreme_weather_24h_log",
+        "origin_departure_planned_local"
+      ],
+      "categorical": [
+        "train_type",
+        "starts_at_origin",
+        "hour",
+        "weekday",
+        "month"
+      ]
+    }
+  },
+  "feature_set": "base",
+  "variant": "",
+  "evaluation": "nested",
+  "git_commit": "4b6018ec41fa47d29cc3aefd15dfc9dfb9a2b4ce",
+  "chosen": {
+    "24h": {
+      "1": {
+        "config_id": 2,
+        "params": {
+          "d_block": 128,
+          "dropout": 0.1,
+          "lr": 0.00016998978382700775,
+          "n_blocks": 4,
+          "weight_decay": 0.001
+        }
+      },
+      "2": {
+        "config_id": 3,
+        "params": {
+          "d_block": 1024,
+          "dropout": 0.4,
+          "lr": 0.0007725378389307352,
+          "n_blocks": 5,
+          "weight_decay": 0.001
+        }
+      },
+      "3": {
+        "config_id": 2,
+        "params": {
+          "d_block": 128,
+          "dropout": 0.1,
+          "lr": 0.00016998978382700775,
+          "n_blocks": 4,
+          "weight_decay": 0.001
+        }
+      },
+      "4": {
+        "config_id": 3,
+        "params": {
+          "d_block": 1024,
+          "dropout": 0.4,
+          "lr": 0.0007725378389307352,
+          "n_blocks": 5,
+          "weight_decay": 0.001
+        }
+      },
+      "5": {
+        "config_id": 0,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.1,
+          "lr": 0.002,
+          "n_blocks": 3,
+          "weight_decay": 0.0
+        }
+      }
+    },
+    "6h": {
+      "1": {
+        "config_id": 2,
+        "params": {
+          "d_block": 128,
+          "dropout": 0.1,
+          "lr": 0.00016998978382700775,
+          "n_blocks": 4,
+          "weight_decay": 0.001
+        }
+      },
+      "2": {
+        "config_id": 1,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.3,
+          "lr": 0.0025369990766817706,
+          "n_blocks": 4,
+          "weight_decay": 0.1
+        }
+      },
+      "3": {
+        "config_id": 4,
+        "params": {
+          "d_block": 256,
+          "dropout": 0.4,
+          "lr": 0.002708160864249967,
+          "n_blocks": 5,
+          "weight_decay": 0.0001
+        }
+      },
+      "4": {
+        "config_id": 1,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.3,
+          "lr": 0.0025369990766817706,
+          "n_blocks": 4,
+          "weight_decay": 0.1
+        }
+      },
+      "5": {
+        "config_id": 1,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.3,
+          "lr": 0.0025369990766817706,
+          "n_blocks": 4,
+          "weight_decay": 0.1
+        }
+      }
+    },
+    "1h": {
+      "1": {
+        "config_id": 0,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.1,
+          "lr": 0.002,
+          "n_blocks": 3,
+          "weight_decay": 0.0
+        }
+      },
+      "2": {
+        "config_id": 1,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.3,
+          "lr": 0.0025369990766817706,
+          "n_blocks": 4,
+          "weight_decay": 0.1
+        }
+      },
+      "3": {
+        "config_id": 0,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.1,
+          "lr": 0.002,
+          "n_blocks": 3,
+          "weight_decay": 0.0
+        }
+      },
+      "4": {
+        "config_id": 3,
+        "params": {
+          "d_block": 1024,
+          "dropout": 0.4,
+          "lr": 0.0007725378389307352,
+          "n_blocks": 5,
+          "weight_decay": 0.001
+        }
+      },
+      "5": {
+        "config_id": 3,
+        "params": {
+          "d_block": 1024,
+          "dropout": 0.4,
+          "lr": 0.0007725378389307352,
+          "n_blocks": 5,
+          "weight_decay": 0.001
+        }
+      }
+    },
+    "20min": {
+      "1": {
+        "config_id": 4,
+        "params": {
+          "d_block": 256,
+          "dropout": 0.4,
+          "lr": 0.002708160864249967,
+          "n_blocks": 5,
+          "weight_decay": 0.0001
+        }
+      },
+      "2": {
+        "config_id": 3,
+        "params": {
+          "d_block": 1024,
+          "dropout": 0.4,
+          "lr": 0.0007725378389307352,
+          "n_blocks": 5,
+          "weight_decay": 0.001
+        }
+      },
+      "3": {
+        "config_id": 3,
+        "params": {
+          "d_block": 1024,
+          "dropout": 0.4,
+          "lr": 0.0007725378389307352,
+          "n_blocks": 5,
+          "weight_decay": 0.001
+        }
+      },
+      "4": {
+        "config_id": 3,
+        "params": {
+          "d_block": 1024,
+          "dropout": 0.4,
+          "lr": 0.0007725378389307352,
+          "n_blocks": 5,
+          "weight_decay": 0.001
+        }
+      },
+      "5": {
+        "config_id": 0,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.1,
+          "lr": 0.002,
+          "n_blocks": 3,
+          "weight_decay": 0.0
+        }
+      }
+    },
+    "0min": {
+      "1": {
+        "config_id": 1,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.3,
+          "lr": 0.0025369990766817706,
+          "n_blocks": 4,
+          "weight_decay": 0.1
+        }
+      },
+      "2": {
+        "config_id": 1,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.3,
+          "lr": 0.0025369990766817706,
+          "n_blocks": 4,
+          "weight_decay": 0.1
+        }
+      },
+      "3": {
+        "config_id": 2,
+        "params": {
+          "d_block": 128,
+          "dropout": 0.1,
+          "lr": 0.00016998978382700775,
+          "n_blocks": 4,
+          "weight_decay": 0.001
+        }
+      },
+      "4": {
+        "config_id": 0,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.1,
+          "lr": 0.002,
+          "n_blocks": 3,
+          "weight_decay": 0.0
+        }
+      },
+      "5": {
+        "config_id": 1,
+        "params": {
+          "d_block": 512,
+          "dropout": 0.3,
+          "lr": 0.0025369990766817706,
+          "n_blocks": 4,
+          "weight_decay": 0.1
+        }
+      }
+    }
+  },
+  "search": {
+    "n_configs": 5,
+    "selection": "inner mean rmse",
+    "candidates": [
+      {
+        "d_block": 512,
+        "dropout": 0.1,
+        "lr": 0.002,
+        "n_blocks": 3,
+        "weight_decay": 0.0
+      },
+      {
+        "d_block": 512,
+        "dropout": 0.3,
+        "lr": 0.0025369990766817706,
+        "n_blocks": 4,
+        "weight_decay": 0.1
+      },
+      {
+        "d_block": 128,
+        "dropout": 0.1,
+        "lr": 0.00016998978382700775,
+        "n_blocks": 4,
+        "weight_decay": 0.001
+      },
+      {
+        "d_block": 1024,
+        "dropout": 0.4,
+        "lr": 0.0007725378389307352,
+        "n_blocks": 5,
+        "weight_decay": 0.001
+      },
+      {
+        "d_block": 256,
+        "dropout": 0.4,
+        "lr": 0.002708160864249967,
+        "n_blocks": 5,
+        "weight_decay": 0.0001
+      }
+    ]
+  },
+  "calendar": "native",
+  "device": {
+    "name": "cuda",
+    "gpu": "Tesla T4"
+  },
+  "runtime": {
+    "python": "3.13.7",
+    "architecture": "x86_64",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "pyarrow": "25.0.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10",
+    "interpret-core": "0.7.8",
+    "torch": "2.9.1",
+    "pytabkit": "1.8.0"
+  },
+  "created": "2026-12-01T05:04:05"
+}
