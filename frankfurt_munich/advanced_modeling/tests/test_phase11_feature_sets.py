@@ -649,6 +649,19 @@ def test_the_audit_names_what_differs_from_the_planned_run(monkeypatch, tmp_path
     assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [problem]
 
 
+def test_the_audit_accepts_chosen_settings_that_differ_in_the_last_binary_digit(monkeypatch, tmp_path):
+    from audit_cv_results import metadata_problems
+    run = PLANNED[3]
+    config = saved_config(run, tmp_path, monkeypatch)
+    params = config["chosen"]["1h"]["1"]["params"]
+    key = next(key for key, value in params.items() if isinstance(value, float))
+    params[key] = float(np.nextafter(params[key], np.inf))
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == []
+    params[key] *= 1.001
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == [
+        "the chosen settings are not the planned candidate in 1 of 25 outer folds"]
+
+
 def test_the_audit_checks_the_feature_set_of_an_average_s_members(tmp_path):
     from audit_cv_results import metadata_problems
     run = next(run for run in phase11_runs("5.1") if run.arm == "heat")

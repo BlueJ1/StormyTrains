@@ -9,7 +9,7 @@ import pandas as pd
 
 import _paths  # noqa: F401  shared modelling code and dataset builders
 from _paths import HERE
-from compare import markdown
+from compare import SENSITIVITY_GAIN, markdown, reaches
 from advanced_data import ADVANCED_RESULTS
 from data import PREDICTION_TIMES
 from experiment_specs import SOURCES
@@ -73,9 +73,12 @@ def comparison_table(runs):
     if not comparisons:
         return pd.DataFrame()
     table = pd.concat(comparisons, ignore_index=True)
+    table["reaches_sensitivity_gain"] = [reaches(mean, SCORE[task], SENSITIVITY_GAIN)
+                                         for mean, task in zip(table["mean"], table["task"])]
     best = table.groupby(["step", "task", "evaluation", "prediction_time", "contrast"])["mean"].idxmin()
     return table.loc[best, ["step", "task", "evaluation", "prediction_time", "method", "variant", "arm", "contrast",
-                            "mean", "folds_improved", "reaches_minimum_gain", "result"]]
+                            "mean", "folds_improved", "reaches_minimum_gain", "reaches_sensitivity_gain",
+                            "result"]]
 
 
 def selection_table(runs):
@@ -120,7 +123,8 @@ def render(results_dir):
               "from Phase 11 also heat, extreme_weather, forecast_heat, forecast_extreme_weather and, for all "
               "weather, weather_forecast_heat_extreme_weather); "
               "`contrast` says whether a group-ablation variant of step 3.1 is compared with timetable-only or with "
-              "full inputs."]
+              "full inputs. `reaches_minimum_gain` applies the minimum gain of D12 (0.003 log loss, 0.1 min RMSE); "
+              "`reaches_sensitivity_gain` applies its sensitivity check, 0.01 log loss with RMSE unchanged."]
     tables = [("Step 0.7 starting scores (inputs known at the cutoff)", reference_table(runs, "0.7"), False),
               ("Step 0.8 starting scores with nested tuning", reference_table(runs, "0.8"), False),
               ("Smallest differences by step, task and horizon (same folds for both runs)", comparison_table(runs), True),

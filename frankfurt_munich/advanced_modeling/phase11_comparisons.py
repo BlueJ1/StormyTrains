@@ -2,7 +2,8 @@
 
 Each Phase 11 run is paired with the run of the same step, model and variant with another
 feature set, on the same rows and folds, and compared with compare.py (descriptive, judged by
-the minimum gain of D12: 0.1 min RMSE, 0.003 log loss). Negative means favor the first-named
+the minimum gain of D12: 0.1 min RMSE, 0.003 log loss; the summary also counts its sensitivity
+check, 0.01 log loss with RMSE unchanged). Negative means favor the first-named
 feature set (the candidate):
 
     heat_vs_railway, extreme_weather_vs_railway         does the column help

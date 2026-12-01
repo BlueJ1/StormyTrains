@@ -26,7 +26,7 @@ Each prediction is made at five moments: 24 hours, 6 hours, 1 hour, 20 minutes a
 
 **Scores.** Delay is scored by the root mean squared error in minutes (RMSE). Severity is scored by the log loss, which rewards probabilities that are both correct and appropriately confident. Lower is better for both.
 
-**Minimum gain.** A difference between two models counts only if it reaches 0.1 minutes of RMSE or 0.003 of log loss. This threshold was fixed before the experiments, so that small random differences are not reported as findings.
+**Minimum gain.** A difference between two models counts only if it reaches 0.1 minutes of RMSE or 0.003 of log loss. This threshold was fixed before the experiments, so that small random differences are not reported as findings. As a sensitivity check, added on 1 December 2026 after the results, the tables also show whether a log-loss difference reaches 0.01: the same XGBoost run gave log losses up to 0.003 apart in a single fold (0.001 in the five-fold mean) on different processor types (the laptop and the x86 machines).
 
 **One run.** In this document a run is one model, for one task, with one set of inputs, trained and scored at all five prediction times.
 

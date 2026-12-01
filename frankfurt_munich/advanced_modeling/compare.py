@@ -13,8 +13,17 @@ from folds import N_FOLDS
 from tuning import SCORE
 
 MINIMUM_GAIN = {"log_loss": 0.003, "rmse": 0.1}
+# Sensitivity check of D12, decided on 1 December 2026 after the results: a stricter log-loss gain. The same
+# fixed-configuration XGBoost run gave log losses up to 0.003 apart in a single fold (0.001 in the five-fold mean)
+# on the laptop (arm64) and on x86 machines. RMSE keeps 0.1 min. Reported beside the minimum gain; the minimum gain stays the rule.
+SENSITIVITY_GAIN = {"log_loss": 0.01, "rmse": 0.1}
 FOLD_KEY = ["prediction_time", "fold"]
 ROW_KEY = [*FOLD_KEY, "journey_id"]
+
+
+def reaches(mean, score, gains=MINIMUM_GAIN):
+    """Whether a mean difference favors the candidate (negative) by at least the gain for this score."""
+    return bool(-mean >= gains[score] - 1e-12)
 
 
 def paired_differences(reference, candidate, score):
@@ -37,7 +46,7 @@ def paired_differences(reference, candidate, score):
         output.append({"prediction_time": prediction_time,
                        **{f"fold_{fold}": value for fold, value in delta.items()},
                        "mean": mean, "folds_improved": int(delta.lt(0).sum()),
-                       "reaches_minimum_gain": bool(-mean >= MINIMUM_GAIN[score] - 1e-12)})
+                       "reaches_minimum_gain": reaches(mean, score)})
     if len(output) != left.index.get_level_values("prediction_time").nunique() or not output:
         raise ValueError("comparison has missing or unknown prediction times")
     return pd.DataFrame(output)

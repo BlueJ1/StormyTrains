@@ -41,6 +41,7 @@ runs for that commit only, and only when it is one of the commits given.
 """
 import argparse
 import json
+import math
 from dataclasses import replace
 from pathlib import Path
 
@@ -92,6 +93,16 @@ def cv_rows(pt):
 DIRTY_FLAG = " (uncommitted changes)"
 B17_COMMIT = "7300d61bf69e7c504b15a327c48092b6a8532481"
 DEFAULT_ARMS = ("railway", "weather")
+
+
+def same_settings(saved, planned):
+    """Saved settings equal the planned ones, floats up to a relative 1e-12. The candidate draws can differ in the
+    last binary digit between processor types (x86 and arm64, finishing plan H3, 1 December 2026)."""
+    if not isinstance(saved, dict) or saved.keys() != planned.keys():
+        return False
+    return all(math.isclose(saved[key], value, rel_tol=1e-12, abs_tol=0)
+               if isinstance(value, float) and isinstance(saved[key], (int, float)) else saved[key] == value
+               for key, value in planned.items())
 
 
 def commit_ok(recorded, commits, run, accept_flagged=False):
@@ -190,7 +201,7 @@ def phase11_problems(run, config, results_dir):
                             f"({', '.join(planned_times)}) and outer folds 1 to 5")
         decisions = [decision for folds in chosen.values() for decision in folds.values()]
         other = sum(not isinstance(decision.get("config_id"), int) or not 0 <= decision["config_id"] < len(planned)
-                    or decision.get("params") != planned[decision["config_id"]] for decision in decisions)
+                    or not same_settings(decision.get("params"), planned[decision["config_id"]]) for decision in decisions)
         if other:
             problems.append(f"the chosen settings are not the planned candidate in {other} of {len(decisions)} "
                             "outer folds")

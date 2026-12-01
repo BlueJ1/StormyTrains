@@ -187,6 +187,22 @@ def test_differences_align_by_fold_and_use_the_registered_threshold():
         paired_differences(reference, candidate.assign(validation_rows=99), "log_loss")
 
 
+def test_the_sensitivity_check_is_stricter_for_log_loss_only():
+    from compare import SENSITIVITY_GAIN, reaches
+    from forecast_comparisons import summary
+
+    assert reaches(-0.004, "log_loss") and not reaches(-0.004, "log_loss", SENSITIVITY_GAIN)
+    assert reaches(-0.01, "log_loss", SENSITIVITY_GAIN) and reaches(-0.1, "rmse", SENSITIVITY_GAIN)
+    table = pd.DataFrame({"contrast": "c", "model": "lightgbm", "step": "0.8", "excluded": "",
+                          "task": ["severity", "severity", "severity", "delay"],
+                          "mean": [-0.004, -0.012, 0.011, -0.2],
+                          "reaches_minimum_gain": [True, True, False, True]})
+    counts = summary(table).set_index("task")
+    assert counts.loc["severity", ["candidate_reaches_d12", "reference_reaches_d12", "candidate_reaches_sensitivity",
+                                   "reference_reaches_sensitivity"]].tolist() == [2, 1, 1, 1]
+    assert counts.loc["delay", ["candidate_reaches_d12", "candidate_reaches_sensitivity"]].tolist() == [1, 1]
+
+
 def test_fixed_configs_require_a_matching_flat_search(tmp_path):
     path = tmp_path / "config.json"
     options = {"task": "delay", "model": "make_lightgbm", "weather": False}

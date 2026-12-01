@@ -2,7 +2,8 @@
 
 Each forecast run is paired with the run of the same step, model and variant with another
 feature set, on the same rows and folds, and compared with compare.py (descriptive, judged by
-the minimum gain of D12: 0.1 min RMSE, 0.003 log loss):
+the minimum gain of D12: 0.1 min RMSE, 0.003 log loss; the summary also counts its sensitivity check,
+0.01 log loss with RMSE unchanged):
 
     forecast_vs_railway            forecasts alone against railway only
     forecast_vs_weather            forecasts alone against observed weather
@@ -41,9 +42,10 @@ import pandas as pd
 import _paths  # noqa: F401  shared modelling code and dataset builders
 from advanced_data import ADVANCED_RESULTS
 from audit_cv_results import STEPS, active_arms
-from compare import compare_runs
+from compare import MINIMUM_GAIN, SENSITIVITY_GAIN, compare_runs, reaches
 from experiment_models import MODELS, RANDOM_FOREST, SVR
 from experiment_specs import latest_run
+from tuning import SCORE
 
 CONTRASTS = {
     "forecast_vs_railway": ({"forecast": True, "weather": False}, {"forecast": False, "weather": False}),
@@ -146,14 +148,22 @@ def family(row):
 
 
 def summary(table, by=("contrast", "family", "task")):
-    """Comparisons and how many reach the minimum gain (D12) in each direction, without the excluded rows."""
+    """Comparisons and how many reach the minimum gain (D12) in each direction, without the excluded rows;
+    `*_sensitivity` counts the same with the sensitivity check of D12 (0.01 log loss, RMSE unchanged)."""
     table = table[table["excluded"].fillna("").eq("")]
-    threshold = table["task"].map({"severity": 0.003, "delay": 0.1})
-    table = table.assign(family=table.apply(family, axis=1),
-                         reference_better=table["mean"] >= threshold - 1e-12)
+    score = table["task"].map(SCORE)
+
+    def count(sign, gains):
+        return [reaches(sign * mean, name, gains) for mean, name in zip(table["mean"], score)]
+
+    table = table.assign(family=table.apply(family, axis=1), reference_better=count(-1, MINIMUM_GAIN),
+                         candidate_sensitivity=count(1, SENSITIVITY_GAIN),
+                         reference_sensitivity=count(-1, SENSITIVITY_GAIN))
     return table.groupby(list(by)).agg(
         comparisons=("mean", "size"), candidate_reaches_d12=("reaches_minimum_gain", "sum"),
         reference_reaches_d12=("reference_better", "sum"),
+        candidate_reaches_sensitivity=("candidate_sensitivity", "sum"),
+        reference_reaches_sensitivity=("reference_sensitivity", "sum"),
         candidate_lower=("mean", lambda m: int((m < 0).sum()))).reset_index()
 
 
