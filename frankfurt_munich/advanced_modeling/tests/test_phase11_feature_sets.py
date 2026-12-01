@@ -662,6 +662,21 @@ def test_the_audit_accepts_chosen_settings_that_differ_in_the_last_binary_digit(
         "the chosen settings are not the planned candidate in 1 of 25 outer folds"]
 
 
+def test_the_audit_accepts_tabm_candidates_that_differ_in_the_last_binary_digit_but_not_booleans(monkeypatch, tmp_path):
+    from audit_cv_results import metadata_problems, same_settings
+    run = PLANNED[10]
+    config = saved_config(run, tmp_path, monkeypatch)
+    candidate = config["search"]["candidates"][1]
+    key = next(key for key, value in candidate.items() if isinstance(value, float))
+    candidate[key] = float(np.nextafter(candidate[key], np.inf))
+    for folds in config["chosen"].values():
+        for decision in folds.values():
+            if decision["config_id"] == 1:
+                decision["params"] = dict(candidate)
+    assert metadata_problems(run, config, phase11=True, results_dir=tmp_path) == []
+    assert not same_settings({"a": True}, {"a": 1.0}) and same_settings({"a": 1.0}, {"a": 1.0})
+
+
 def test_the_audit_checks_the_feature_set_of_an_average_s_members(tmp_path):
     from audit_cv_results import metadata_problems
     run = next(run for run in phase11_runs("5.1") if run.arm == "heat")

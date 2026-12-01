@@ -5,8 +5,10 @@ A run can be split by prediction time: run_advanced.py with one --prediction-tim
 fixed seed and nothing is carried from one prediction time to the next), so the merged folder holds what one process
 over all prediction times writes: rows in the order of PREDICTION_TIMES, the config's "features" and "chosen" joined
 over the parts, every other config entry equal in all parts (checked), and "created" the latest part's. Added:
-"merged_from", the part folders relative to the folder above their results folders. The output folder is named after
-that "created" time.
+"merged_from", the part folders relative to the parent of the folder that holds all part results folders (the run
+workspace when the parts lie in <workspace>/<machine>/<part>). The output folder is named after that "created" time.
+Before writing, each part's fold metrics, predictions and search results must hold only its own prediction time, its
+fold metrics folds 1 to 5 once each, and its predictions each journey once.
 
 Usage:
     .venv/bin/python frankfurt_munich/advanced_modeling/merge_horizons.py RUN_NAME OUT_RESULTS_DIR PART_RESULTS_DIR...
@@ -38,11 +40,16 @@ def merge(name: str, out_root: Path, part_roots: list[Path]) -> Path:
         config = json.loads(configs[0].read_text())
         if len(config["features"]) != 1 or not set(config.get("chosen", {})) <= set(config["features"]):
             raise ValueError(f"{configs[0]} is not a run of one prediction time")
-        parts.append((next(iter(config["features"])), configs[0].parent, config))
+        horizon = next(iter(config["features"]))
+        if horizon not in PREDICTION_TIMES:
+            raise ValueError(f"{configs[0]} is for the unknown prediction time {horizon!r}")
+        parts.append((horizon, configs[0].parent, config))
     parts.sort(key=lambda part: PREDICTION_TIMES.index(part[0]))
     if [part[0] for part in parts] != list(PREDICTION_TIMES):
         raise ValueError(f"the parts cover {[part[0] for part in parts]}, not each of {list(PREDICTION_TIMES)} once")
 
+    if len({"chosen" in config for _, _, config in parts}) != 1:
+        raise ValueError("some parts have chosen settings and others not")
     first = parts[0][2]
     for horizon, _, config in parts:
         differ = sorted(key for key in set(config) | set(first)
@@ -59,12 +66,26 @@ def merge(name: str, out_root: Path, part_roots: list[Path]) -> Path:
             merged[key] = created if key == "created" else first[key]
     merged["merged_from"] = [str(folder.resolve().relative_to(base)) for _, folder, _ in parts]
 
-    folds = pd.concat([pd.read_csv(folder / "fold_metrics.csv") for _, folder, _ in parts], ignore_index=True)
-    oof = pd.concat([pd.read_parquet(folder / "oof_predictions.parquet") for _, folder, _ in parts],
-                    ignore_index=True)
     searches = [folder / "search_results.csv" for _, folder, _ in parts]
     if len({path.exists() for path in searches}) != 1:
         raise ValueError("some parts have a search_results.csv and others not")
+    tables = {"fold_metrics": [], "oof_predictions": [], "search_results": []}
+    for horizon, folder, _ in parts:
+        frames = {"fold_metrics": pd.read_csv(folder / "fold_metrics.csv"),
+                  "oof_predictions": pd.read_parquet(folder / "oof_predictions.parquet")}
+        if searches[0].exists():
+            frames["search_results"] = pd.read_csv(folder / "search_results.csv")
+        for kind, frame in frames.items():
+            if set(frame["prediction_time"]) != {horizon}:
+                raise ValueError(f"{folder}: {kind} holds prediction times {sorted(set(frame['prediction_time']))}, "
+                                 f"not only {horizon}")
+            tables[kind].append(frame)
+        if sorted(frames["fold_metrics"]["fold"]) != [1, 2, 3, 4, 5]:
+            raise ValueError(f"{folder}: fold_metrics does not hold folds 1 to 5 once each")
+        if frames["oof_predictions"]["journey_id"].duplicated().any():
+            raise ValueError(f"{folder}: oof_predictions holds a journey more than once")
+    folds = pd.concat(tables["fold_metrics"], ignore_index=True)
+    oof = pd.concat(tables["oof_predictions"], ignore_index=True)
     summary = summarize(folds)
     saved = pd.concat([pd.read_csv(folder / "summary.csv") for _, folder, _ in parts], ignore_index=True)
     pd.testing.assert_frame_equal(summary.reset_index(drop=True), saved, check_dtype=False)
@@ -75,7 +96,7 @@ def merge(name: str, out_root: Path, part_roots: list[Path]) -> Path:
     summary.to_csv(out / "summary.csv", index=False)
     oof.to_parquet(out / "oof_predictions.parquet", index=False)
     if searches[0].exists():
-        pd.concat(map(pd.read_csv, searches), ignore_index=True).to_csv(out / "search_results.csv", index=False)
+        pd.concat(tables["search_results"], ignore_index=True).to_csv(out / "search_results.csv", index=False)
     (out / "config.json").write_text(json.dumps(merged, indent=2) + "\n")
     return out
 

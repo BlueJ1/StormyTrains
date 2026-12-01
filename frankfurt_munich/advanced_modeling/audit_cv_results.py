@@ -100,9 +100,14 @@ def same_settings(saved, planned):
     last binary digit between processor types (x86 and arm64, finishing plan H3, 1 December 2026)."""
     if not isinstance(saved, dict) or saved.keys() != planned.keys():
         return False
-    return all(math.isclose(saved[key], value, rel_tol=1e-12, abs_tol=0)
-               if isinstance(value, float) and isinstance(saved[key], (int, float)) else saved[key] == value
-               for key, value in planned.items())
+    def same(saved_value, value):
+        if isinstance(saved_value, bool) != isinstance(value, bool):   # True == 1.0 in Python
+            return False
+        if isinstance(value, float) and isinstance(saved_value, (int, float)):
+            return math.isclose(saved_value, value, rel_tol=1e-12, abs_tol=0)
+        return saved_value == value
+
+    return all(same(saved[key], value) for key, value in planned.items())
 
 
 def commit_ok(recorded, commits, run, accept_flagged=False):
@@ -188,7 +193,9 @@ def phase11_problems(run, config, results_dir):
             problems.append(f"search over {search.get('n_configs')} candidates, expected {len(planned)}")
         if run.model in TABM and "candidates" not in search:
             problems.append("the TabM candidates are not recorded")
-        elif run.model in TABM and search["candidates"] != planned:
+        elif run.model in TABM and not (isinstance(search["candidates"], list)
+                                        and len(search["candidates"]) == len(planned)
+                                        and all(map(same_settings, search["candidates"], planned))):
             problems.append("the TabM candidates are not the five of step 11.6")
         expected = {"feature_selection": run.variant in AUTO_VARIANTS,
                     "weather_selection": run.variant == "auto_groups" and run.weather_groups}

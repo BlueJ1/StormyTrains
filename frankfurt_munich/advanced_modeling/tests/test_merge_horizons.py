@@ -54,3 +54,41 @@ def test_parts_that_differ_beyond_their_prediction_time_or_miss_one_are_refused(
     roots = [write_part(tmp_path / "b" / h, h, i) for i, h in enumerate(PREDICTION_TIMES[:-1])]
     with pytest.raises(ValueError, match="not each of"):
         merge(NAME, tmp_path / "results", roots)
+
+
+def parts(root):
+    return [write_part(root / h, h, i) for i, h in enumerate(PREDICTION_TIMES)]
+
+
+def test_a_part_whose_files_hold_another_prediction_time_is_refused(tmp_path):
+    roots = parts(tmp_path / "a")
+    # the 6h part's predictions replaced by a copy of the 24h part's
+    first, second = (next((root / NAME).iterdir()) for root in roots[:2])
+    (second / "oof_predictions.parquet").write_bytes((first / "oof_predictions.parquet").read_bytes())
+    with pytest.raises(ValueError, match="oof_predictions holds prediction times \\['24h'\\], not only 6h"):
+        merge(NAME, tmp_path / "results", roots)
+    assert not (tmp_path / "results").exists()
+
+
+def test_parts_with_missing_folds_repeated_journeys_or_unknown_settings_are_refused(tmp_path):
+    roots = parts(tmp_path / "folds")
+    folder = next((roots[2] / NAME).iterdir())
+    pd.read_csv(folder / "fold_metrics.csv").iloc[:4].to_csv(folder / "fold_metrics.csv", index=False)
+    with pytest.raises(ValueError, match="folds 1 to 5"):
+        merge(NAME, tmp_path / "results", roots)
+    roots = parts(tmp_path / "journeys")
+    folder = next((roots[1] / NAME).iterdir())
+    oof = pd.read_parquet(folder / "oof_predictions.parquet")
+    pd.concat([oof, oof]).to_parquet(folder / "oof_predictions.parquet", index=False)
+    with pytest.raises(ValueError, match="a journey more than once"):
+        merge(NAME, tmp_path / "results", roots)
+    roots = parts(tmp_path / "chosen")
+    config_path = next((roots[3] / NAME).iterdir()) / "config.json"
+    config = json.loads(config_path.read_text())
+    config.pop("chosen")
+    config_path.write_text(json.dumps(config))
+    with pytest.raises(ValueError, match="chosen settings and others not"):
+        merge(NAME, tmp_path / "results", roots)
+    roots = [write_part(tmp_path / "unknown" / h, h, i) for i, h in enumerate([*PREDICTION_TIMES[:-1], "2h"])]
+    with pytest.raises(ValueError, match="unknown prediction time '2h'"):
+        merge(NAME, tmp_path / "results", roots)
