@@ -30,7 +30,13 @@ Each row also says where its two runs come from (step 11.9): `candidate_configur
 a fixed configuration comes from, through the members of an average and the fitted members of
 the weighted ensemble and stacking too), `candidate_packages`
 and `reference_packages` (the Python and package versions and the processor architecture saved
-with the run) and the two commits.
+with the run), `candidate_hardware` and `reference_hardware` (the processor architecture and, for a run
+fitted on a GPU, the GPU) and the two commits.
+
+--write-readme also writes the tables of step 11.9 into README.md, between the markers
+"BEGIN PHASE 11 COMPARISONS" and "END PHASE 11 COMPARISONS": one summary of the eleven comparisons and one
+table per comparison by model family, with the counts at the minimum gain and at its sensitivity check,
+where the configurations of the two runs come from, and how many pairs were made on different hardware.
 
 Nothing is written unless every run of the 396 pairs exists and its newest saved run is the run of
 the plan (audit_cv_results.metadata_problems). The second check matters for TabM, whose runs with
@@ -41,7 +47,7 @@ are not the planned ones, and stops with exit code 1. It does the same for a run
 predictions are not on this machine (they are not in git).
 
 Usage, once the runs exist:
-    .venv/bin/python frankfurt_munich/advanced_modeling/phase11_comparisons.py
+    .venv/bin/python frankfurt_munich/advanced_modeling/phase11_comparisons.py [--write-readme]
 """
 from __future__ import annotations
 
@@ -50,12 +56,17 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
+import pandas as pd
+
 import _paths  # noqa: F401  shared modelling code and dataset builders
 import forecast_comparisons
+from _paths import HERE
 from advanced_data import ADVANCED_RESULTS
 from audit_cv_results import STEPS, active_arms, metadata_problems
-from experiment_models import configuration_source
+from compare import MINIMUM_GAIN, SENSITIVITY_GAIN, reaches
+from experiment_models import LIGHTGBM, LINEAR, RANDOM_FOREST, SVR, XGBOOST, configuration_source
 from experiment_specs import PHASE11_STEPS, SOURCES, Run, latest_run, phase11_runs
+from tuning import SCORE
 
 
 def arm(*sources):
@@ -154,6 +165,13 @@ def commit(path, results_dir):
     return json.loads((results_dir / path / "config.json").read_text()).get("git_commit", "")
 
 
+def hardware(path, results_dir):
+    """The processor architecture saved with a run and, where it was fitted on a GPU, the GPU (TabM, step 11.6)."""
+    config = json.loads((results_dir / path / "config.json").read_text())
+    parts = [config.get("runtime", {}).get("architecture", "not recorded"), config.get("device", {}).get("gpu")]
+    return ", ".join(part for part in parts if part)
+
+
 def comparisons(results_dir=ADVANCED_RESULTS):
     problems = unusable_runs(results_dir)
     if problems:
@@ -165,7 +183,8 @@ def comparisons(results_dir=ADVANCED_RESULTS):
     table = forecast_comparisons.comparisons(results_dir, pairs=pairs)
     table = table.assign(evaluation="exploratory", stage=table.apply(stage, axis=1))
     for side in ("candidate", "reference"):
-        for column, describe in (("configuration", origin), ("packages", packages), ("commit", commit)):
+        for column, describe in (("configuration", origin), ("packages", packages), ("hardware", hardware),
+                                 ("commit", commit)):
             values = {path: describe(path, results_dir) for path in table[side].unique()}
             table[f"{side}_{column}"] = table[side].map(values)
     return table
@@ -176,9 +195,163 @@ def summary(table):
     return forecast_comparisons.summary(table, by=("contrast", "stage", "configuration", "task"))
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# The tables of step 11.9 in README.md
+
+BEGIN, END = "<!-- BEGIN PHASE 11 COMPARISONS -->", "<!-- END PHASE 11 COMPARISONS -->"
+QUESTIONS = {
+    "heat_vs_railway": "heat against railway only: does the heat column help",
+    "extreme_weather_vs_railway": "extreme weather against railway only: does the extreme-weather column help",
+    "extreme_weather_vs_heat": "extreme weather against heat: do rain and gusts add anything to heat",
+    "heat_vs_weather": "heat against observed weather: does one column do what 14 did not",
+    "extreme_weather_vs_weather": "extreme weather against observed weather: does one column do what 14 did not",
+    "forecast_heat_vs_forecast": "forecasts plus heat against forecasts: does heat add to the forecasts",
+    "forecast_extreme_weather_vs_forecast":
+        "forecasts plus extreme weather against forecasts: does extreme weather add to the forecasts",
+    "forecast_heat_vs_heat": "forecasts plus heat against heat: do the forecasts add to heat",
+    "forecast_extreme_weather_vs_extreme_weather":
+        "forecasts plus extreme weather against extreme weather: do the forecasts add to extreme weather",
+    "forecast_heat_vs_railway": "forecasts plus heat against railway only",
+    "forecast_extreme_weather_vs_railway": "forecasts plus extreme weather against railway only",
+}
+FAMILIES = ("Linear and logistic regression", "LightGBM, fixed configuration", "XGBoost, fixed configuration",
+            "LightGBM, nested tuning", "XGBoost, nested tuning", "Random forest, nested tuning",
+            "SVR, nested tuning", "LightGBM, chosen feature groups", "XGBoost, chosen feature groups",
+            "MLP", "Multi-task MLP", "TabM", "Two-stage models", "Plain averages", "Weighted ensemble", "Stacking")
+
+
+def model_family(row):
+    """The model family of a comparison row, for the tables of step 11.9 (one of FAMILIES)."""
+    step, model = str(row.step), row.model
+    variant = row.variant if isinstance(row.variant, str) else ""
+    if step in ("7.1", "7.2", "7.4"):
+        return {"7.1": "MLP", "7.2": "Multi-task MLP", "7.4": "TabM"}[step]
+    if step in ("5.1", "5.3", "5.4"):
+        return {"5.1": "Plain averages", "5.3": "Weighted ensemble", "5.4": "Stacking"}[step]
+    if step not in ("0.7", "0.8"):
+        return "Two-stage models"
+    if model in LINEAR:
+        return "Linear and logistic regression"
+    name = ("LightGBM" if model in LIGHTGBM else "XGBoost" if model in XGBOOST
+            else "Random forest" if model in RANDOM_FOREST else "SVR" if model in SVR else None)
+    if name is None:
+        raise ValueError(f"no model family for {model} in step {step}")
+    if step == "0.7":
+        return f"{name}, fixed configuration"
+    return f"{name}, chosen feature groups" if variant == "auto_groups" else f"{name}, nested tuning"
+
+
+def short_configuration(text):
+    """A configuration origin without time stamps and task suffixes, so that both tasks share one description."""
+    for old, new in (("_classifier", ""), ("logistic_regression", "the linear model"),
+                     ("linear_regression", "the linear model")):
+        text = text.replace(old, new)
+    parts = []
+    for part in text.split("; "):
+        if part.startswith("flat search "):
+            names = sorted({name.split("/")[0] for name in part.removeprefix("flat search ").split(", ")})
+            part = "flat search of " + " and ".join(names)
+        parts.append(part)
+    return "; ".join(parts)
+
+
+def configurations(rows):
+    """Where the configurations of the two runs come from, for one row of a family table."""
+    described = []
+    for kind, part in rows.groupby("configuration", sort=True):
+        candidate = sorted({short_configuration(text) for text in part["candidate_configuration"]})
+        reference = sorted({short_configuration(text) for text in part["reference_configuration"]})
+        if kind == "tuned per arm":
+            described.append(f"each run tuned on its own ({'; '.join(candidate)})")
+        elif kind == "same configuration":
+            described.append(f"same configuration in both runs ({'; '.join(candidate)})")
+        elif kind == "different flat configuration":
+            described.append(f"**pipeline comparison**: {'; '.join(candidate)} against {'; '.join(reference)}")
+        else:
+            described.append(f"{kind}: {'; '.join(candidate)} against {'; '.join(reference)}")
+    return ". ".join(described)
+
+
+def counted(rows, task):
+    """n, how many means reach the minimum gain for the first-named and for the second-named feature set, the
+    same at the sensitivity gain, and the mean of the means, for the rows of one task."""
+    rows = rows[rows["task"].eq(task)]
+    score = SCORE[task]
+
+    def count(sign, gains):
+        return sum(reaches(sign * mean, score, gains) for mean in rows["mean"])
+    return {"n": len(rows), "better": count(1, MINIMUM_GAIN), "worse": count(-1, MINIMUM_GAIN),
+            "better_strict": count(1, SENSITIVITY_GAIN), "worse_strict": count(-1, SENSITIVITY_GAIN),
+            "lower": int((rows["mean"] < 0).sum()), "mean": rows["mean"].mean() if len(rows) else float("nan")}
+
+
+def cells(rows):
+    delay, severity = counted(rows, "delay"), counted(rows, "severity")
+
+    def mean(value, digits):
+        return "" if pd.isna(value) else f"{value:+.{digits}f}"
+    return [delay["n"], delay["better"], delay["worse"], delay["lower"], mean(delay["mean"], 3),
+            severity["n"], severity["better"], severity["worse"], severity["better_strict"],
+            severity["worse_strict"], severity["lower"], mean(severity["mean"], 4)]
+
+
+NUMBERS = ["Delay: n", "better by 0.1 min", "worse by 0.1 min", "lower", "mean (min)",
+           "Severity: n", "better by 0.003", "worse by 0.003", "better by 0.01", "worse by 0.01", "lower", "mean"]
+
+
+def markdown_table(header, rows):
+    lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    return "\n".join([*lines, *("| " + " | ".join(str(cell) for cell in row) + " |" for row in rows)])
+
+
+def readme_tables(table):
+    """The tables of step 11.9: the eleven comparisons in one summary, then one table per comparison by model
+    family. A comparison is one pair of runs at one prediction time; its mean is the mean of the five paired
+    fold differences, first-named feature set minus second-named, so negative favors the first-named one."""
+    table = table.assign(family=table.apply(model_family, axis=1))
+    different = table["candidate_hardware"].ne(table["reference_hardware"])
+    pairs = table.drop_duplicates(["candidate", "reference"])
+    output = [
+        "#### The eleven comparisons of Phase 11 (step 11.9)",
+        "",
+        f"From `phase11_comparisons.py`: {len(pairs)} pairs of runs, {len(table):,} comparisons (one pair at one "
+        "prediction time), every one on the same rows and folds and every one exploratory (rule 4 of the plan). "
+        "\"Better\" and \"worse\" count the comparisons whose mean of the five paired fold differences favors the "
+        "first-named feature set, or the second-named one, by at least the minimum gain (D12: 0.1 min RMSE, 0.003 "
+        "log loss) or by its sensitivity check (0.01 log loss; RMSE unchanged). \"Lower\" counts the comparisons in "
+        "which the first-named feature set has the lower mean score, however small the difference. \"Mean\" is the "
+        "mean difference over the comparisons, first-named minus second-named, so negative favors the first-named "
+        "feature set. Every pair, with its fold differences, the configuration, package versions, hardware and "
+        "commit of both runs, is in [results/phase11_comparisons.csv](results/phase11_comparisons.csv).",
+        "",
+        markdown_table(["Comparison", *NUMBERS],
+                       [[QUESTIONS[contrast], *cells(rows)] for contrast, rows in table.groupby("contrast", sort=False)]),
+        "",
+        f"Hardware: {int(different[pairs.index].sum())} of the {len(pairs)} pairs compare runs made on different "
+        "hardware (an arm64 laptop run with an x86 run, or TabM runs on two GPU types), so those comparisons include "
+        "the hardware (D21). A row marked **pipeline comparison** pairs two fixed configurations that come from "
+        "different flat searches, so it compares two pipelines and not the inputs alone (D21).",
+    ]
+    for contrast, rows in table.groupby("contrast", sort=False):
+        body = []
+        for family in FAMILIES:
+            part = rows[rows["family"].eq(family)]
+            if part.empty:
+                continue
+            part_pairs = part.drop_duplicates(["candidate", "reference"])
+            crossed = int(different[part_pairs.index].sum())
+            body.append([family, *cells(part), configurations(part),
+                         f"{crossed} of {len(part_pairs)} pairs" if crossed else ""])
+        output += ["", f"**{QUESTIONS[contrast][0].upper()}{QUESTIONS[contrast][1:]}** (`{contrast}`)", "",
+                   markdown_table(["Models", *NUMBERS, "Configurations of the two runs", "Different hardware"], body)]
+    return "\n".join(output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--results-dir", type=Path, default=ADVANCED_RESULTS)
+    parser.add_argument("--write-readme", action="store_true",
+                        help="also write the tables of step 11.9 into README.md")
     args = parser.parse_args()
     try:
         table = comparisons(args.results_dir)
@@ -186,6 +359,15 @@ def main():
         raise SystemExit(str(error))
     table.to_csv(args.results_dir / OUTPUT.name, index=False)
     print(summary(table).to_string(index=False))
+    if args.write_readme:
+        readme = HERE / "README.md"
+        before, sep, remainder = readme.read_text().partition(BEGIN)
+        _, close, after = remainder.partition(END)
+        if not sep or not close:
+            raise ValueError("the README needs both markers of the Phase 11 comparisons")
+        # read back from the saved file, so that the README shows what the file holds
+        saved = pd.read_csv(args.results_dir / OUTPUT.name)
+        readme.write_text(before + BEGIN + "\n\n" + readme_tables(saved) + "\n\n" + END + after)
 
 
 if __name__ == "__main__":

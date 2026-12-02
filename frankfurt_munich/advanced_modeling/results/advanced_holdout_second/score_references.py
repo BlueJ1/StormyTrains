@@ -10,7 +10,7 @@ The script lives here because the code check of the hold-out evaluation covers t
 directly inside frankfurt_munich/, modeling/ and advanced_modeling/. Adding it there would have
 changed the code that was registered with the finalists.
 
-    .venv/bin/python frankfurt_munich/advanced_modeling/results/advanced_holdout/score_references.py
+    .venv/bin/python frankfurt_munich/advanced_modeling/results/advanced_holdout_second/score_references.py
 """
 from pathlib import Path
 import sys

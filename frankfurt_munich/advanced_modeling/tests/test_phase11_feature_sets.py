@@ -942,3 +942,85 @@ def test_saved_outcome_shares_are_those_of_the_built_columns():
     pd.testing.assert_frame_equal(table.astype({"fold": str}), saved.astype({"fold": str}), check_dtype=False)
     known = table[table["fold"].astype(str).eq("all") & table["condition"].eq("heat")]
     assert (known["rows_with"] + known["rows_without"]).tolist() == [17363, 17266, 16997, 16877, 16829]
+
+
+# ---- the tables of step 11.9
+
+def comparison_rows():
+    """A small comparison table: two pairs of nested LightGBM runs and one pipeline comparison, at two times."""
+    rows = []
+    for contrast, step, model, variant, task, kind, means, hardware in (
+            ("heat_vs_railway", "0.8", "lightgbm", "", "delay", "tuned per arm", (-0.2, -0.05), ("x86_64", "arm64")),
+            ("heat_vs_railway", "0.8", "lightgbm_classifier", "", "severity", "tuned per arm", (-0.012, 0.004),
+             ("arm64", "arm64")),
+            ("heat_vs_weather", "0.7", "xgboost_classifier", "", "severity", "different flat configuration",
+             (-0.003, 0.0), ("arm64", "arm64"))):
+        nested = kind == "tuned per arm"
+        for prediction_time, mean in zip(("24h", "0min"), means):
+            rows.append({
+                "contrast": contrast, "step": step, "task": task, "model": model, "variant": variant,
+                "configuration": kind, "prediction_time": prediction_time, "mean": mean,
+                "candidate": f"{model}_{contrast}/a", "reference": f"{model}_{contrast}/b",
+                "candidate_configuration": "nested search, 20 candidates" if nested else
+                "flat search xgboost_classifier/20261031-123804/config.json",
+                "reference_configuration": "nested search, 20 candidates" if nested else
+                "flat search xgboost_classifier_weather/20261031-125613/config.json",
+                "candidate_hardware": hardware[0], "reference_hardware": hardware[1]})
+    return pd.DataFrame(rows)
+
+
+def test_every_phase11_pair_has_a_model_family():
+    import phase11_comparisons
+    rows = pd.DataFrame([{"step": run.step, "model": run.model, "variant": run.variant}
+                         for _, run, _ in phase11_comparisons.pairs()])
+    families = rows.apply(phase11_comparisons.model_family, axis=1)
+    assert set(families) == set(phase11_comparisons.FAMILIES)
+    by_family = rows.assign(family=families).drop_duplicates().groupby("family")
+    assert by_family["model"].agg(set)["LightGBM, chosen feature groups"] == set(LIGHTGBM)
+    assert by_family["model"].agg(set)["SVR, nested tuning"] == set(SVR)
+    assert by_family["step"].agg(set)["Two-stage models"] == set(DECOMPOSED)
+    assert set(phase11_comparisons.QUESTIONS) == set(phase11_comparisons.CONTRASTS)
+    with pytest.raises(ValueError, match="no model family"):
+        phase11_comparisons.model_family(pd.Series({"step": "0.8", "model": "catboost", "variant": ""}))
+
+
+def test_comparison_tables_count_both_directions_and_both_gains():
+    import phase11_comparisons
+    table = comparison_rows()
+    delay = phase11_comparisons.counted(table[table["contrast"].eq("heat_vs_railway")], "delay")
+    assert delay == {"n": 2, "better": 1, "worse": 0, "better_strict": 1, "worse_strict": 0, "lower": 2,
+                     "mean": pytest.approx(-0.125)}
+    severity = phase11_comparisons.counted(table[table["contrast"].eq("heat_vs_railway")], "severity")
+    # -0.012 reaches both gains for heat; +0.004 reaches 0.003 for railway only, not 0.01
+    assert (severity["better"], severity["worse"], severity["better_strict"], severity["worse_strict"]) == (1, 1, 1, 0)
+    text = phase11_comparisons.readme_tables(table)
+    assert "3 pairs of runs, 6 comparisons" in text
+    assert "1 of the 3 pairs compare runs made on different hardware" in text
+    assert ("| heat against railway only: does the heat column help | 2 | 1 | 0 | 2 | -0.125 | 2 | 1 | 1 | 1 | 0 | 1 | "
+            "-0.0040 |") in text
+    assert ("| LightGBM, nested tuning | 2 | 1 | 0 | 2 | -0.125 | 2 | 1 | 1 | 1 | 0 | 1 | -0.0040 | each run tuned on "
+            "its own (nested search, 20 candidates) | 1 of 2 pairs |") in text
+    # a mean of exactly the minimum gain counts, and the row says that two pipelines are compared
+    assert ("| XGBoost, fixed configuration | 0 | 0 | 0 | 0 |  | 2 | 1 | 0 | 0 | 0 | 1 | -0.0015 | **pipeline "
+            "comparison**: flat search of xgboost against flat search of xgboost_weather |  |") in text
+
+
+def test_configuration_origins_are_shortened_for_the_tables():
+    import phase11_comparisons
+    short = phase11_comparisons.short_configuration
+    assert short("nested search, 8 candidates") == "nested search, 8 candidates"
+    assert short("flat search lightgbm_classifier_weather/20261031-122533/config.json, "
+                 "xgboost_classifier_weather/20261031-125613/config.json; fixed settings for logistic_regression") == (
+        "flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model")
+
+
+def test_hardware_of_a_run_names_the_processor_and_the_gpu(tmp_path):
+    import phase11_comparisons
+    for name, config in (("cpu", {"runtime": {"architecture": "arm64"}}),
+                         ("gpu", {"runtime": {"architecture": "x86_64"}, "device": {"name": "cuda", "gpu": "Tesla T4"}}),
+                         ("cpu_device", {"runtime": {"architecture": "x86_64"}, "device": {"name": "cpu"}}),
+                         ("old", {})):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "config.json").write_text(json.dumps(config))
+    assert [phase11_comparisons.hardware(name, tmp_path) for name in ("cpu", "gpu", "cpu_device", "old")] == [
+        "arm64", "x86_64, Tesla T4", "x86_64", "not recorded"]
