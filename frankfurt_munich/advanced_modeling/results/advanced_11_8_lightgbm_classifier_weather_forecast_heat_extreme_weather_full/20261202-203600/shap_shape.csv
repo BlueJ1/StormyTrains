@@ -1,0 +1,1181 @@
+feature,bin,class,rows,mean_value,mean_shap,prediction_time,fold
+heat_degree_hours_24h_log,0,canceled,3185,0.0,2.4655846730958393e-05,24h,1
+heat_degree_hours_24h_log,0,moderate,3185,0.0,-0.00046365579794614535,24h,1
+heat_degree_hours_24h_log,0,normal_minor,3185,0.0,0.004318266226956522,24h,1
+heat_degree_hours_24h_log,0,severe,3185,0.0,-0.0029776265009478753,24h,1
+heat_degree_hours_24h_log,"(0, 1]",canceled,143,0.3481306775407108,-0.00125471872824472,24h,1
+heat_degree_hours_24h_log,"(0, 1]",moderate,143,0.3481306775407108,-0.00019237947898776577,24h,1
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,143,0.3481306775407108,0.0061469764617221355,24h,1
+heat_degree_hours_24h_log,"(0, 1]",severe,143,0.3481306775407108,-0.002445683751223913,24h,1
+heat_degree_hours_24h_log,missing,canceled,16,,0.006330486622031808,24h,1
+heat_degree_hours_24h_log,missing,moderate,16,,-0.0020446990044805944,24h,1
+heat_degree_hours_24h_log,missing,normal_minor,16,,-0.018441091327820437,24h,1
+heat_degree_hours_24h_log,missing,severe,16,,0.032095045286008116,24h,1
+heat_degree_hours_24h_log,"(1, 2]",canceled,33,1.466883585639067,-0.009036791014671468,24h,1
+heat_degree_hours_24h_log,"(1, 2]",moderate,33,1.466883585639067,0.0026943664222126903,24h,1
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,33,1.466883585639067,-0.004265313932669104,24h,1
+heat_degree_hours_24h_log,"(1, 2]",severe,33,1.466883585639067,0.014454077245581414,24h,1
+heat_degree_hours_24h_log,"(2, 3]",canceled,24,2.5276380036912998,0.009102015745040852,24h,1
+heat_degree_hours_24h_log,"(2, 3]",moderate,24,2.5276380036912998,0.010388691742457013,24h,1
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,24,2.5276380036912998,-0.03743347466073651,24h,1
+heat_degree_hours_24h_log,"(2, 3]",severe,24,2.5276380036912998,0.02339073166503666,24h,1
+heat_degree_hours_24h_log,above 3,canceled,40,3.3462931020509252,0.01756642074215826,24h,1
+heat_degree_hours_24h_log,above 3,moderate,40,3.3462931020509252,0.019677270708298673,24h,1
+heat_degree_hours_24h_log,above 3,normal_minor,40,3.3462931020509252,-0.04337380110020083,24h,1
+heat_degree_hours_24h_log,above 3,severe,40,3.3462931020509252,0.016844386340351073,24h,1
+extreme_weather_24h_log,0,canceled,3058,0.0,0.004982425727998775,24h,1
+extreme_weather_24h_log,0,moderate,3058,0.0,-0.002258679570711103,24h,1
+extreme_weather_24h_log,0,normal_minor,3058,0.0,0.004512618677294394,24h,1
+extreme_weather_24h_log,0,severe,3058,0.0,-0.009524075173625388,24h,1
+extreme_weather_24h_log,"(0, 1]",canceled,159,0.38719395791610667,-0.00982179080332535,24h,1
+extreme_weather_24h_log,"(0, 1]",moderate,159,0.38719395791610667,-0.007493916620598604,24h,1
+extreme_weather_24h_log,"(0, 1]",normal_minor,159,0.38719395791610667,0.010354681389592193,24h,1
+extreme_weather_24h_log,"(0, 1]",severe,159,0.38719395791610667,-0.0025082015803334144,24h,1
+extreme_weather_24h_log,"(2, 3]",canceled,73,2.4340940377026357,-0.016604194204825916,24h,1
+extreme_weather_24h_log,"(2, 3]",moderate,73,2.4340940377026357,0.00025385206511173273,24h,1
+extreme_weather_24h_log,"(2, 3]",normal_minor,73,2.4340940377026357,0.0019009382038182982,24h,1
+extreme_weather_24h_log,"(2, 3]",severe,73,2.4340940377026357,0.038772718530318086,24h,1
+extreme_weather_24h_log,"(1, 2]",canceled,53,1.6512208887413695,-0.02455080780572518,24h,1
+extreme_weather_24h_log,"(1, 2]",moderate,53,1.6512208887413695,-0.006340482189505754,24h,1
+extreme_weather_24h_log,"(1, 2]",normal_minor,53,1.6512208887413695,0.007585324055779607,24h,1
+extreme_weather_24h_log,"(1, 2]",severe,53,1.6512208887413695,0.03991301725529088,24h,1
+extreme_weather_24h_log,above 3,canceled,82,3.276968310460326,-0.02182461578898027,24h,1
+extreme_weather_24h_log,above 3,moderate,82,3.276968310460326,0.02328348524803816,24h,1
+extreme_weather_24h_log,above 3,normal_minor,82,3.276968310460326,-0.024920131133982826,24h,1
+extreme_weather_24h_log,above 3,severe,82,3.276968310460326,0.06702662023219556,24h,1
+extreme_weather_24h_log,missing,canceled,16,,-0.011118945643406038,24h,1
+extreme_weather_24h_log,missing,moderate,16,,-0.0007277767016466162,24h,1
+extreme_weather_24h_log,missing,normal_minor,16,,-0.0004447068119464081,24h,1
+extreme_weather_24h_log,missing,severe,16,,0.09174324726367347,24h,1
+heat_degree_hours_24h_log,"(1, 2]",canceled,223,1.5858987871354635,0.00044336193482993885,24h,2
+heat_degree_hours_24h_log,"(1, 2]",moderate,223,1.5858987871354635,0.00044467064475969164,24h,2
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,223,1.5858987871354635,-0.009095263434598268,24h,2
+heat_degree_hours_24h_log,"(1, 2]",severe,223,1.5858987871354635,0.03064131099337614,24h,2
+heat_degree_hours_24h_log,"(2, 3]",canceled,99,2.3326698938940242,-0.0009903479243847293,24h,2
+heat_degree_hours_24h_log,"(2, 3]",moderate,99,2.3326698938940242,0.001620261597400133,24h,2
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,99,2.3326698938940242,-0.02203698802045015,24h,2
+heat_degree_hours_24h_log,"(2, 3]",severe,99,2.3326698938940242,0.046793375228326266,24h,2
+heat_degree_hours_24h_log,"(0, 1]",canceled,236,0.34724022902320467,0.002433036025658096,24h,2
+heat_degree_hours_24h_log,"(0, 1]",moderate,236,0.34724022902320467,-0.0007762849369017621,24h,2
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,236,0.34724022902320467,0.0029173313836660044,24h,2
+heat_degree_hours_24h_log,"(0, 1]",severe,236,0.34724022902320467,0.00018511268674889283,24h,2
+heat_degree_hours_24h_log,0,canceled,2688,0.0,0.0004133413467902327,24h,2
+heat_degree_hours_24h_log,0,moderate,2688,0.0,0.00011331400675604164,24h,2
+heat_degree_hours_24h_log,0,normal_minor,2688,0.0,0.0031840649458829483,24h,2
+heat_degree_hours_24h_log,0,severe,2688,0.0,-0.0032548247261494864,24h,2
+heat_degree_hours_24h_log,missing,canceled,28,,0.01564902412934849,24h,2
+heat_degree_hours_24h_log,missing,moderate,28,,-0.0020750032779904117,24h,2
+heat_degree_hours_24h_log,missing,normal_minor,28,,-0.010141345753709305,24h,2
+heat_degree_hours_24h_log,missing,severe,28,,0.05933586224494595,24h,2
+heat_degree_hours_24h_log,above 3,canceled,131,3.713062195095081,0.011720797166165187,24h,2
+heat_degree_hours_24h_log,above 3,moderate,131,3.713062195095081,-0.02724972039794994,24h,2
+heat_degree_hours_24h_log,above 3,normal_minor,131,3.713062195095081,-0.030206926992592552,24h,2
+heat_degree_hours_24h_log,above 3,severe,131,3.713062195095081,0.09472953603266879,24h,2
+extreme_weather_24h_log,"(1, 2]",canceled,299,1.6036559570525353,0.0001278811112276686,24h,2
+extreme_weather_24h_log,"(1, 2]",moderate,299,1.6036559570525353,-0.007399446928803116,24h,2
+extreme_weather_24h_log,"(1, 2]",normal_minor,299,1.6036559570525353,0.005215501860666174,24h,2
+extreme_weather_24h_log,"(1, 2]",severe,299,1.6036559570525353,0.006240448497582876,24h,2
+extreme_weather_24h_log,"(2, 3]",canceled,167,2.398572416129823,-0.0010637428862407933,24h,2
+extreme_weather_24h_log,"(2, 3]",moderate,167,2.398572416129823,-0.006596224249559754,24h,2
+extreme_weather_24h_log,"(2, 3]",normal_minor,167,2.398572416129823,0.0034550578012560907,24h,2
+extreme_weather_24h_log,"(2, 3]",severe,167,2.398572416129823,0.007960712499986745,24h,2
+extreme_weather_24h_log,"(0, 1]",canceled,173,0.37570536931452064,0.0003883236907393111,24h,2
+extreme_weather_24h_log,"(0, 1]",moderate,173,0.37570536931452064,-0.0031602618232491053,24h,2
+extreme_weather_24h_log,"(0, 1]",normal_minor,173,0.37570536931452064,0.00517817368621608,24h,2
+extreme_weather_24h_log,"(0, 1]",severe,173,0.37570536931452064,-0.004518250555822221,24h,2
+extreme_weather_24h_log,0,canceled,2560,0.0,0.0020543514757314727,24h,2
+extreme_weather_24h_log,0,moderate,2560,0.0,-0.0004801003995914205,24h,2
+extreme_weather_24h_log,0,normal_minor,2560,0.0,0.003983118548608305,24h,2
+extreme_weather_24h_log,0,severe,2560,0.0,-0.004815545066435398,24h,2
+extreme_weather_24h_log,missing,canceled,28,,0.0005168573613848588,24h,2
+extreme_weather_24h_log,missing,moderate,28,,0.002906194507804415,24h,2
+extreme_weather_24h_log,missing,normal_minor,28,,-0.0033305987042018884,24h,2
+extreme_weather_24h_log,missing,severe,28,,0.09490997215463408,24h,2
+extreme_weather_24h_log,above 3,canceled,178,3.757614540015362,0.003745707129310945,24h,2
+extreme_weather_24h_log,above 3,moderate,178,3.757614540015362,0.04945431325204352,24h,2
+extreme_weather_24h_log,above 3,normal_minor,178,3.757614540015362,-0.22614024819232023,24h,2
+extreme_weather_24h_log,above 3,severe,178,3.757614540015362,0.25374459570591457,24h,2
+heat_degree_hours_24h_log,missing,canceled,15,,0.011740397531119521,24h,3
+heat_degree_hours_24h_log,missing,moderate,15,,0.004940383833109682,24h,3
+heat_degree_hours_24h_log,missing,normal_minor,15,,-0.0015498443902642526,24h,3
+heat_degree_hours_24h_log,missing,severe,15,,0.008496683086057954,24h,3
+heat_degree_hours_24h_log,0,canceled,2819,0.0,-0.0010864271965768011,24h,3
+heat_degree_hours_24h_log,0,moderate,2819,0.0,-0.0008383449040331575,24h,3
+heat_degree_hours_24h_log,0,normal_minor,2819,0.0,0.001971451434691457,24h,3
+heat_degree_hours_24h_log,0,severe,2819,0.0,-0.0009099982517160513,24h,3
+heat_degree_hours_24h_log,"(0, 1]",canceled,194,0.48005500693870246,-0.0034877843070203808,24h,3
+heat_degree_hours_24h_log,"(0, 1]",moderate,194,0.48005500693870246,0.0026670548882518435,24h,3
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,194,0.48005500693870246,-0.004395644198555566,24h,3
+heat_degree_hours_24h_log,"(0, 1]",severe,194,0.48005500693870246,-2.6462478117205984e-05,24h,3
+heat_degree_hours_24h_log,"(1, 2]",canceled,148,1.4305048253174388,-0.0027113641501836524,24h,3
+heat_degree_hours_24h_log,"(1, 2]",moderate,148,1.4305048253174388,0.00552726721267497,24h,3
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,148,1.4305048253174388,-0.008038486107454125,24h,3
+heat_degree_hours_24h_log,"(1, 2]",severe,148,1.4305048253174388,0.01611288650424049,24h,3
+heat_degree_hours_24h_log,"(2, 3]",canceled,250,2.628480281689366,0.019588530881219857,24h,3
+heat_degree_hours_24h_log,"(2, 3]",moderate,250,2.628480281689366,0.01378231438847147,24h,3
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,250,2.628480281689366,-0.02866988474121718,24h,3
+heat_degree_hours_24h_log,"(2, 3]",severe,250,2.628480281689366,0.008404230473827663,24h,3
+heat_degree_hours_24h_log,above 3,canceled,307,3.464036729790993,0.031289699135471326,24h,3
+heat_degree_hours_24h_log,above 3,moderate,307,3.464036729790993,0.01117078769550529,24h,3
+heat_degree_hours_24h_log,above 3,normal_minor,307,3.464036729790993,-0.03160136760059357,24h,3
+heat_degree_hours_24h_log,above 3,severe,307,3.464036729790993,0.0024925624503018425,24h,3
+extreme_weather_24h_log,missing,canceled,15,,-0.0007883740088976386,24h,3
+extreme_weather_24h_log,missing,moderate,15,,-0.00565498703018443,24h,3
+extreme_weather_24h_log,missing,normal_minor,15,,-0.004600651041950089,24h,3
+extreme_weather_24h_log,missing,severe,15,,0.054684768832220704,24h,3
+extreme_weather_24h_log,0,canceled,2781,0.0,-0.0008047623170830501,24h,3
+extreme_weather_24h_log,0,moderate,2781,0.0,0.0004128175160619452,24h,3
+extreme_weather_24h_log,0,normal_minor,2781,0.0,-0.0005339808027271208,24h,3
+extreme_weather_24h_log,0,severe,2781,0.0,-0.0009172279665039597,24h,3
+extreme_weather_24h_log,"(0, 1]",canceled,202,0.48444983227885213,0.0021255790316673253,24h,3
+extreme_weather_24h_log,"(0, 1]",moderate,202,0.48444983227885213,-0.00661217172653913,24h,3
+extreme_weather_24h_log,"(0, 1]",normal_minor,202,0.48444983227885213,0.015356319901760077,24h,3
+extreme_weather_24h_log,"(0, 1]",severe,202,0.48444983227885213,-0.001493487728737029,24h,3
+extreme_weather_24h_log,"(1, 2]",canceled,156,1.4663818390060395,0.0015752815413181296,24h,3
+extreme_weather_24h_log,"(1, 2]",moderate,156,1.4663818390060395,-0.011162581507730477,24h,3
+extreme_weather_24h_log,"(1, 2]",normal_minor,156,1.4663818390060395,0.012163316061171766,24h,3
+extreme_weather_24h_log,"(1, 2]",severe,156,1.4663818390060395,0.003973021033958082,24h,3
+extreme_weather_24h_log,"(2, 3]",canceled,262,2.612157593378466,0.00643710250788011,24h,3
+extreme_weather_24h_log,"(2, 3]",moderate,262,2.612157593378466,-0.04540550813720215,24h,3
+extreme_weather_24h_log,"(2, 3]",normal_minor,262,2.612157593378466,0.033698380797869264,24h,3
+extreme_weather_24h_log,"(2, 3]",severe,262,2.612157593378466,0.004716391464716836,24h,3
+extreme_weather_24h_log,above 3,canceled,317,3.4649210299718165,0.0051783439013840405,24h,3
+extreme_weather_24h_log,above 3,moderate,317,3.4649210299718165,0.03704286331894125,24h,3
+extreme_weather_24h_log,above 3,normal_minor,317,3.4649210299718165,0.014840448640983566,24h,3
+extreme_weather_24h_log,above 3,severe,317,3.4649210299718165,0.028010244009136636,24h,3
+heat_degree_hours_24h_log,0,canceled,3232,0.0,0.0013520635967857546,24h,4
+heat_degree_hours_24h_log,0,moderate,3232,0.0,-0.0005881869579368506,24h,4
+heat_degree_hours_24h_log,0,normal_minor,3232,0.0,0.0027663646258105712,24h,4
+heat_degree_hours_24h_log,0,severe,3232,0.0,-0.0026244859166311262,24h,4
+heat_degree_hours_24h_log,missing,canceled,35,,-0.01009068177316653,24h,4
+heat_degree_hours_24h_log,missing,moderate,35,,0.004068846980115452,24h,4
+heat_degree_hours_24h_log,missing,normal_minor,35,,-0.006843795676255617,24h,4
+heat_degree_hours_24h_log,missing,severe,35,,0.0066571932509384936,24h,4
+heat_degree_hours_24h_log,"(1, 2]",canceled,72,1.3676784325610687,-0.017572851066194564,24h,4
+heat_degree_hours_24h_log,"(1, 2]",moderate,72,1.3676784325610687,0.0004146282933553213,24h,4
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,72,1.3676784325610687,-0.005576728658023863,24h,4
+heat_degree_hours_24h_log,"(1, 2]",severe,72,1.3676784325610687,0.01166619436770006,24h,4
+heat_degree_hours_24h_log,"(2, 3]",canceled,66,2.479453710708659,0.0004071417072515583,24h,4
+heat_degree_hours_24h_log,"(2, 3]",moderate,66,2.479453710708659,0.008862515101197961,24h,4
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,66,2.479453710708659,-0.01992859344619326,24h,4
+heat_degree_hours_24h_log,"(2, 3]",severe,66,2.479453710708659,0.013696637958157487,24h,4
+heat_degree_hours_24h_log,above 3,canceled,63,3.52467388053205,0.008141552447688044,24h,4
+heat_degree_hours_24h_log,above 3,moderate,63,3.52467388053205,-0.0010535397653616693,24h,4
+heat_degree_hours_24h_log,above 3,normal_minor,63,3.52467388053205,-0.021873286232590054,24h,4
+heat_degree_hours_24h_log,above 3,severe,63,3.52467388053205,0.03872823205904602,24h,4
+heat_degree_hours_24h_log,"(0, 1]",canceled,25,0.4533057655802449,-0.005062056605232032,24h,4
+heat_degree_hours_24h_log,"(0, 1]",moderate,25,0.4533057655802449,-0.0016470579122720272,24h,4
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,25,0.4533057655802449,-5.1557313984831876e-05,24h,4
+heat_degree_hours_24h_log,"(0, 1]",severe,25,0.4533057655802449,-0.0027336673804542744,24h,4
+extreme_weather_24h_log,0,canceled,3135,0.0,0.003713342120162064,24h,4
+extreme_weather_24h_log,0,moderate,3135,0.0,0.0005120581605768751,24h,4
+extreme_weather_24h_log,0,normal_minor,3135,0.0,0.0026356439932954815,24h,4
+extreme_weather_24h_log,0,severe,3135,0.0,-0.004146158175786909,24h,4
+extreme_weather_24h_log,"(2, 3]",canceled,103,2.4485383300397725,0.004049293122195567,24h,4
+extreme_weather_24h_log,"(2, 3]",moderate,103,2.4485383300397725,-0.01303016649426507,24h,4
+extreme_weather_24h_log,"(2, 3]",normal_minor,103,2.4485383300397725,-0.0013949875426831316,24h,4
+extreme_weather_24h_log,"(2, 3]",severe,103,2.4485383300397725,0.023346560865669858,24h,4
+extreme_weather_24h_log,above 3,canceled,100,3.4660595857876575,0.005824035353781311,24h,4
+extreme_weather_24h_log,above 3,moderate,100,3.4660595857876575,0.0302890250131084,24h,4
+extreme_weather_24h_log,above 3,normal_minor,100,3.4660595857876575,-0.017292559825889755,24h,4
+extreme_weather_24h_log,above 3,severe,100,3.4660595857876575,0.006403743059955942,24h,4
+extreme_weather_24h_log,"(0, 1]",canceled,46,0.508157183022924,-0.0023338924089676668,24h,4
+extreme_weather_24h_log,"(0, 1]",moderate,46,0.508157183022924,-0.015100132409216729,24h,4
+extreme_weather_24h_log,"(0, 1]",normal_minor,46,0.508157183022924,0.012238320913005035,24h,4
+extreme_weather_24h_log,"(0, 1]",severe,46,0.508157183022924,-0.00011588916537702599,24h,4
+extreme_weather_24h_log,"(1, 2]",canceled,74,1.3743922229301901,-0.006735179678626179,24h,4
+extreme_weather_24h_log,"(1, 2]",moderate,74,1.3743922229301901,-0.01585118017199762,24h,4
+extreme_weather_24h_log,"(1, 2]",normal_minor,74,1.3743922229301901,0.009830835937944643,24h,4
+extreme_weather_24h_log,"(1, 2]",severe,74,1.3743922229301901,0.020886623345249093,24h,4
+extreme_weather_24h_log,missing,canceled,35,,-0.05242422213745968,24h,4
+extreme_weather_24h_log,missing,moderate,35,,0.021096282166201425,24h,4
+extreme_weather_24h_log,missing,normal_minor,35,,0.007542009204060444,24h,4
+extreme_weather_24h_log,missing,severe,35,,0.004213129162543266,24h,4
+heat_degree_hours_24h_log,"(0, 1]",canceled,194,0.36085624023106266,0.01707146874324038,24h,5
+heat_degree_hours_24h_log,"(0, 1]",moderate,194,0.36085624023106266,0.0008662584838583867,24h,5
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,194,0.36085624023106266,0.0076661423640073355,24h,5
+heat_degree_hours_24h_log,"(0, 1]",severe,194,0.36085624023106266,-0.006717683548748863,24h,5
+heat_degree_hours_24h_log,"(1, 2]",canceled,119,1.5724734382185068,-0.0027369832251644384,24h,5
+heat_degree_hours_24h_log,"(1, 2]",moderate,119,1.5724734382185068,0.009905426988016289,24h,5
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,119,1.5724734382185068,-0.03986727617161618,24h,5
+heat_degree_hours_24h_log,"(1, 2]",severe,119,1.5724734382185068,0.020236472113715036,24h,5
+heat_degree_hours_24h_log,0,canceled,2991,0.0,0.0028730244725302776,24h,5
+heat_degree_hours_24h_log,0,moderate,2991,0.0,-0.0007413062238178649,24h,5
+heat_degree_hours_24h_log,0,normal_minor,2991,0.0,0.00536743255554976,24h,5
+heat_degree_hours_24h_log,0,severe,2991,0.0,-0.0036151789511023437,24h,5
+heat_degree_hours_24h_log,"(2, 3]",canceled,81,2.447405030075897,-0.0014733254242731081,24h,5
+heat_degree_hours_24h_log,"(2, 3]",moderate,81,2.447405030075897,0.016329553975192288,24h,5
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,81,2.447405030075897,-0.09192442664554624,24h,5
+heat_degree_hours_24h_log,"(2, 3]",severe,81,2.447405030075897,0.03688346535205202,24h,5
+heat_degree_hours_24h_log,missing,canceled,6,,0.005330153814930083,24h,5
+heat_degree_hours_24h_log,missing,moderate,6,,0.0032627771061735002,24h,5
+heat_degree_hours_24h_log,missing,normal_minor,6,,-0.010224609092401705,24h,5
+heat_degree_hours_24h_log,missing,severe,6,,0.004492517686710139,24h,5
+extreme_weather_24h_log,"(0, 1]",canceled,189,0.37146702598799425,0.01051518104017133,24h,5
+extreme_weather_24h_log,"(0, 1]",moderate,189,0.37146702598799425,-0.003458398973563473,24h,5
+extreme_weather_24h_log,"(0, 1]",normal_minor,189,0.37146702598799425,0.010616934089805175,24h,5
+extreme_weather_24h_log,"(0, 1]",severe,189,0.37146702598799425,-0.008098073876203529,24h,5
+extreme_weather_24h_log,"(1, 2]",canceled,135,1.5456155594714927,0.004856285094559543,24h,5
+extreme_weather_24h_log,"(1, 2]",moderate,135,1.5456155594714927,-0.0029969975431096275,24h,5
+extreme_weather_24h_log,"(1, 2]",normal_minor,135,1.5456155594714927,0.006410160295562207,24h,5
+extreme_weather_24h_log,"(1, 2]",severe,135,1.5456155594714927,0.015052726553976901,24h,5
+extreme_weather_24h_log,0,canceled,2930,0.0,0.0026115291347699743,24h,5
+extreme_weather_24h_log,0,moderate,2930,0.0,-0.0012281459408789428,24h,5
+extreme_weather_24h_log,0,normal_minor,2930,0.0,0.0028444037056155067,24h,5
+extreme_weather_24h_log,0,severe,2930,0.0,-0.0052551200445927265,24h,5
+extreme_weather_24h_log,"(2, 3]",canceled,117,2.3729327354635346,-0.0020217480094920246,24h,5
+extreme_weather_24h_log,"(2, 3]",moderate,117,2.3729327354635346,-0.002360701549890535,24h,5
+extreme_weather_24h_log,"(2, 3]",normal_minor,117,2.3729327354635346,0.0012224803170747943,24h,5
+extreme_weather_24h_log,"(2, 3]",severe,117,2.3729327354635346,0.028088339537344516,24h,5
+extreme_weather_24h_log,missing,canceled,6,,-0.003724389144266156,24h,5
+extreme_weather_24h_log,missing,moderate,6,,-0.004878935755083751,24h,5
+extreme_weather_24h_log,missing,normal_minor,6,,0.0001922815614703551,24h,5
+extreme_weather_24h_log,missing,severe,6,,0.07359747772204629,24h,5
+extreme_weather_24h_log,above 3,canceled,14,3.357390795978373,-0.011537802119231305,24h,5
+extreme_weather_24h_log,above 3,moderate,14,3.357390795978373,0.02982237743477279,24h,5
+extreme_weather_24h_log,above 3,normal_minor,14,3.357390795978373,-0.017858121463840675,24h,5
+extreme_weather_24h_log,above 3,severe,14,3.357390795978373,0.06969766625141464,24h,5
+heat_degree_hours_24h_log,0,canceled,3160,0.0,0.0002555362919500659,6h,1
+heat_degree_hours_24h_log,0,moderate,3160,0.0,-0.00025140178197895696,6h,1
+heat_degree_hours_24h_log,0,normal_minor,3160,0.0,0.0026495879675141882,6h,1
+heat_degree_hours_24h_log,0,severe,3160,0.0,-0.0014430787272283968,6h,1
+heat_degree_hours_24h_log,missing,canceled,16,,0.003432144416447701,6h,1
+heat_degree_hours_24h_log,missing,moderate,16,,0.0020744099826548595,6h,1
+heat_degree_hours_24h_log,missing,normal_minor,16,,-0.02195609692993606,6h,1
+heat_degree_hours_24h_log,missing,severe,16,,0.014825319309866872,6h,1
+heat_degree_hours_24h_log,"(0, 1]",canceled,127,0.4297425438473372,-0.0019150442846782069,6h,1
+heat_degree_hours_24h_log,"(0, 1]",moderate,127,0.4297425438473372,-0.00024936158849446976,6h,1
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,127,0.4297425438473372,0.0031249279117359433,6h,1
+heat_degree_hours_24h_log,"(0, 1]",severe,127,0.4297425438473372,0.000312756023233122,6h,1
+heat_degree_hours_24h_log,"(1, 2]",canceled,41,1.3942587955610135,-0.0026711284662588393,6h,1
+heat_degree_hours_24h_log,"(1, 2]",moderate,41,1.3942587955610135,-0.0005920935202446192,6h,1
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,41,1.3942587955610135,0.000974016632781275,6h,1
+heat_degree_hours_24h_log,"(1, 2]",severe,41,1.3942587955610135,0.0017655917831219635,6h,1
+heat_degree_hours_24h_log,"(2, 3]",canceled,21,2.5011449982759646,-0.0013853985684846855,6h,1
+heat_degree_hours_24h_log,"(2, 3]",moderate,21,2.5011449982759646,0.0014684767026921916,6h,1
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,21,2.5011449982759646,-0.033778263099044574,6h,1
+heat_degree_hours_24h_log,"(2, 3]",severe,21,2.5011449982759646,0.017742975644508257,6h,1
+heat_degree_hours_24h_log,above 3,canceled,59,3.3406030095433987,-0.0009461561591925597,6h,1
+heat_degree_hours_24h_log,above 3,moderate,59,3.3406030095433987,0.003474069142118905,6h,1
+heat_degree_hours_24h_log,above 3,normal_minor,59,3.3406030095433987,-0.03219153963956575,6h,1
+heat_degree_hours_24h_log,above 3,severe,59,3.3406030095433987,0.01665727345053339,6h,1
+extreme_weather_24h_log,0,canceled,3029,0.0,-4.88286801928878e-05,6h,1
+extreme_weather_24h_log,0,moderate,3029,0.0,-0.0021450101307908635,6h,1
+extreme_weather_24h_log,0,normal_minor,3029,0.0,0.006421684628448794,6h,1
+extreme_weather_24h_log,0,severe,3029,0.0,-0.0075332908082528256,6h,1
+extreme_weather_24h_log,"(0, 1]",canceled,141,0.4634460165200946,-0.001562535612959438,6h,1
+extreme_weather_24h_log,"(0, 1]",moderate,141,0.4634460165200946,-0.0003549713761318861,6h,1
+extreme_weather_24h_log,"(0, 1]",normal_minor,141,0.4634460165200946,0.007404963059568341,6h,1
+extreme_weather_24h_log,"(0, 1]",severe,141,0.4634460165200946,-0.006914917078628,6h,1
+extreme_weather_24h_log,"(2, 3]",canceled,82,2.45013645057847,-0.0004347432145937137,6h,1
+extreme_weather_24h_log,"(2, 3]",moderate,82,2.45013645057847,0.009770702653575158,6h,1
+extreme_weather_24h_log,"(2, 3]",normal_minor,82,2.45013645057847,-0.04067241247789614,6h,1
+extreme_weather_24h_log,"(2, 3]",severe,82,2.45013645057847,0.06215971194799016,6h,1
+extreme_weather_24h_log,"(1, 2]",canceled,62,1.578191262260873,-0.0023374184931678867,6h,1
+extreme_weather_24h_log,"(1, 2]",moderate,62,1.578191262260873,0.0009268589549513992,6h,1
+extreme_weather_24h_log,"(1, 2]",normal_minor,62,1.578191262260873,-0.015361413385141902,6h,1
+extreme_weather_24h_log,"(1, 2]",severe,62,1.578191262260873,0.03627785189894247,6h,1
+extreme_weather_24h_log,above 3,canceled,94,3.2663187511363243,0.0002669564150496291,6h,1
+extreme_weather_24h_log,above 3,moderate,94,3.2663187511363243,0.01739280360428051,6h,1
+extreme_weather_24h_log,above 3,normal_minor,94,3.2663187511363243,-0.05599007753484187,6h,1
+extreme_weather_24h_log,above 3,severe,94,3.2663187511363243,0.06320233917995055,6h,1
+extreme_weather_24h_log,missing,canceled,16,,0.0015213499678128322,6h,1
+extreme_weather_24h_log,missing,moderate,16,,0.011553375452689654,6h,1
+extreme_weather_24h_log,missing,normal_minor,16,,-0.038609685341328026,6h,1
+extreme_weather_24h_log,missing,severe,16,,0.04227551092402937,6h,1
+heat_degree_hours_24h_log,"(0, 1]",canceled,226,0.29756630746928,-4.3881287880316665e-06,6h,2
+heat_degree_hours_24h_log,"(0, 1]",moderate,226,0.29756630746928,-0.0017740176525466243,6h,2
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,226,0.29756630746928,0.005301945538207262,6h,2
+heat_degree_hours_24h_log,"(0, 1]",severe,226,0.29756630746928,-0.0037801728033802556,6h,2
+heat_degree_hours_24h_log,0,canceled,2761,0.0,-7.075558293563635e-05,6h,2
+heat_degree_hours_24h_log,0,moderate,2761,0.0,0.0002078193029184959,6h,2
+heat_degree_hours_24h_log,0,normal_minor,2761,0.0,0.0015677315009228877,6h,2
+heat_degree_hours_24h_log,0,severe,2761,0.0,-0.001057380566573054,6h,2
+heat_degree_hours_24h_log,"(1, 2]",canceled,160,1.6526657488954435,0.0014741650990907982,6h,2
+heat_degree_hours_24h_log,"(1, 2]",moderate,160,1.6526657488954435,-0.0031708839650459045,6h,2
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,160,1.6526657488954435,-0.004785846081234978,6h,2
+heat_degree_hours_24h_log,"(1, 2]",severe,160,1.6526657488954435,0.01031213362751585,6h,2
+heat_degree_hours_24h_log,"(2, 3]",canceled,103,2.367237175426891,0.0043619780977751455,6h,2
+heat_degree_hours_24h_log,"(2, 3]",moderate,103,2.367237175426891,-0.003176083119988758,6h,2
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,103,2.367237175426891,-0.01975465744173159,6h,2
+heat_degree_hours_24h_log,"(2, 3]",severe,103,2.367237175426891,0.016606816535279307,6h,2
+heat_degree_hours_24h_log,missing,canceled,28,,0.0037300191176142575,6h,2
+heat_degree_hours_24h_log,missing,moderate,28,,-0.0006932291805644037,6h,2
+heat_degree_hours_24h_log,missing,normal_minor,28,,-0.010714655282835456,6h,2
+heat_degree_hours_24h_log,missing,severe,28,,0.015704167036259608,6h,2
+heat_degree_hours_24h_log,above 3,canceled,114,3.5953716089118117,0.0040596396631588155,6h,2
+heat_degree_hours_24h_log,above 3,moderate,114,3.5953716089118117,0.0012667637186611522,6h,2
+heat_degree_hours_24h_log,above 3,normal_minor,114,3.5953716089118117,-0.02283776530402427,6h,2
+heat_degree_hours_24h_log,above 3,severe,114,3.5953716089118117,0.01672199200479362,6h,2
+extreme_weather_24h_log,"(1, 2]",canceled,242,1.6625672577029729,-0.0009079908968406547,6h,2
+extreme_weather_24h_log,"(1, 2]",moderate,242,1.6625672577029729,-0.0007660409330295638,6h,2
+extreme_weather_24h_log,"(1, 2]",normal_minor,242,1.6625672577029729,0.0041148247706872644,6h,2
+extreme_weather_24h_log,"(1, 2]",severe,242,1.6625672577029729,0.017018944078784445,6h,2
+extreme_weather_24h_log,0,canceled,2626,0.0,0.0003178411126652584,6h,2
+extreme_weather_24h_log,0,moderate,2626,0.0,-0.00014412014837981353,6h,2
+extreme_weather_24h_log,0,normal_minor,2626,0.0,4.2426165414577364e-05,6h,2
+extreme_weather_24h_log,0,severe,2626,0.0,-0.002385181005657641,6h,2
+extreme_weather_24h_log,"(0, 1]",canceled,171,0.35478819535172906,0.0002798569043018509,6h,2
+extreme_weather_24h_log,"(0, 1]",moderate,171,0.35478819535172906,6.684175264187034e-05,6h,2
+extreme_weather_24h_log,"(0, 1]",normal_minor,171,0.35478819535172906,0.0030697958233031654,6h,2
+extreme_weather_24h_log,"(0, 1]",severe,171,0.35478819535172906,-0.0010912619750227525,6h,2
+extreme_weather_24h_log,"(2, 3]",canceled,171,2.4280813162143398,-0.00022617967748358658,6h,2
+extreme_weather_24h_log,"(2, 3]",moderate,171,2.4280813162143398,-0.0014898794238780951,6h,2
+extreme_weather_24h_log,"(2, 3]",normal_minor,171,2.4280813162143398,0.0032784346244091483,6h,2
+extreme_weather_24h_log,"(2, 3]",severe,171,2.4280813162143398,0.024453302924862037,6h,2
+extreme_weather_24h_log,missing,canceled,28,,0.001218861819067595,6h,2
+extreme_weather_24h_log,missing,moderate,28,,0.002072744795548858,6h,2
+extreme_weather_24h_log,missing,normal_minor,28,,-0.007832636036194739,6h,2
+extreme_weather_24h_log,missing,severe,28,,0.009992806174616401,6h,2
+extreme_weather_24h_log,above 3,canceled,154,3.712047298479501,0.001221632054406914,6h,2
+extreme_weather_24h_log,above 3,moderate,154,3.712047298479501,0.005650424386860706,6h,2
+extreme_weather_24h_log,above 3,normal_minor,154,3.712047298479501,-0.007536212674412208,6h,2
+extreme_weather_24h_log,above 3,severe,154,3.712047298479501,0.023349323996542052,6h,2
+heat_degree_hours_24h_log,missing,canceled,15,,0.0012351786526104546,6h,3
+heat_degree_hours_24h_log,missing,moderate,15,,0.005608671180188899,6h,3
+heat_degree_hours_24h_log,missing,normal_minor,15,,-0.03519887118241602,6h,3
+heat_degree_hours_24h_log,missing,severe,15,,0.012302393898482868,6h,3
+heat_degree_hours_24h_log,0,canceled,2778,0.0,-0.0003618832778089119,6h,3
+heat_degree_hours_24h_log,0,moderate,2778,0.0,-0.0005756002852635748,6h,3
+heat_degree_hours_24h_log,0,normal_minor,2778,0.0,0.0031331764493518267,6h,3
+heat_degree_hours_24h_log,0,severe,2778,0.0,-0.0006653175837527947,6h,3
+heat_degree_hours_24h_log,"(0, 1]",canceled,186,0.4963363642775184,0.002141488226764454,6h,3
+heat_degree_hours_24h_log,"(0, 1]",moderate,186,0.4963363642775184,1.020189695606211e-05,6h,3
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,186,0.4963363642775184,0.006047093557810292,6h,3
+heat_degree_hours_24h_log,"(0, 1]",severe,186,0.4963363642775184,-0.0012098669740849403,6h,3
+heat_degree_hours_24h_log,"(1, 2]",canceled,171,1.4374620478690572,0.00292920115489599,6h,3
+heat_degree_hours_24h_log,"(1, 2]",moderate,171,1.4374620478690572,0.00031429528665746114,6h,3
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,171,1.4374620478690572,0.00862261367648747,6h,3
+heat_degree_hours_24h_log,"(1, 2]",severe,171,1.4374620478690572,-0.0012792593475387584,6h,3
+heat_degree_hours_24h_log,"(2, 3]",canceled,202,2.7449852093909444,0.004247090978650082,6h,3
+heat_degree_hours_24h_log,"(2, 3]",moderate,202,2.7449852093909444,0.011425201656377885,6h,3
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,202,2.7449852093909444,-0.08481070222731092,6h,3
+heat_degree_hours_24h_log,"(2, 3]",severe,202,2.7449852093909444,0.0158322399355783,6h,3
+heat_degree_hours_24h_log,above 3,canceled,333,3.548797861003584,0.004000437476457749,6h,3
+heat_degree_hours_24h_log,above 3,moderate,333,3.548797861003584,0.013504348179183088,6h,3
+heat_degree_hours_24h_log,above 3,normal_minor,333,3.548797861003584,-0.08726590426668784,6h,3
+heat_degree_hours_24h_log,above 3,severe,333,3.548797861003584,0.015949910201003007,6h,3
+extreme_weather_24h_log,missing,canceled,15,,0.01263904761037784,6h,3
+extreme_weather_24h_log,missing,moderate,15,,0.013264625560586682,6h,3
+extreme_weather_24h_log,missing,normal_minor,15,,-0.01984487478131326,6h,3
+extreme_weather_24h_log,missing,severe,15,,0.022117463013804073,6h,3
+extreme_weather_24h_log,0,canceled,2738,0.0,-0.0011789410765399768,6h,3
+extreme_weather_24h_log,0,moderate,2738,0.0,-0.001912114440955925,6h,3
+extreme_weather_24h_log,0,normal_minor,2738,0.0,0.003081229928395332,6h,3
+extreme_weather_24h_log,0,severe,2738,0.0,-0.00456414653064335,6h,3
+extreme_weather_24h_log,"(0, 1]",canceled,197,0.5073477178374336,-0.0005350839752058777,6h,3
+extreme_weather_24h_log,"(0, 1]",moderate,197,0.5073477178374336,0.0022567714662276024,6h,3
+extreme_weather_24h_log,"(0, 1]",normal_minor,197,0.5073477178374336,0.0011827676815418537,6h,3
+extreme_weather_24h_log,"(0, 1]",severe,197,0.5073477178374336,-0.004846276168002749,6h,3
+extreme_weather_24h_log,"(1, 2]",canceled,181,1.4751832984137823,0.0009073500904270116,6h,3
+extreme_weather_24h_log,"(1, 2]",moderate,181,1.4751832984137823,0.004666024839661679,6h,3
+extreme_weather_24h_log,"(1, 2]",normal_minor,181,1.4751832984137823,-0.005799213019342888,6h,3
+extreme_weather_24h_log,"(1, 2]",severe,181,1.4751832984137823,0.015640780465416785,6h,3
+extreme_weather_24h_log,"(2, 3]",canceled,211,2.7296762506292587,0.014369851374104767,6h,3
+extreme_weather_24h_log,"(2, 3]",moderate,211,2.7296762506292587,0.014829912188687382,6h,3
+extreme_weather_24h_log,"(2, 3]",normal_minor,211,2.7296762506292587,-0.038783795035051624,6h,3
+extreme_weather_24h_log,"(2, 3]",severe,211,2.7296762506292587,0.04988973264988137,6h,3
+extreme_weather_24h_log,above 3,canceled,343,3.547729567521225,0.016558085564777836,6h,3
+extreme_weather_24h_log,above 3,moderate,343,3.547729567521225,0.03178888188881176,6h,3
+extreme_weather_24h_log,above 3,normal_minor,343,3.547729567521225,-0.04657902652294291,6h,3
+extreme_weather_24h_log,above 3,severe,343,3.547729567521225,0.05050850664626182,6h,3
+heat_degree_hours_24h_log,0,canceled,3251,0.0,0.00024504993831973696,6h,4
+heat_degree_hours_24h_log,0,moderate,3251,0.0,-0.0006568267024175358,6h,4
+heat_degree_hours_24h_log,0,normal_minor,3251,0.0,0.0007150475668708705,6h,4
+heat_degree_hours_24h_log,0,severe,3251,0.0,-0.00022618663068342242,6h,4
+heat_degree_hours_24h_log,missing,canceled,35,,-0.0003158749671646,6h,4
+heat_degree_hours_24h_log,missing,moderate,35,,0.016367853722225247,6h,4
+heat_degree_hours_24h_log,missing,normal_minor,35,,-0.0032429497375006462,6h,4
+heat_degree_hours_24h_log,missing,severe,35,,-0.0003198075085847111,6h,4
+heat_degree_hours_24h_log,"(2, 3]",canceled,67,2.4762855743199026,-0.0009581638950472081,6h,4
+heat_degree_hours_24h_log,"(2, 3]",moderate,67,2.4762855743199026,0.0015643713422210839,6h,4
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,67,2.4762855743199026,-0.007706860311302549,6h,4
+heat_degree_hours_24h_log,"(2, 3]",severe,67,2.4762855743199026,0.003968271624945965,6h,4
+heat_degree_hours_24h_log,above 3,canceled,62,3.5783961154133475,-0.0015723671081671884,6h,4
+heat_degree_hours_24h_log,above 3,moderate,62,3.5783961154133475,0.012091235516593725,6h,4
+heat_degree_hours_24h_log,above 3,normal_minor,62,3.5783961154133475,-0.009478500830031484,6h,4
+heat_degree_hours_24h_log,above 3,severe,62,3.5783961154133475,0.0021127354864975212,6h,4
+heat_degree_hours_24h_log,"(1, 2]",canceled,40,1.4962600461604105,-0.0013973335929281763,6h,4
+heat_degree_hours_24h_log,"(1, 2]",moderate,40,1.4962600461604105,-0.0004316810590335965,6h,4
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,40,1.4962600461604105,-0.00046787878960356615,6h,4
+heat_degree_hours_24h_log,"(1, 2]",severe,40,1.4962600461604105,0.0001402368495879482,6h,4
+heat_degree_hours_24h_log,"(0, 1]",canceled,30,0.11550858895161036,0.00021880607254769156,6h,4
+heat_degree_hours_24h_log,"(0, 1]",moderate,30,0.11550858895161036,-0.0005674092380974986,6h,4
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,30,0.11550858895161036,0.001057271778873443,6h,4
+heat_degree_hours_24h_log,"(0, 1]",severe,30,0.11550858895161036,-0.00027640755387455597,6h,4
+extreme_weather_24h_log,0,canceled,3174,0.0,-4.411225485305306e-05,6h,4
+extreme_weather_24h_log,0,moderate,3174,0.0,-0.0028220356544570563,6h,4
+extreme_weather_24h_log,0,normal_minor,3174,0.0,0.004524757594948826,6h,4
+extreme_weather_24h_log,0,severe,3174,0.0,-0.0023594291356579668,6h,4
+extreme_weather_24h_log,above 3,canceled,100,3.5203328347574594,0.004945500227922918,6h,4
+extreme_weather_24h_log,above 3,moderate,100,3.5203328347574594,0.04212398488453398,6h,4
+extreme_weather_24h_log,above 3,normal_minor,100,3.5203328347574594,-0.05357352752541819,6h,4
+extreme_weather_24h_log,above 3,severe,100,3.5203328347574594,0.01807222986579461,6h,4
+extreme_weather_24h_log,"(2, 3]",canceled,102,2.4701096386716053,0.0009290827803861562,6h,4
+extreme_weather_24h_log,"(2, 3]",moderate,102,2.4701096386716053,0.003841218355617367,6h,4
+extreme_weather_24h_log,"(2, 3]",normal_minor,102,2.4701096386716053,-0.022390928451238586,6h,4
+extreme_weather_24h_log,"(2, 3]",severe,102,2.4701096386716053,0.029593473299007696,6h,4
+extreme_weather_24h_log,"(1, 2]",canceled,42,1.5065645414384825,-0.0008339429059743107,6h,4
+extreme_weather_24h_log,"(1, 2]",moderate,42,1.5065645414384825,0.0004627690272132023,6h,4
+extreme_weather_24h_log,"(1, 2]",normal_minor,42,1.5065645414384825,-0.0060336812184977155,6h,4
+extreme_weather_24h_log,"(1, 2]",severe,42,1.5065645414384825,0.007443177529139853,6h,4
+extreme_weather_24h_log,missing,canceled,35,,-0.0008152489165151514,6h,4
+extreme_weather_24h_log,missing,moderate,35,,0.02768615925756472,6h,4
+extreme_weather_24h_log,missing,normal_minor,35,,-0.009235184182182096,6h,4
+extreme_weather_24h_log,missing,severe,35,,0.0024730123920911726,6h,4
+extreme_weather_24h_log,"(0, 1]",canceled,32,0.13930101685732688,3.626518847797278e-05,6h,4
+extreme_weather_24h_log,"(0, 1]",moderate,32,0.13930101685732688,-0.0006516575352723344,6h,4
+extreme_weather_24h_log,"(0, 1]",normal_minor,32,0.13930101685732688,0.004482654381689521,6h,4
+extreme_weather_24h_log,"(0, 1]",severe,32,0.13930101685732688,-0.004890895983714763,6h,4
+heat_degree_hours_24h_log,"(1, 2]",canceled,115,1.605095237672875,0.0035463324295137277,6h,5
+heat_degree_hours_24h_log,"(1, 2]",moderate,115,1.605095237672875,-0.00042299724566622054,6h,5
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,115,1.605095237672875,0.005797391167025353,6h,5
+heat_degree_hours_24h_log,"(1, 2]",severe,115,1.605095237672875,0.0013923475746062033,6h,5
+heat_degree_hours_24h_log,0,canceled,3009,0.0,-0.0006854459967886023,6h,5
+heat_degree_hours_24h_log,0,moderate,3009,0.0,-0.000511108872160014,6h,5
+heat_degree_hours_24h_log,0,normal_minor,3009,0.0,0.0023919861470892007,6h,5
+heat_degree_hours_24h_log,0,severe,3009,0.0,-0.0005664534594379165,6h,5
+heat_degree_hours_24h_log,"(0, 1]",canceled,190,0.2362765716233159,0.0023060906150335855,6h,5
+heat_degree_hours_24h_log,"(0, 1]",moderate,190,0.2362765716233159,-0.0004952474559712569,6h,5
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,190,0.2362765716233159,0.002977402534292867,6h,5
+heat_degree_hours_24h_log,"(0, 1]",severe,190,0.2362765716233159,0.0002868236435535308,6h,5
+heat_degree_hours_24h_log,"(2, 3]",canceled,60,2.532420793738001,0.003187925358863639,6h,5
+heat_degree_hours_24h_log,"(2, 3]",moderate,60,2.532420793738001,0.0029562264142427297,6h,5
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,60,2.532420793738001,-0.02222298549626842,6h,5
+heat_degree_hours_24h_log,"(2, 3]",severe,60,2.532420793738001,0.005042656150997892,6h,5
+heat_degree_hours_24h_log,missing,canceled,6,,0.005681383640163456,6h,5
+heat_degree_hours_24h_log,missing,moderate,6,,0.0045641475810313,6h,5
+heat_degree_hours_24h_log,missing,normal_minor,6,,-0.01366619846684726,6h,5
+heat_degree_hours_24h_log,missing,severe,6,,0.003517686002440021,6h,5
+extreme_weather_24h_log,"(1, 2]",canceled,135,1.5763418924784687,0.0003166491660648412,6h,5
+extreme_weather_24h_log,"(1, 2]",moderate,135,1.5763418924784687,0.00029242766347110764,6h,5
+extreme_weather_24h_log,"(1, 2]",normal_minor,135,1.5763418924784687,-0.003290190044949173,6h,5
+extreme_weather_24h_log,"(1, 2]",severe,135,1.5763418924784687,0.01323205514681723,6h,5
+extreme_weather_24h_log,0,canceled,2928,0.0,-0.0008594454089699811,6h,5
+extreme_weather_24h_log,0,moderate,2928,0.0,-0.0010801670404821527,6h,5
+extreme_weather_24h_log,0,normal_minor,2928,0.0,0.005517362437850314,6h,5
+extreme_weather_24h_log,0,severe,2928,0.0,-0.005846742420367834,6h,5
+extreme_weather_24h_log,"(0, 1]",canceled,201,0.28855391221035137,3.471780073425183e-05,6h,5
+extreme_weather_24h_log,"(0, 1]",moderate,201,0.28855391221035137,-0.0009004041035845774,6h,5
+extreme_weather_24h_log,"(0, 1]",normal_minor,201,0.28855391221035137,0.006659506650278069,6h,5
+extreme_weather_24h_log,"(0, 1]",severe,201,0.28855391221035137,-0.007428778377413851,6h,5
+extreme_weather_24h_log,"(2, 3]",canceled,100,2.386265417291927,0.0022118686545016825,6h,5
+extreme_weather_24h_log,"(2, 3]",moderate,100,2.386265417291927,0.00413139762312116,6h,5
+extreme_weather_24h_log,"(2, 3]",normal_minor,100,2.386265417291927,-0.03693937284705806,6h,5
+extreme_weather_24h_log,"(2, 3]",severe,100,2.386265417291927,0.05302071775089749,6h,5
+extreme_weather_24h_log,missing,canceled,6,,0.0077751917665748555,6h,5
+extreme_weather_24h_log,missing,moderate,6,,0.01042908205158447,6h,5
+extreme_weather_24h_log,missing,normal_minor,6,,-0.03594481077451573,6h,5
+extreme_weather_24h_log,missing,severe,6,,0.025574167001484484,6h,5
+extreme_weather_24h_log,above 3,canceled,10,3.5492249688646402,0.011359347504816712,6h,5
+extreme_weather_24h_log,above 3,moderate,10,3.5492249688646402,0.01226823531261016,6h,5
+extreme_weather_24h_log,above 3,normal_minor,10,3.5492249688646402,-0.04983932968357021,6h,5
+extreme_weather_24h_log,above 3,severe,10,3.5492249688646402,0.04555563352339808,6h,5
+heat_degree_hours_24h_log,0,canceled,3095,0.0,0.0005513627363407324,1h,1
+heat_degree_hours_24h_log,0,moderate,3095,0.0,-0.00038165038932163356,1h,1
+heat_degree_hours_24h_log,0,normal_minor,3095,0.0,-0.00045065264742078463,1h,1
+heat_degree_hours_24h_log,0,severe,3095,0.0,2.9088643444995653e-05,1h,1
+heat_degree_hours_24h_log,missing,canceled,16,,0.0004629586904069183,1h,1
+heat_degree_hours_24h_log,missing,moderate,16,,0.00031230866849711386,1h,1
+heat_degree_hours_24h_log,missing,normal_minor,16,,0.0013300429328674099,1h,1
+heat_degree_hours_24h_log,missing,severe,16,,0.0022468953037928768,1h,1
+heat_degree_hours_24h_log,"(0, 1]",canceled,128,0.4063329422830882,-0.0032089098309223763,1h,1
+heat_degree_hours_24h_log,"(0, 1]",moderate,128,0.4063329422830882,-0.0015224019532015004,1h,1
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,128,0.4063329422830882,0.001564207873966716,1h,1
+heat_degree_hours_24h_log,"(0, 1]",severe,128,0.4063329422830882,0.0009245770675241894,1h,1
+heat_degree_hours_24h_log,"(1, 2]",canceled,46,1.361906006301163,-0.007846325573457163,1h,1
+heat_degree_hours_24h_log,"(1, 2]",moderate,46,1.361906006301163,-0.0008647586159114784,1h,1
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,46,1.361906006301163,0.009741232508653186,1h,1
+heat_degree_hours_24h_log,"(1, 2]",severe,46,1.361906006301163,-0.0031318807169077294,1h,1
+heat_degree_hours_24h_log,"(2, 3]",canceled,16,2.4889433134137553,0.0027421845807870195,1h,1
+heat_degree_hours_24h_log,"(2, 3]",moderate,16,2.4889433134137553,0.007333635125490408,1h,1
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,16,2.4889433134137553,-0.020702690912607107,1h,1
+heat_degree_hours_24h_log,"(2, 3]",severe,16,2.4889433134137553,0.000171955410139301,1h,1
+heat_degree_hours_24h_log,above 3,canceled,63,3.2991610118520334,-0.0039033926352257096,1h,1
+heat_degree_hours_24h_log,above 3,moderate,63,3.2991610118520334,0.007997358555836073,1h,1
+heat_degree_hours_24h_log,above 3,normal_minor,63,3.2991610118520334,0.010837825074528148,1h,1
+heat_degree_hours_24h_log,above 3,severe,63,3.2991610118520334,-0.001468758015903008,1h,1
+extreme_weather_24h_log,0,canceled,2967,0.0,-0.002533276877759733,1h,1
+extreme_weather_24h_log,0,moderate,2967,0.0,-0.0012391828786960282,1h,1
+extreme_weather_24h_log,0,normal_minor,2967,0.0,0.007900278983066751,1h,1
+extreme_weather_24h_log,0,severe,2967,0.0,-0.006578170363313635,1h,1
+extreme_weather_24h_log,"(1, 2]",canceled,68,1.5369305644715108,0.006287777860872276,1h,1
+extreme_weather_24h_log,"(1, 2]",moderate,68,1.5369305644715108,-0.0024414747873896143,1h,1
+extreme_weather_24h_log,"(1, 2]",normal_minor,68,1.5369305644715108,-0.001977232406645567,1h,1
+extreme_weather_24h_log,"(1, 2]",severe,68,1.5369305644715108,0.02387870551489086,1h,1
+extreme_weather_24h_log,"(0, 1]",canceled,145,0.4451282352375513,-0.0015102331469847843,1h,1
+extreme_weather_24h_log,"(0, 1]",moderate,145,0.4451282352375513,-0.0017083089190312927,1h,1
+extreme_weather_24h_log,"(0, 1]",normal_minor,145,0.4451282352375513,0.012500612366829634,1h,1
+extreme_weather_24h_log,"(0, 1]",severe,145,0.4451282352375513,-0.006270847269275166,1h,1
+extreme_weather_24h_log,"(2, 3]",canceled,64,2.4149172204525153,0.019250191102877037,1h,1
+extreme_weather_24h_log,"(2, 3]",moderate,64,2.4149172204525153,0.004831084633549676,1h,1
+extreme_weather_24h_log,"(2, 3]",normal_minor,64,2.4149172204525153,-0.02043882341904962,1h,1
+extreme_weather_24h_log,"(2, 3]",severe,64,2.4149172204525153,0.05198898995955563,1h,1
+extreme_weather_24h_log,above 3,canceled,104,3.2618261946421723,0.03563805961634291,1h,1
+extreme_weather_24h_log,above 3,moderate,104,3.2618261946421723,0.010677308065553589,1h,1
+extreme_weather_24h_log,above 3,normal_minor,104,3.2618261946421723,-0.035255035775247606,1h,1
+extreme_weather_24h_log,above 3,severe,104,3.2618261946421723,0.055221996961550786,1h,1
+extreme_weather_24h_log,missing,canceled,16,,0.000735164199268512,1h,1
+extreme_weather_24h_log,missing,moderate,16,,0.0017200678414553824,1h,1
+extreme_weather_24h_log,missing,normal_minor,16,,-0.011302024769332949,1h,1
+extreme_weather_24h_log,missing,severe,16,,0.007043087617850845,1h,1
+heat_degree_hours_24h_log,0,canceled,2675,0.0,-0.002401537343224301,1h,2
+heat_degree_hours_24h_log,0,moderate,2675,0.0,0.0014531936393415094,1h,2
+heat_degree_hours_24h_log,0,normal_minor,2675,0.0,-0.0007879048437894757,1h,2
+heat_degree_hours_24h_log,0,severe,2675,0.0,3.2988789291198816e-05,1h,2
+heat_degree_hours_24h_log,"(0, 1]",canceled,257,0.33877194891349866,0.0009339842633212121,1h,2
+heat_degree_hours_24h_log,"(0, 1]",moderate,257,0.33877194891349866,-0.0032688059221850515,1h,2
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,257,0.33877194891349866,0.0002256798243491926,1h,2
+heat_degree_hours_24h_log,"(0, 1]",severe,257,0.33877194891349866,4.181155413293774e-05,1h,2
+heat_degree_hours_24h_log,"(1, 2]",canceled,166,1.5991480852444462,0.00532638984600704,1h,2
+heat_degree_hours_24h_log,"(1, 2]",moderate,166,1.5991480852444462,-0.005740346353347807,1h,2
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,166,1.5991480852444462,0.008033563406195834,1h,2
+heat_degree_hours_24h_log,"(1, 2]",severe,166,1.5991480852444462,0.0010394362836054672,1h,2
+heat_degree_hours_24h_log,"(2, 3]",canceled,117,2.3579333120255446,0.07542639971280156,1h,2
+heat_degree_hours_24h_log,"(2, 3]",moderate,117,2.3579333120255446,-0.006158832702444745,1h,2
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,117,2.3579333120255446,-0.010716321159358586,1h,2
+heat_degree_hours_24h_log,"(2, 3]",severe,117,2.3579333120255446,0.0021607742492978552,1h,2
+heat_degree_hours_24h_log,missing,canceled,28,,0.0019000287923094988,1h,2
+heat_degree_hours_24h_log,missing,moderate,28,,-0.0013508062864039678,1h,2
+heat_degree_hours_24h_log,missing,normal_minor,28,,-3.8318739509337374e-05,1h,2
+heat_degree_hours_24h_log,missing,severe,28,,0.0023887631680362363,1h,2
+heat_degree_hours_24h_log,above 3,canceled,100,3.5802688576877326,0.03724020114493347,1h,2
+heat_degree_hours_24h_log,above 3,moderate,100,3.5802688576877326,-0.00047878759896388456,1h,2
+heat_degree_hours_24h_log,above 3,normal_minor,100,3.5802688576877326,0.008241927518138023,1h,2
+heat_degree_hours_24h_log,above 3,severe,100,3.5802688576877326,0.001308439899011942,1h,2
+extreme_weather_24h_log,"(1, 2]",canceled,248,1.6330803414831425,-0.0017699683575010442,1h,2
+extreme_weather_24h_log,"(1, 2]",moderate,248,1.6330803414831425,-0.011068858759546638,1h,2
+extreme_weather_24h_log,"(1, 2]",normal_minor,248,1.6330803414831425,-0.0014458231143997394,1h,2
+extreme_weather_24h_log,"(1, 2]",severe,248,1.6330803414831425,0.09106229309051471,1h,2
+extreme_weather_24h_log,"(0, 1]",canceled,195,0.38441583557490133,-0.0017126438573503873,1h,2
+extreme_weather_24h_log,"(0, 1]",moderate,195,0.38441583557490133,-0.0011236407248427802,1h,2
+extreme_weather_24h_log,"(0, 1]",normal_minor,195,0.38441583557490133,0.00128766516623491,1h,2
+extreme_weather_24h_log,"(0, 1]",severe,195,0.38441583557490133,-0.012067766652024636,1h,2
+extreme_weather_24h_log,0,canceled,2554,0.0,0.00100505257482286,1h,2
+extreme_weather_24h_log,0,moderate,2554,0.0,0.0009976530691251466,1h,2
+extreme_weather_24h_log,0,normal_minor,2554,0.0,0.00048114303157067393,1h,2
+extreme_weather_24h_log,0,severe,2554,0.0,-0.011697689923164695,1h,2
+extreme_weather_24h_log,"(2, 3]",canceled,173,2.413972868885018,0.0007906737688902289,1h,2
+extreme_weather_24h_log,"(2, 3]",moderate,173,2.413972868885018,-0.012091620417528636,1h,2
+extreme_weather_24h_log,"(2, 3]",normal_minor,173,2.413972868885018,0.0033622253205380106,1h,2
+extreme_weather_24h_log,"(2, 3]",severe,173,2.413972868885018,0.14816719487578595,1h,2
+extreme_weather_24h_log,missing,canceled,28,,0.00016874133108297384,1h,2
+extreme_weather_24h_log,missing,moderate,28,,-0.005606917451285581,1h,2
+extreme_weather_24h_log,missing,normal_minor,28,,0.0005588118527110579,1h,2
+extreme_weather_24h_log,missing,severe,28,,0.05633766471014812,1h,2
+extreme_weather_24h_log,above 3,canceled,145,3.6828430470367883,0.007776344876697392,1h,2
+extreme_weather_24h_log,above 3,moderate,145,3.6828430470367883,0.01091012928760384,1h,2
+extreme_weather_24h_log,above 3,normal_minor,145,3.6828430470367883,-0.008656563536346881,1h,2
+extreme_weather_24h_log,above 3,severe,145,3.6828430470367883,0.1395562258206568,1h,2
+heat_degree_hours_24h_log,missing,canceled,15,,0.0033366570324939496,1h,3
+heat_degree_hours_24h_log,missing,moderate,15,,0.00013413318873801235,1h,3
+heat_degree_hours_24h_log,missing,normal_minor,15,,-0.0132925761792163,1h,3
+heat_degree_hours_24h_log,missing,severe,15,,0.00011723277607907502,1h,3
+heat_degree_hours_24h_log,0,canceled,2693,0.0,-0.0013104292159287691,1h,3
+heat_degree_hours_24h_log,0,moderate,2693,0.0,7.065494933587005e-05,1h,3
+heat_degree_hours_24h_log,0,normal_minor,2693,0.0,0.0007505664361424484,1h,3
+heat_degree_hours_24h_log,0,severe,2693,0.0,-0.00015901059809510817,1h,3
+heat_degree_hours_24h_log,"(0, 1]",canceled,204,0.5028937850225166,0.005714670124251797,1h,3
+heat_degree_hours_24h_log,"(0, 1]",moderate,204,0.5028937850225166,0.00021509387949858303,1h,3
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,204,0.5028937850225166,0.008251358016486148,1h,3
+heat_degree_hours_24h_log,"(0, 1]",severe,204,0.5028937850225166,-0.001272315099347788,1h,3
+heat_degree_hours_24h_log,"(1, 2]",canceled,165,1.415050729963027,0.0014611868583980338,1h,3
+heat_degree_hours_24h_log,"(1, 2]",moderate,165,1.415050729963027,-0.00016415009891611025,1h,3
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,165,1.415050729963027,0.009460829242727647,1h,3
+heat_degree_hours_24h_log,"(1, 2]",severe,165,1.415050729963027,-0.002149999690450377,1h,3
+heat_degree_hours_24h_log,"(2, 3]",canceled,213,2.691560578435072,0.02804460239888113,1h,3
+heat_degree_hours_24h_log,"(2, 3]",moderate,213,2.691560578435072,-0.0027067104955727284,1h,3
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,213,2.691560578435072,-0.027118325358708183,1h,3
+heat_degree_hours_24h_log,"(2, 3]",severe,213,2.691560578435072,0.008234604374275898,1h,3
+heat_degree_hours_24h_log,above 3,canceled,331,3.5476121378357273,0.026567905669904968,1h,3
+heat_degree_hours_24h_log,above 3,moderate,331,3.5476121378357273,-0.0030537036395618523,1h,3
+heat_degree_hours_24h_log,above 3,normal_minor,331,3.5476121378357273,-0.02402794568942476,1h,3
+heat_degree_hours_24h_log,above 3,severe,331,3.5476121378357273,0.008967980435777564,1h,3
+extreme_weather_24h_log,missing,canceled,15,,0.04510449733027019,1h,3
+extreme_weather_24h_log,missing,moderate,15,,0.004440114815079283,1h,3
+extreme_weather_24h_log,missing,normal_minor,15,,-0.04232132829116721,1h,3
+extreme_weather_24h_log,missing,severe,15,,0.06358392641019316,1h,3
+extreme_weather_24h_log,0,canceled,2661,0.0,-0.0031137407180992574,1h,3
+extreme_weather_24h_log,0,moderate,2661,0.0,-0.0015081096248804231,1h,3
+extreme_weather_24h_log,0,normal_minor,2661,0.0,0.007681372791244043,1h,3
+extreme_weather_24h_log,0,severe,2661,0.0,-0.014769056452442942,1h,3
+extreme_weather_24h_log,"(0, 1]",canceled,210,0.5067874183032884,-0.0016166788353157747,1h,3
+extreme_weather_24h_log,"(0, 1]",moderate,210,0.5067874183032884,0.005529847912957133,1h,3
+extreme_weather_24h_log,"(0, 1]",normal_minor,210,0.5067874183032884,0.021992028980232104,1h,3
+extreme_weather_24h_log,"(0, 1]",severe,210,0.5067874183032884,-0.01970692274543634,1h,3
+extreme_weather_24h_log,"(1, 2]",canceled,173,1.4507491834355735,-0.011826057193347454,1h,3
+extreme_weather_24h_log,"(1, 2]",moderate,173,1.4507491834355735,0.012282142494195337,1h,3
+extreme_weather_24h_log,"(1, 2]",normal_minor,173,1.4507491834355735,0.004802760376641245,1h,3
+extreme_weather_24h_log,"(1, 2]",severe,173,1.4507491834355735,0.017709192824220604,1h,3
+extreme_weather_24h_log,"(2, 3]",canceled,224,2.6691460418204946,0.05229696554264856,1h,3
+extreme_weather_24h_log,"(2, 3]",moderate,224,2.6691460418204946,0.013619294073373837,1h,3
+extreme_weather_24h_log,"(2, 3]",normal_minor,224,2.6691460418204946,-0.10820663855172709,1h,3
+extreme_weather_24h_log,"(2, 3]",severe,224,2.6691460418204946,0.2008327639307856,1h,3
+extreme_weather_24h_log,above 3,canceled,338,3.5493178994610197,0.05404668005791647,1h,3
+extreme_weather_24h_log,above 3,moderate,338,3.5493178994610197,0.016742902363270678,1h,3
+extreme_weather_24h_log,above 3,normal_minor,338,3.5493178994610197,-0.14243596787538118,1h,3
+extreme_weather_24h_log,above 3,severe,338,3.5493178994610197,0.15071668880342795,1h,3
+heat_degree_hours_24h_log,0,canceled,3216,0.0,0.0011925397878461608,1h,4
+heat_degree_hours_24h_log,0,moderate,3216,0.0,-0.0005836556914208133,1h,4
+heat_degree_hours_24h_log,0,normal_minor,3216,0.0,-0.0004358014146786199,1h,4
+heat_degree_hours_24h_log,0,severe,3216,0.0,0.001107883946152615,1h,4
+heat_degree_hours_24h_log,missing,canceled,34,,0.00020881475626749387,1h,4
+heat_degree_hours_24h_log,missing,moderate,34,,0.004276243531395057,1h,4
+heat_degree_hours_24h_log,missing,normal_minor,34,,0.002724634697491044,1h,4
+heat_degree_hours_24h_log,missing,severe,34,,0.00042452665994734525,1h,4
+heat_degree_hours_24h_log,"(2, 3]",canceled,60,2.5045741818739127,0.0008626188452344201,1h,4
+heat_degree_hours_24h_log,"(2, 3]",moderate,60,2.5045741818739127,0.0032090309127805186,1h,4
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,60,2.5045741818739127,0.0088857498343275,1h,4
+heat_degree_hours_24h_log,"(2, 3]",severe,60,2.5045741818739127,-0.008459948280644856,1h,4
+heat_degree_hours_24h_log,above 3,canceled,62,3.521456103077469,0.0011883491598872504,1h,4
+heat_degree_hours_24h_log,above 3,moderate,62,3.521456103077469,0.005895599227629706,1h,4
+heat_degree_hours_24h_log,above 3,normal_minor,62,3.521456103077469,0.011503214774422642,1h,4
+heat_degree_hours_24h_log,above 3,severe,62,3.521456103077469,-0.012619426904849573,1h,4
+heat_degree_hours_24h_log,"(1, 2]",canceled,40,1.4903115429677443,-0.007940441456355033,1h,4
+heat_degree_hours_24h_log,"(1, 2]",moderate,40,1.4903115429677443,0.00502558715358026,1h,4
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,40,1.4903115429677443,0.006472068888190356,1h,4
+heat_degree_hours_24h_log,"(1, 2]",severe,40,1.4903115429677443,-0.006468088801337995,1h,4
+heat_degree_hours_24h_log,"(0, 1]",canceled,37,0.17968319725457912,0.013018403825433445,1h,4
+heat_degree_hours_24h_log,"(0, 1]",moderate,37,0.17968319725457912,-0.0008990391985300064,1h,4
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,37,0.17968319725457912,0.0031581989751555324,1h,4
+heat_degree_hours_24h_log,"(0, 1]",severe,37,0.17968319725457912,-0.00020934811356291736,1h,4
+extreme_weather_24h_log,0,canceled,3132,0.0,-0.003300525601473174,1h,4
+extreme_weather_24h_log,0,moderate,3132,0.0,-0.0013905487350817148,1h,4
+extreme_weather_24h_log,0,normal_minor,3132,0.0,0.004200607992541362,1h,4
+extreme_weather_24h_log,0,severe,3132,0.0,-0.006704044980217113,1h,4
+extreme_weather_24h_log,"(2, 3]",canceled,101,2.471339289328618,0.007338376326720272,1h,4
+extreme_weather_24h_log,"(2, 3]",moderate,101,2.471339289328618,0.004152928359307241,1h,4
+extreme_weather_24h_log,"(2, 3]",normal_minor,101,2.471339289328618,-0.022740100214751997,1h,4
+extreme_weather_24h_log,"(2, 3]",severe,101,2.471339289328618,0.06966020046701242,1h,4
+extreme_weather_24h_log,above 3,canceled,98,3.464146850034053,0.052135023271733756,1h,4
+extreme_weather_24h_log,above 3,moderate,98,3.464146850034053,0.019167881785695826,1h,4
+extreme_weather_24h_log,above 3,normal_minor,98,3.464146850034053,-0.05648063738361432,1h,4
+extreme_weather_24h_log,above 3,severe,98,3.464146850034053,0.05575052577332242,1h,4
+extreme_weather_24h_log,"(1, 2]",canceled,42,1.4844153235226738,-0.0002655214788253243,1h,4
+extreme_weather_24h_log,"(1, 2]",moderate,42,1.4844153235226738,0.002564061290775233,1h,4
+extreme_weather_24h_log,"(1, 2]",normal_minor,42,1.4844153235226738,-0.0015863570671566009,1h,4
+extreme_weather_24h_log,"(1, 2]",severe,42,1.4844153235226738,0.010829281649860887,1h,4
+extreme_weather_24h_log,missing,canceled,34,,-0.002662540977704049,1h,4
+extreme_weather_24h_log,missing,moderate,34,,0.0036797923085655714,1h,4
+extreme_weather_24h_log,missing,normal_minor,34,,-0.0011968623448372234,1h,4
+extreme_weather_24h_log,missing,severe,34,,-0.00617980680291703,1h,4
+extreme_weather_24h_log,"(0, 1]",canceled,42,0.15277804824801233,0.007680267806474937,1h,4
+extreme_weather_24h_log,"(0, 1]",moderate,42,0.15277804824801233,-0.00010948475591816618,1h,4
+extreme_weather_24h_log,"(0, 1]",normal_minor,42,0.15277804824801233,0.006088125931036773,1h,4
+extreme_weather_24h_log,"(0, 1]",severe,42,0.15277804824801233,-0.008494655972445442,1h,4
+heat_degree_hours_24h_log,"(1, 2]",canceled,126,1.57653757271852,-0.0019922549959066143,1h,5
+heat_degree_hours_24h_log,"(1, 2]",moderate,126,1.57653757271852,0.000749922908889623,1h,5
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,126,1.57653757271852,0.017511590033650288,1h,5
+heat_degree_hours_24h_log,"(1, 2]",severe,126,1.57653757271852,-0.0015281479886356743,1h,5
+heat_degree_hours_24h_log,"(0, 1]",canceled,175,0.27663110017415227,0.0020063698295347057,1h,5
+heat_degree_hours_24h_log,"(0, 1]",moderate,175,0.27663110017415227,-0.0009386088120813626,1h,5
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,175,0.27663110017415227,0.0004872750419576131,1h,5
+heat_degree_hours_24h_log,"(0, 1]",severe,175,0.27663110017415227,0.0024252699809606884,1h,5
+heat_degree_hours_24h_log,0,canceled,2947,0.0,0.0005627025077202111,1h,5
+heat_degree_hours_24h_log,0,moderate,2947,0.0,-0.0003506083347536869,1h,5
+heat_degree_hours_24h_log,0,normal_minor,2947,0.0,-0.0009647256946587327,1h,5
+heat_degree_hours_24h_log,0,severe,2947,0.0,0.0005466498272793622,1h,5
+heat_degree_hours_24h_log,"(2, 3]",canceled,65,2.463043210163351,-0.00028293349287268236,1h,5
+heat_degree_hours_24h_log,"(2, 3]",moderate,65,2.463043210163351,0.0037352602114582995,1h,5
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,65,2.463043210163351,0.013334889795075855,1h,5
+heat_degree_hours_24h_log,"(2, 3]",severe,65,2.463043210163351,-0.00047772403964407574,1h,5
+heat_degree_hours_24h_log,missing,canceled,6,,0.001135747751341838,1h,5
+heat_degree_hours_24h_log,missing,moderate,6,,5.253553165465468e-06,1h,5
+heat_degree_hours_24h_log,missing,normal_minor,6,,0.0012585643592189608,1h,5
+heat_degree_hours_24h_log,missing,severe,6,,0.0028097000669023917,1h,5
+extreme_weather_24h_log,"(1, 2]",canceled,142,1.562666370437125,-0.007011649124624352,1h,5
+extreme_weather_24h_log,"(1, 2]",moderate,142,1.562666370437125,-0.0006621557901471295,1h,5
+extreme_weather_24h_log,"(1, 2]",normal_minor,142,1.562666370437125,-0.0009145579958476799,1h,5
+extreme_weather_24h_log,"(1, 2]",severe,142,1.562666370437125,0.006710171682368611,1h,5
+extreme_weather_24h_log,"(0, 1]",canceled,187,0.3250080744848767,-0.0011529646999106783,1h,5
+extreme_weather_24h_log,"(0, 1]",moderate,187,0.3250080744848767,-0.0008166525355559475,1h,5
+extreme_weather_24h_log,"(0, 1]",normal_minor,187,0.3250080744848767,0.008235621530388506,1h,5
+extreme_weather_24h_log,"(0, 1]",severe,187,0.3250080744848767,-0.0024597315238019616,1h,5
+extreme_weather_24h_log,0,canceled,2871,0.0,-0.0009639297267164365,1h,5
+extreme_weather_24h_log,0,moderate,2871,0.0,-0.0007651750287697829,1h,5
+extreme_weather_24h_log,0,normal_minor,2871,0.0,0.004845101004887361,1h,5
+extreme_weather_24h_log,0,severe,2871,0.0,-0.0029883976090100436,1h,5
+extreme_weather_24h_log,"(2, 3]",canceled,100,2.370179614719459,-0.002998986693162512,1h,5
+extreme_weather_24h_log,"(2, 3]",moderate,100,2.370179614719459,0.003549370510005916,1h,5
+extreme_weather_24h_log,"(2, 3]",normal_minor,100,2.370179614719459,-0.024706295532916926,1h,5
+extreme_weather_24h_log,"(2, 3]",severe,100,2.370179614719459,0.027974012762628384,1h,5
+extreme_weather_24h_log,missing,canceled,6,,-0.00023083068623356757,1h,5
+extreme_weather_24h_log,missing,moderate,6,,0.0014238012501741604,1h,5
+extreme_weather_24h_log,missing,normal_minor,6,,-0.004792317034053718,1h,5
+extreme_weather_24h_log,missing,severe,6,,-0.002114897421961129,1h,5
+extreme_weather_24h_log,above 3,canceled,13,3.3793813838700597,0.020721454800719654,1h,5
+extreme_weather_24h_log,above 3,moderate,13,3.3793813838700597,0.0050525801673378164,1h,5
+extreme_weather_24h_log,above 3,normal_minor,13,3.3793813838700597,-0.03558594711293779,1h,5
+extreme_weather_24h_log,above 3,severe,13,3.3793813838700597,0.020456342701194556,1h,5
+heat_degree_hours_24h_log,0,canceled,3082,0.0,0.0004580087529733858,20min,1
+heat_degree_hours_24h_log,0,moderate,3082,0.0,0.0001342869661990211,20min,1
+heat_degree_hours_24h_log,0,normal_minor,3082,0.0,1.7378440746965422e-05,20min,1
+heat_degree_hours_24h_log,0,severe,3082,0.0,-0.0007829940775641803,20min,1
+heat_degree_hours_24h_log,missing,canceled,16,,0.0011287205399046574,20min,1
+heat_degree_hours_24h_log,missing,moderate,16,,-0.0036338783262630263,20min,1
+heat_degree_hours_24h_log,missing,normal_minor,16,,-0.002910641213994051,20min,1
+heat_degree_hours_24h_log,missing,severe,16,,0.06546165815005929,20min,1
+heat_degree_hours_24h_log,"(0, 1]",canceled,121,0.41758523945256354,0.0012600963975965935,20min,1
+heat_degree_hours_24h_log,"(0, 1]",moderate,121,0.41758523945256354,-0.0031060329415202375,20min,1
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,121,0.41758523945256354,0.0005783487369256502,20min,1
+heat_degree_hours_24h_log,"(0, 1]",severe,121,0.41758523945256354,-0.0007350894004851638,20min,1
+heat_degree_hours_24h_log,"(1, 2]",canceled,45,1.3725907033781197,0.0008203954798941113,20min,1
+heat_degree_hours_24h_log,"(1, 2]",moderate,45,1.3725907033781197,-0.002029173989651043,20min,1
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,45,1.3725907033781197,0.0007083916204446224,20min,1
+heat_degree_hours_24h_log,"(1, 2]",severe,45,1.3725907033781197,-0.003062765205156596,20min,1
+heat_degree_hours_24h_log,"(2, 3]",canceled,17,2.5432256079190876,0.00891508599286915,20min,1
+heat_degree_hours_24h_log,"(2, 3]",moderate,17,2.5432256079190876,0.011092992248976181,20min,1
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,17,2.5432256079190876,-0.02104466551554793,20min,1
+heat_degree_hours_24h_log,"(2, 3]",severe,17,2.5432256079190876,0.002611849959238314,20min,1
+heat_degree_hours_24h_log,above 3,canceled,60,3.303589904017356,0.004386260314087306,20min,1
+heat_degree_hours_24h_log,above 3,moderate,60,3.303589904017356,0.009445630227051197,20min,1
+heat_degree_hours_24h_log,above 3,normal_minor,60,3.303589904017356,-0.014894987068593848,20min,1
+heat_degree_hours_24h_log,above 3,severe,60,3.303589904017356,0.005533933985346557,20min,1
+extreme_weather_24h_log,0,canceled,2956,0.0,-0.0038860121068413868,20min,1
+extreme_weather_24h_log,0,moderate,2956,0.0,-0.0016383151560200797,20min,1
+extreme_weather_24h_log,0,normal_minor,2956,0.0,0.004701937147477699,20min,1
+extreme_weather_24h_log,0,severe,2956,0.0,-0.004949779220255401,20min,1
+extreme_weather_24h_log,"(0, 1]",canceled,138,0.4569622570360133,-0.004160999517986345,20min,1
+extreme_weather_24h_log,"(0, 1]",moderate,138,0.4569622570360133,-0.0013247756506175516,20min,1
+extreme_weather_24h_log,"(0, 1]",normal_minor,138,0.4569622570360133,0.008053522368144493,20min,1
+extreme_weather_24h_log,"(0, 1]",severe,138,0.4569622570360133,-0.0016090040621465052,20min,1
+extreme_weather_24h_log,"(1, 2]",canceled,66,1.5402898286418691,0.008053896095684587,20min,1
+extreme_weather_24h_log,"(1, 2]",moderate,66,1.5402898286418691,-0.0007572190264106875,20min,1
+extreme_weather_24h_log,"(1, 2]",normal_minor,66,1.5402898286418691,0.0009449709039158641,20min,1
+extreme_weather_24h_log,"(1, 2]",severe,66,1.5402898286418691,0.013550676761133298,20min,1
+extreme_weather_24h_log,"(2, 3]",canceled,64,2.4353667321862993,0.015808476437667838,20min,1
+extreme_weather_24h_log,"(2, 3]",moderate,64,2.4353667321862993,0.002713694457329223,20min,1
+extreme_weather_24h_log,"(2, 3]",normal_minor,64,2.4353667321862993,-0.014148412242537645,20min,1
+extreme_weather_24h_log,"(2, 3]",severe,64,2.4353667321862993,0.04679652193251106,20min,1
+extreme_weather_24h_log,above 3,canceled,101,3.2638339159243386,0.024727379967880932,20min,1
+extreme_weather_24h_log,above 3,moderate,101,3.2638339159243386,0.009126681048951452,20min,1
+extreme_weather_24h_log,above 3,normal_minor,101,3.2638339159243386,-0.036910677362807016,20min,1
+extreme_weather_24h_log,above 3,severe,101,3.2638339159243386,0.04867084009589663,20min,1
+extreme_weather_24h_log,missing,canceled,16,,0.008509984437381653,20min,1
+extreme_weather_24h_log,missing,moderate,16,,0.0003695880175587843,20min,1
+extreme_weather_24h_log,missing,normal_minor,16,,-0.016945711364795557,20min,1
+extreme_weather_24h_log,missing,severe,16,,0.01648780489101972,20min,1
+heat_degree_hours_24h_log,0,canceled,2658,0.0,-0.0036580353858660744,20min,2
+heat_degree_hours_24h_log,0,moderate,2658,0.0,0.0004243072649144452,20min,2
+heat_degree_hours_24h_log,0,normal_minor,2658,0.0,-0.0009091130332210938,20min,2
+heat_degree_hours_24h_log,0,severe,2658,0.0,-0.0009076290057284439,20min,2
+heat_degree_hours_24h_log,"(0, 1]",canceled,251,0.3424538841308394,0.0020097965919862086,20min,2
+heat_degree_hours_24h_log,"(0, 1]",moderate,251,0.3424538841308394,-0.0023459478113260265,20min,2
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,251,0.3424538841308394,0.00682155434327627,20min,2
+heat_degree_hours_24h_log,"(0, 1]",severe,251,0.3424538841308394,-0.0017756006354285455,20min,2
+heat_degree_hours_24h_log,"(1, 2]",canceled,168,1.5827545775598164,0.013921734746088895,20min,2
+heat_degree_hours_24h_log,"(1, 2]",moderate,168,1.5827545775598164,-0.005295327884863922,20min,2
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,168,1.5827545775598164,0.0154052919294142,20min,2
+heat_degree_hours_24h_log,"(1, 2]",severe,168,1.5827545775598164,0.0029799530617601864,20min,2
+heat_degree_hours_24h_log,"(2, 3]",canceled,114,2.357871014993862,0.049548271434937355,20min,2
+heat_degree_hours_24h_log,"(2, 3]",moderate,114,2.357871014993862,-0.004551259500127096,20min,2
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,114,2.357871014993862,0.006433155823470342,20min,2
+heat_degree_hours_24h_log,"(2, 3]",severe,114,2.357871014993862,0.010158881343319081,20min,2
+heat_degree_hours_24h_log,missing,canceled,28,,0.019864874661847713,20min,2
+heat_degree_hours_24h_log,missing,moderate,28,,-0.0023442822315909743,20min,2
+heat_degree_hours_24h_log,missing,normal_minor,28,,-0.0024289108550967606,20min,2
+heat_degree_hours_24h_log,missing,severe,28,,0.05162942385737801,20min,2
+heat_degree_hours_24h_log,above 3,canceled,99,3.570276944446626,0.03923429247934109,20min,2
+heat_degree_hours_24h_log,above 3,moderate,99,3.570276944446626,-0.0011433860446241454,20min,2
+heat_degree_hours_24h_log,above 3,normal_minor,99,3.570276944446626,0.025190356683782274,20min,2
+heat_degree_hours_24h_log,above 3,severe,99,3.570276944446626,0.011219613627098597,20min,2
+extreme_weather_24h_log,"(1, 2]",canceled,252,1.6121196624888319,-0.001513536263518411,20min,2
+extreme_weather_24h_log,"(1, 2]",moderate,252,1.6121196624888319,-0.008040960605408919,20min,2
+extreme_weather_24h_log,"(1, 2]",normal_minor,252,1.6121196624888319,-0.0001838141546619198,20min,2
+extreme_weather_24h_log,"(1, 2]",severe,252,1.6121196624888319,0.0710442738037012,20min,2
+extreme_weather_24h_log,0,canceled,2539,0.0,0.0021648835096596372,20min,2
+extreme_weather_24h_log,0,moderate,2539,0.0,0.0001208056144376233,20min,2
+extreme_weather_24h_log,0,normal_minor,2539,0.0,0.0010595668408941877,20min,2
+extreme_weather_24h_log,0,severe,2539,0.0,-0.009706506856333055,20min,2
+extreme_weather_24h_log,"(0, 1]",canceled,187,0.3711136737509839,0.0010052703701266853,20min,2
+extreme_weather_24h_log,"(0, 1]",moderate,187,0.3711136737509839,-0.0008869280735796342,20min,2
+extreme_weather_24h_log,"(0, 1]",normal_minor,187,0.3711136737509839,0.0008251176372883445,20min,2
+extreme_weather_24h_log,"(0, 1]",severe,187,0.3711136737509839,-0.008852761594152983,20min,2
+extreme_weather_24h_log,"(2, 3]",canceled,170,2.408884095224742,-0.005311098194362978,20min,2
+extreme_weather_24h_log,"(2, 3]",moderate,170,2.408884095224742,-0.009815252041650615,20min,2
+extreme_weather_24h_log,"(2, 3]",normal_minor,170,2.408884095224742,-0.0036451097863737032,20min,2
+extreme_weather_24h_log,"(2, 3]",severe,170,2.408884095224742,0.10537213051069397,20min,2
+extreme_weather_24h_log,missing,canceled,28,,-0.001210065943708042,20min,2
+extreme_weather_24h_log,missing,moderate,28,,0.003256979297393448,20min,2
+extreme_weather_24h_log,missing,normal_minor,28,,-0.007837587752078698,20min,2
+extreme_weather_24h_log,missing,severe,28,,0.059195622897036275,20min,2
+extreme_weather_24h_log,above 3,canceled,142,3.673562254392626,-0.01749171241276446,20min,2
+extreme_weather_24h_log,above 3,moderate,142,3.673562254392626,0.016573014828426044,20min,2
+extreme_weather_24h_log,above 3,normal_minor,142,3.673562254392626,-0.03132371201056369,20min,2
+extreme_weather_24h_log,above 3,severe,142,3.673562254392626,0.12177373090317122,20min,2
+heat_degree_hours_24h_log,missing,canceled,15,,0.02726887846813425,20min,3
+heat_degree_hours_24h_log,missing,moderate,15,,-0.001932945423814654,20min,3
+heat_degree_hours_24h_log,missing,normal_minor,15,,0.002175174320897596,20min,3
+heat_degree_hours_24h_log,missing,severe,15,,0.010637557975804507,20min,3
+heat_degree_hours_24h_log,0,canceled,2678,0.0,-0.0010957128246054477,20min,3
+heat_degree_hours_24h_log,0,moderate,2678,0.0,-0.0006500451748235426,20min,3
+heat_degree_hours_24h_log,0,normal_minor,2678,0.0,0.0021472562234241825,20min,3
+heat_degree_hours_24h_log,0,severe,2678,0.0,-0.0009152959615312429,20min,3
+heat_degree_hours_24h_log,"(0, 1]",canceled,207,0.49431817376039044,0.0015186612292718063,20min,3
+heat_degree_hours_24h_log,"(0, 1]",moderate,207,0.49431817376039044,-0.00042053938013496435,20min,3
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,207,0.49431817376039044,0.004987952207181785,20min,3
+heat_degree_hours_24h_log,"(0, 1]",severe,207,0.49431817376039044,-0.002048220056745806,20min,3
+heat_degree_hours_24h_log,"(1, 2]",canceled,167,1.4228192625298637,-0.0033726650651155275,20min,3
+heat_degree_hours_24h_log,"(1, 2]",moderate,167,1.4228192625298637,0.0033846039672579126,20min,3
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,167,1.4228192625298637,0.0008550882384367167,20min,3
+heat_degree_hours_24h_log,"(1, 2]",severe,167,1.4228192625298637,-0.00017406986717934678,20min,3
+heat_degree_hours_24h_log,"(2, 3]",canceled,211,2.696987849409789,0.028059779568114698,20min,3
+heat_degree_hours_24h_log,"(2, 3]",moderate,211,2.696987849409789,0.01375457934009699,20min,3
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,211,2.696987849409789,-0.062126389524187954,20min,3
+heat_degree_hours_24h_log,"(2, 3]",severe,211,2.696987849409789,0.03644016520514059,20min,3
+heat_degree_hours_24h_log,above 3,canceled,329,3.552012296870941,0.03104400661228966,20min,3
+heat_degree_hours_24h_log,above 3,moderate,329,3.552012296870941,0.005965434978529578,20min,3
+heat_degree_hours_24h_log,above 3,normal_minor,329,3.552012296870941,-0.01811567088442733,20min,3
+heat_degree_hours_24h_log,above 3,severe,329,3.552012296870941,0.04475324772944051,20min,3
+extreme_weather_24h_log,missing,canceled,15,,0.02374751923304512,20min,3
+extreme_weather_24h_log,missing,moderate,15,,0.0033698540849107094,20min,3
+extreme_weather_24h_log,missing,normal_minor,15,,-0.007980886698189658,20min,3
+extreme_weather_24h_log,missing,severe,15,,0.02061644105247361,20min,3
+extreme_weather_24h_log,0,canceled,2647,0.0,-0.004018276934919299,20min,3
+extreme_weather_24h_log,0,moderate,2647,0.0,-0.001993311380222861,20min,3
+extreme_weather_24h_log,0,normal_minor,2647,0.0,0.006017580568573534,20min,3
+extreme_weather_24h_log,0,severe,2647,0.0,-0.014177810551944498,20min,3
+extreme_weather_24h_log,"(0, 1]",canceled,212,0.4981387732015435,-0.006657587313325432,20min,3
+extreme_weather_24h_log,"(0, 1]",moderate,212,0.4981387732015435,0.0008796374192142607,20min,3
+extreme_weather_24h_log,"(0, 1]",normal_minor,212,0.4981387732015435,0.016952304423625674,20min,3
+extreme_weather_24h_log,"(0, 1]",severe,212,0.4981387732015435,-0.021013403044147397,20min,3
+extreme_weather_24h_log,"(1, 2]",canceled,175,1.4556422763290326,-0.01059055463722213,20min,3
+extreme_weather_24h_log,"(1, 2]",moderate,175,1.4556422763290326,0.0020020414001516175,20min,3
+extreme_weather_24h_log,"(1, 2]",normal_minor,175,1.4556422763290326,-0.00026943392270817134,20min,3
+extreme_weather_24h_log,"(1, 2]",severe,175,1.4556422763290326,0.007763613460132915,20min,3
+extreme_weather_24h_log,"(2, 3]",canceled,221,2.6764441373289705,0.04537226853634518,20min,3
+extreme_weather_24h_log,"(2, 3]",moderate,221,2.6764441373289705,0.007194907352599297,20min,3
+extreme_weather_24h_log,"(2, 3]",normal_minor,221,2.6764441373289705,-0.08521126861442385,20min,3
+extreme_weather_24h_log,"(2, 3]",severe,221,2.6764441373289705,0.17246898761152019,20min,3
+extreme_weather_24h_log,above 3,canceled,337,3.5524683757513777,0.06308249721365451,20min,3
+extreme_weather_24h_log,above 3,moderate,337,3.5524683757513777,0.04565113168201013,20min,3
+extreme_weather_24h_log,above 3,normal_minor,337,3.5524683757513777,-0.11166995710770368,20min,3
+extreme_weather_24h_log,above 3,severe,337,3.5524683757513777,0.16959244970856574,20min,3
+heat_degree_hours_24h_log,0,canceled,3190,0.0,-0.0005015077008199148,20min,4
+heat_degree_hours_24h_log,0,moderate,3190,0.0,-0.0003242028144738531,20min,4
+heat_degree_hours_24h_log,0,normal_minor,3190,0.0,-2.7668511408605256e-05,20min,4
+heat_degree_hours_24h_log,0,severe,3190,0.0,-0.0003345709405442282,20min,4
+heat_degree_hours_24h_log,missing,canceled,33,,0.00332956602987488,20min,4
+heat_degree_hours_24h_log,missing,moderate,33,,0.004428113260821966,20min,4
+heat_degree_hours_24h_log,missing,normal_minor,33,,0.002567781260122664,20min,4
+heat_degree_hours_24h_log,missing,severe,33,,0.022803302638373824,20min,4
+heat_degree_hours_24h_log,"(2, 3]",canceled,57,2.51851703455442,0.015694165755134375,20min,4
+heat_degree_hours_24h_log,"(2, 3]",moderate,57,2.51851703455442,-0.00047977525794072883,20min,4
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,57,2.51851703455442,0.0032419499016037375,20min,4
+heat_degree_hours_24h_log,"(2, 3]",severe,57,2.51851703455442,0.008159941609951048,20min,4
+heat_degree_hours_24h_log,above 3,canceled,59,3.5325263390203987,0.02180230357865436,20min,4
+heat_degree_hours_24h_log,above 3,moderate,59,3.5325263390203987,0.006504651520901757,20min,4
+heat_degree_hours_24h_log,above 3,normal_minor,59,3.5325263390203987,0.0022865885924080714,20min,4
+heat_degree_hours_24h_log,above 3,severe,59,3.5325263390203987,-0.0017077530850463521,20min,4
+heat_degree_hours_24h_log,"(1, 2]",canceled,41,1.484832864249116,0.002480034219407328,20min,4
+heat_degree_hours_24h_log,"(1, 2]",moderate,41,1.484832864249116,-0.0011775194329737104,20min,4
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,41,1.484832864249116,0.0062299285807486966,20min,4
+heat_degree_hours_24h_log,"(1, 2]",severe,41,1.484832864249116,-0.0008234473502678823,20min,4
+heat_degree_hours_24h_log,"(0, 1]",canceled,37,0.16662040566512887,0.001372554885261872,20min,4
+heat_degree_hours_24h_log,"(0, 1]",moderate,37,0.16662040566512887,-0.0006310233710125034,20min,4
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,37,0.16662040566512887,0.001828674692659862,20min,4
+heat_degree_hours_24h_log,"(0, 1]",severe,37,0.16662040566512887,-0.00015411893905620635,20min,4
+extreme_weather_24h_log,0,canceled,3103,0.0,-0.0009549866477740068,20min,4
+extreme_weather_24h_log,0,moderate,3103,0.0,-0.0010639533377742602,20min,4
+extreme_weather_24h_log,0,normal_minor,3103,0.0,0.003977593061659377,20min,4
+extreme_weather_24h_log,0,severe,3103,0.0,-0.006360129970976025,20min,4
+extreme_weather_24h_log,"(2, 3]",canceled,99,2.4856181757798046,-0.0020151462073790495,20min,4
+extreme_weather_24h_log,"(2, 3]",moderate,99,2.4856181757798046,-0.0008684961014875136,20min,4
+extreme_weather_24h_log,"(2, 3]",normal_minor,99,2.4856181757798046,-0.01543558009467785,20min,4
+extreme_weather_24h_log,"(2, 3]",severe,99,2.4856181757798046,0.07581220157865005,20min,4
+extreme_weather_24h_log,above 3,canceled,94,3.4710463586454803,0.010806133953915303,20min,4
+extreme_weather_24h_log,above 3,moderate,94,3.4710463586454803,0.02391323372046056,20min,4
+extreme_weather_24h_log,above 3,normal_minor,94,3.4710463586454803,-0.04609944524816416,20min,4
+extreme_weather_24h_log,above 3,severe,94,3.4710463586454803,0.03858123077881644,20min,4
+extreme_weather_24h_log,"(1, 2]",canceled,42,1.4894798106229215,0.0007370848744643471,20min,4
+extreme_weather_24h_log,"(1, 2]",moderate,42,1.4894798106229215,-0.0012881746022200089,20min,4
+extreme_weather_24h_log,"(1, 2]",normal_minor,42,1.4894798106229215,0.0018232548574165235,20min,4
+extreme_weather_24h_log,"(1, 2]",severe,42,1.4894798106229215,0.007766338881530378,20min,4
+extreme_weather_24h_log,missing,canceled,33,,0.05037068144123913,20min,4
+extreme_weather_24h_log,missing,moderate,33,,0.012889086684626551,20min,4
+extreme_weather_24h_log,missing,normal_minor,33,,-0.004808481547408242,20min,4
+extreme_weather_24h_log,missing,severe,33,,0.0019284825261562343,20min,4
+extreme_weather_24h_log,"(0, 1]",canceled,46,0.16886995691735043,0.0012054591527595072,20min,4
+extreme_weather_24h_log,"(0, 1]",moderate,46,0.16886995691735043,-0.0011375764348192413,20min,4
+extreme_weather_24h_log,"(0, 1]",normal_minor,46,0.16886995691735043,0.008823207641062833,20min,4
+extreme_weather_24h_log,"(0, 1]",severe,46,0.16886995691735043,-0.006650443456249565,20min,4
+heat_degree_hours_24h_log,"(1, 2]",canceled,123,1.5734279530900237,-0.005675981020866018,20min,5
+heat_degree_hours_24h_log,"(1, 2]",moderate,123,1.5734279530900237,-0.001988246156900846,20min,5
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,123,1.5734279530900237,0.011822479581419324,20min,5
+heat_degree_hours_24h_log,"(1, 2]",severe,123,1.5734279530900237,0.002167117171018619,20min,5
+heat_degree_hours_24h_log,"(0, 1]",canceled,168,0.29730085992934396,0.0017734613178826397,20min,5
+heat_degree_hours_24h_log,"(0, 1]",moderate,168,0.29730085992934396,-0.00020577248678987141,20min,5
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,168,0.29730085992934396,-0.000514253558060726,20min,5
+heat_degree_hours_24h_log,"(0, 1]",severe,168,0.29730085992934396,0.0011492344370511334,20min,5
+heat_degree_hours_24h_log,0,canceled,2928,0.0,0.0017329378741855,20min,5
+heat_degree_hours_24h_log,0,moderate,2928,0.0,-4.206855216829479e-05,20min,5
+heat_degree_hours_24h_log,0,normal_minor,2928,0.0,-0.00012560101699807252,20min,5
+heat_degree_hours_24h_log,0,severe,2928,0.0,-0.0005493268872481318,20min,5
+heat_degree_hours_24h_log,"(2, 3]",canceled,67,2.442576114995258,-0.004076302412324182,20min,5
+heat_degree_hours_24h_log,"(2, 3]",moderate,67,2.442576114995258,0.0005823524880803414,20min,5
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,67,2.442576114995258,0.008116696175217887,20min,5
+heat_degree_hours_24h_log,"(2, 3]",severe,67,2.442576114995258,0.00736161121977273,20min,5
+heat_degree_hours_24h_log,missing,canceled,6,,0.008384319724638647,20min,5
+heat_degree_hours_24h_log,missing,moderate,6,,0.0034545285411034608,20min,5
+heat_degree_hours_24h_log,missing,normal_minor,6,,-0.0008051910059132401,20min,5
+heat_degree_hours_24h_log,missing,severe,6,,0.023552124248480466,20min,5
+extreme_weather_24h_log,"(1, 2]",canceled,139,1.5507248812004923,-0.001822382499777371,20min,5
+extreme_weather_24h_log,"(1, 2]",moderate,139,1.5507248812004923,-0.0013632880615497443,20min,5
+extreme_weather_24h_log,"(1, 2]",normal_minor,139,1.5507248812004923,0.004385215184273281,20min,5
+extreme_weather_24h_log,"(1, 2]",severe,139,1.5507248812004923,0.00667124167048948,20min,5
+extreme_weather_24h_log,"(0, 1]",canceled,179,0.33287094752034024,-0.000731376361292741,20min,5
+extreme_weather_24h_log,"(0, 1]",moderate,179,0.33287094752034024,-0.0004813579373384842,20min,5
+extreme_weather_24h_log,"(0, 1]",normal_minor,179,0.33287094752034024,0.004607980316262608,20min,5
+extreme_weather_24h_log,"(0, 1]",severe,179,0.33287094752034024,-0.00029143313151166924,20min,5
+extreme_weather_24h_log,0,canceled,2853,0.0,-0.0018117062428257217,20min,5
+extreme_weather_24h_log,0,moderate,2853,0.0,-0.000671032822390581,20min,5
+extreme_weather_24h_log,0,normal_minor,2853,0.0,0.0031744518912314094,20min,5
+extreme_weather_24h_log,0,severe,2853,0.0,-0.0015602898481816843,20min,5
+extreme_weather_24h_log,"(2, 3]",canceled,101,2.3661083090620645,0.0018890558097372633,20min,5
+extreme_weather_24h_log,"(2, 3]",moderate,101,2.3661083090620645,0.0030990581912672187,20min,5
+extreme_weather_24h_log,"(2, 3]",normal_minor,101,2.3661083090620645,-0.010629844960592532,20min,5
+extreme_weather_24h_log,"(2, 3]",severe,101,2.3661083090620645,0.019010059655793245,20min,5
+extreme_weather_24h_log,missing,canceled,6,,0.015092420102961699,20min,5
+extreme_weather_24h_log,missing,moderate,6,,0.004824005408462416,20min,5
+extreme_weather_24h_log,missing,normal_minor,6,,-0.003963863293945367,20min,5
+extreme_weather_24h_log,missing,severe,6,,0.010484702711666573,20min,5
+extreme_weather_24h_log,above 3,canceled,14,3.3635989501470367,0.023225124941137227,20min,5
+extreme_weather_24h_log,above 3,moderate,14,3.3635989501470367,0.019285777875758425,20min,5
+extreme_weather_24h_log,above 3,normal_minor,14,3.3635989501470367,-0.02023869448497717,20min,5
+extreme_weather_24h_log,above 3,severe,14,3.3635989501470367,0.019426741567161943,20min,5
+heat_degree_hours_24h_log,0,canceled,3076,0.0,0.0015558452566571733,0min,1
+heat_degree_hours_24h_log,0,moderate,3076,0.0,0.0004018104154127809,0min,1
+heat_degree_hours_24h_log,0,normal_minor,3076,0.0,-0.0005334020395356047,0min,1
+heat_degree_hours_24h_log,0,severe,3076,0.0,-0.0006893258437945717,0min,1
+heat_degree_hours_24h_log,missing,canceled,16,,-0.0005261387646844271,0min,1
+heat_degree_hours_24h_log,missing,moderate,16,,-0.01204278750332291,0min,1
+heat_degree_hours_24h_log,missing,normal_minor,16,,0.0077696342391088465,0min,1
+heat_degree_hours_24h_log,missing,severe,16,,0.06989602044067164,0min,1
+heat_degree_hours_24h_log,"(0, 1]",canceled,121,0.42137960161455096,0.00469359743379012,0min,1
+heat_degree_hours_24h_log,"(0, 1]",moderate,121,0.42137960161455096,-0.004649560444968845,0min,1
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,121,0.42137960161455096,-0.00048426535692448763,0min,1
+heat_degree_hours_24h_log,"(0, 1]",severe,121,0.42137960161455096,-0.0013446163438976097,0min,1
+heat_degree_hours_24h_log,"(1, 2]",canceled,44,1.3608980000677957,-0.0015362598356235548,0min,1
+heat_degree_hours_24h_log,"(1, 2]",moderate,44,1.3608980000677957,-0.004847565675714199,0min,1
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,44,1.3608980000677957,0.002398509971999836,0min,1
+heat_degree_hours_24h_log,"(1, 2]",severe,44,1.3608980000677957,-0.0029218033165061097,0min,1
+heat_degree_hours_24h_log,"(2, 3]",canceled,17,2.4963286720241022,-0.012780406371512886,0min,1
+heat_degree_hours_24h_log,"(2, 3]",moderate,17,2.4963286720241022,0.00034145815635294475,0min,1
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,17,2.4963286720241022,-0.026126284616520987,0min,1
+heat_degree_hours_24h_log,"(2, 3]",severe,17,2.4963286720241022,0.0013186500369859748,0min,1
+heat_degree_hours_24h_log,above 3,canceled,61,3.298800661250508,-0.023186991827370062,0min,1
+heat_degree_hours_24h_log,above 3,moderate,61,3.298800661250508,-0.002679358133104231,0min,1
+heat_degree_hours_24h_log,above 3,normal_minor,61,3.298800661250508,0.0026926682709300176,0min,1
+heat_degree_hours_24h_log,above 3,severe,61,3.298800661250508,0.0015173974453517177,0min,1
+extreme_weather_24h_log,0,canceled,2950,0.0,-0.0025824053591301673,0min,1
+extreme_weather_24h_log,0,moderate,2950,0.0,-0.0009669073362496571,0min,1
+extreme_weather_24h_log,0,normal_minor,2950,0.0,0.0063708828054081425,0min,1
+extreme_weather_24h_log,0,severe,2950,0.0,-0.005874633410771159,0min,1
+extreme_weather_24h_log,"(0, 1]",canceled,138,0.4602891977722487,0.0033005013522373803,0min,1
+extreme_weather_24h_log,"(0, 1]",moderate,138,0.4602891977722487,-0.0015313863339625386,0min,1
+extreme_weather_24h_log,"(0, 1]",normal_minor,138,0.4602891977722487,0.009486246134463736,0min,1
+extreme_weather_24h_log,"(0, 1]",severe,138,0.4602891977722487,-0.002454406503738517,0min,1
+extreme_weather_24h_log,"(2, 3]",canceled,63,2.412271061003772,0.012706838549299593,0min,1
+extreme_weather_24h_log,"(2, 3]",moderate,63,2.412271061003772,0.0027886814622827515,0min,1
+extreme_weather_24h_log,"(2, 3]",normal_minor,63,2.412271061003772,-0.025847058284587273,0min,1
+extreme_weather_24h_log,"(2, 3]",severe,63,2.412271061003772,0.045566911135069756,0min,1
+extreme_weather_24h_log,"(1, 2]",canceled,65,1.543935599875384,0.002451823281637551,0min,1
+extreme_weather_24h_log,"(1, 2]",moderate,65,1.543935599875384,-0.0012873401370659158,0min,1
+extreme_weather_24h_log,"(1, 2]",normal_minor,65,1.543935599875384,-0.0009321698011729463,0min,1
+extreme_weather_24h_log,"(1, 2]",severe,65,1.543935599875384,0.016880035873362103,0min,1
+extreme_weather_24h_log,above 3,canceled,103,3.263444432980642,0.012742946743000595,0min,1
+extreme_weather_24h_log,above 3,moderate,103,3.263444432980642,0.012454016927684322,0min,1
+extreme_weather_24h_log,above 3,normal_minor,103,3.263444432980642,-0.04842885611744093,0min,1
+extreme_weather_24h_log,above 3,severe,103,3.263444432980642,0.046372323335650875,0min,1
+extreme_weather_24h_log,missing,canceled,16,,0.02791726890914169,0min,1
+extreme_weather_24h_log,missing,moderate,16,,0.0046772675395982686,0min,1
+extreme_weather_24h_log,missing,normal_minor,16,,-0.018221465455652036,0min,1
+extreme_weather_24h_log,missing,severe,16,,0.0311605919915295,0min,1
+heat_degree_hours_24h_log,0,canceled,2649,0.0,-0.001766090731445415,0min,2
+heat_degree_hours_24h_log,0,moderate,2649,0.0,0.0008507086751558447,0min,2
+heat_degree_hours_24h_log,0,normal_minor,2649,0.0,-0.0012880609461361433,0min,2
+heat_degree_hours_24h_log,0,severe,2649,0.0,-0.0006039057572197116,0min,2
+heat_degree_hours_24h_log,"(0, 1]",canceled,257,0.34394492425762524,0.009459151958322125,0min,2
+heat_degree_hours_24h_log,"(0, 1]",moderate,257,0.34394492425762524,-0.0024396689766184405,0min,2
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,257,0.34394492425762524,0.00745156338675471,0min,2
+heat_degree_hours_24h_log,"(0, 1]",severe,257,0.34394492425762524,0.0009436257937820763,0min,2
+heat_degree_hours_24h_log,"(1, 2]",canceled,166,1.5974038364407077,0.0192019731345196,0min,2
+heat_degree_hours_24h_log,"(1, 2]",moderate,166,1.5974038364407077,-0.0037583381030687605,0min,2
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,166,1.5974038364407077,0.024316621176203514,0min,2
+heat_degree_hours_24h_log,"(1, 2]",severe,166,1.5974038364407077,0.004472110982797285,0min,2
+heat_degree_hours_24h_log,"(2, 3]",canceled,113,2.3541771581301165,0.054333742409096705,0min,2
+heat_degree_hours_24h_log,"(2, 3]",moderate,113,2.3541771581301165,-0.0038516842327647525,0min,2
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,113,2.3541771581301165,0.013213088829298817,0min,2
+heat_degree_hours_24h_log,"(2, 3]",severe,113,2.3541771581301165,0.005280822021716936,0min,2
+heat_degree_hours_24h_log,missing,canceled,28,,0.023080789429098747,0min,2
+heat_degree_hours_24h_log,missing,moderate,28,,-0.003020504771654241,0min,2
+heat_degree_hours_24h_log,missing,normal_minor,28,,-0.00491633006132907,0min,2
+heat_degree_hours_24h_log,missing,severe,28,,0.09293514653899122,0min,2
+heat_degree_hours_24h_log,above 3,canceled,98,3.5639355275928137,0.028815555828317012,0min,2
+heat_degree_hours_24h_log,above 3,moderate,98,3.5639355275928137,0.0004124814955000705,0min,2
+heat_degree_hours_24h_log,above 3,normal_minor,98,3.5639355275928137,0.018748173792532272,0min,2
+heat_degree_hours_24h_log,above 3,severe,98,3.5639355275928137,0.009564113627519947,0min,2
+extreme_weather_24h_log,"(1, 2]",canceled,250,1.6219497644657814,0.0015723337122558914,0min,2
+extreme_weather_24h_log,"(1, 2]",moderate,250,1.6219497644657814,-0.0187403509393678,0min,2
+extreme_weather_24h_log,"(1, 2]",normal_minor,250,1.6219497644657814,-0.0010818178917679792,0min,2
+extreme_weather_24h_log,"(1, 2]",severe,250,1.6219497644657814,0.08223928802589518,0min,2
+extreme_weather_24h_log,"(0, 1]",canceled,194,0.37503284307627177,0.00032050968778270483,0min,2
+extreme_weather_24h_log,"(0, 1]",moderate,194,0.37503284307627177,-0.0011321013964877542,0min,2
+extreme_weather_24h_log,"(0, 1]",normal_minor,194,0.37503284307627177,0.003350456087445184,0min,2
+extreme_weather_24h_log,"(0, 1]",severe,194,0.37503284307627177,-0.011299775794228004,0min,2
+extreme_weather_24h_log,0,canceled,2531,0.0,0.001425955701518225,0min,2
+extreme_weather_24h_log,0,moderate,2531,0.0,0.0015834951474560034,0min,2
+extreme_weather_24h_log,0,normal_minor,2531,0.0,0.0013763641999564764,0min,2
+extreme_weather_24h_log,0,severe,2531,0.0,-0.01125367313668809,0min,2
+extreme_weather_24h_log,"(2, 3]",canceled,168,2.409221920118889,-0.007123425932757306,0min,2
+extreme_weather_24h_log,"(2, 3]",moderate,168,2.409221920118889,-0.022412641430844364,0min,2
+extreme_weather_24h_log,"(2, 3]",normal_minor,168,2.409221920118889,-0.0029300692426613116,0min,2
+extreme_weather_24h_log,"(2, 3]",severe,168,2.409221920118889,0.10697840466322672,0min,2
+extreme_weather_24h_log,missing,canceled,28,,-0.0013592106772439712,0min,2
+extreme_weather_24h_log,missing,moderate,28,,-0.000542362315154507,0min,2
+extreme_weather_24h_log,missing,normal_minor,28,,-0.0035951357419367245,0min,2
+extreme_weather_24h_log,missing,severe,28,,0.07815469854041471,0min,2
+extreme_weather_24h_log,above 3,canceled,140,3.6736549668862293,-0.01648379220646686,0min,2
+extreme_weather_24h_log,above 3,moderate,140,3.6736549668862293,0.0031029432592364087,0min,2
+extreme_weather_24h_log,above 3,normal_minor,140,3.6736549668862293,-0.050890624917518126,0min,2
+extreme_weather_24h_log,above 3,severe,140,3.6736549668862293,0.12480081925854879,0min,2
+heat_degree_hours_24h_log,missing,canceled,15,,0.029614976127724183,0min,3
+heat_degree_hours_24h_log,missing,moderate,15,,0.004776305188684859,0min,3
+heat_degree_hours_24h_log,missing,normal_minor,15,,-0.00739658009503381,0min,3
+heat_degree_hours_24h_log,missing,severe,15,,0.012346606326602694,0min,3
+heat_degree_hours_24h_log,0,canceled,2671,0.0,-0.002031601970006095,0min,3
+heat_degree_hours_24h_log,0,moderate,2671,0.0,-0.0007703206093672356,0min,3
+heat_degree_hours_24h_log,0,normal_minor,2671,0.0,0.002665721756104633,0min,3
+heat_degree_hours_24h_log,0,severe,2671,0.0,-0.000782984882696659,0min,3
+heat_degree_hours_24h_log,"(0, 1]",canceled,208,0.4993903809191862,0.012145127982006834,0min,3
+heat_degree_hours_24h_log,"(0, 1]",moderate,208,0.4993903809191862,0.00021644722035518455,0min,3
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,208,0.4993903809191862,0.0038745121460510203,0min,3
+heat_degree_hours_24h_log,"(0, 1]",severe,208,0.4993903809191862,-0.0025522882351894007,0min,3
+heat_degree_hours_24h_log,"(1, 2]",canceled,165,1.4228825568868082,0.009471968158761286,0min,3
+heat_degree_hours_24h_log,"(1, 2]",moderate,165,1.4228825568868082,0.003166351931992887,0min,3
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,165,1.4228825568868082,-0.0018358475612514223,0min,3
+heat_degree_hours_24h_log,"(1, 2]",severe,165,1.4228825568868082,-0.0026139231650100575,0min,3
+heat_degree_hours_24h_log,"(2, 3]",canceled,212,2.698515593141538,0.04194419678472935,0min,3
+heat_degree_hours_24h_log,"(2, 3]",moderate,212,2.698515593141538,0.019874240134785844,0min,3
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,212,2.698515593141538,-0.08234345287838804,0min,3
+heat_degree_hours_24h_log,"(2, 3]",severe,212,2.698515593141538,0.04149652955953818,0min,3
+heat_degree_hours_24h_log,above 3,canceled,325,3.5533171962161467,0.0481474518534138,0min,3
+heat_degree_hours_24h_log,above 3,moderate,325,3.5533171962161467,0.007466668096356769,0min,3
+heat_degree_hours_24h_log,above 3,normal_minor,325,3.5533171962161467,-0.04280556515742864,0min,3
+heat_degree_hours_24h_log,above 3,severe,325,3.5533171962161467,0.05244725181753207,0min,3
+extreme_weather_24h_log,missing,canceled,15,,0.009480953274023735,0min,3
+extreme_weather_24h_log,missing,moderate,15,,0.003111012905846563,0min,3
+extreme_weather_24h_log,missing,normal_minor,15,,-0.018236197531997473,0min,3
+extreme_weather_24h_log,missing,severe,15,,0.042339035093200146,0min,3
+extreme_weather_24h_log,0,canceled,2638,0.0,-0.0019674581888208266,0min,3
+extreme_weather_24h_log,0,moderate,2638,0.0,-0.0017903881025449536,0min,3
+extreme_weather_24h_log,0,normal_minor,2638,0.0,0.005941013922566846,0min,3
+extreme_weather_24h_log,0,severe,2638,0.0,-0.014801990415598461,0min,3
+extreme_weather_24h_log,"(0, 1]",canceled,215,0.5041838090419258,0.0016810062308276737,0min,3
+extreme_weather_24h_log,"(0, 1]",moderate,215,0.5041838090419258,0.0010954031208954672,0min,3
+extreme_weather_24h_log,"(0, 1]",normal_minor,215,0.5041838090419258,0.015696250743545165,0min,3
+extreme_weather_24h_log,"(0, 1]",severe,215,0.5041838090419258,-0.02320806272909179,0min,3
+extreme_weather_24h_log,"(1, 2]",canceled,173,1.4546344720609137,-0.000573806731040876,0min,3
+extreme_weather_24h_log,"(1, 2]",moderate,173,1.4546344720609137,0.0023950473940247993,0min,3
+extreme_weather_24h_log,"(1, 2]",normal_minor,173,1.4546344720609137,0.0029154291515418543,0min,3
+extreme_weather_24h_log,"(1, 2]",severe,173,1.4546344720609137,0.013700168060515043,0min,3
+extreme_weather_24h_log,"(2, 3]",canceled,222,2.6776016241105527,0.023803196991935817,0min,3
+extreme_weather_24h_log,"(2, 3]",moderate,222,2.6776016241105527,0.011594752959895418,0min,3
+extreme_weather_24h_log,"(2, 3]",normal_minor,222,2.6776016241105527,-0.08597650628733056,0min,3
+extreme_weather_24h_log,"(2, 3]",severe,222,2.6776016241105527,0.18633671126501397,0min,3
+extreme_weather_24h_log,above 3,canceled,333,3.554372005920636,0.029468676352772696,0min,3
+extreme_weather_24h_log,above 3,moderate,333,3.554372005920636,0.044729720409408605,0min,3
+extreme_weather_24h_log,above 3,normal_minor,333,3.554372005920636,-0.11361463751894621,0min,3
+extreme_weather_24h_log,above 3,severe,333,3.554372005920636,0.17391698234249256,0min,3
+heat_degree_hours_24h_log,0,canceled,3175,0.0,0.002182525262533755,0min,4
+heat_degree_hours_24h_log,0,moderate,3175,0.0,-8.33604565360562e-06,0min,4
+heat_degree_hours_24h_log,0,normal_minor,3175,0.0,0.000173225828522522,0min,4
+heat_degree_hours_24h_log,0,severe,3175,0.0,0.0004598247361656612,0min,4
+heat_degree_hours_24h_log,missing,canceled,32,,0.009172231784223089,0min,4
+heat_degree_hours_24h_log,missing,moderate,32,,0.003980259770414461,0min,4
+heat_degree_hours_24h_log,missing,normal_minor,32,,-0.0031173075951016352,0min,4
+heat_degree_hours_24h_log,missing,severe,32,,0.005946590467915472,0min,4
+heat_degree_hours_24h_log,"(2, 3]",canceled,58,2.50487939535485,-0.004876183707253446,0min,4
+heat_degree_hours_24h_log,"(2, 3]",moderate,58,2.50487939535485,0.00028308420399738286,0min,4
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,58,2.50487939535485,0.005625511427555592,0min,4
+heat_degree_hours_24h_log,"(2, 3]",severe,58,2.50487939535485,0.0003755785037965144,0min,4
+heat_degree_hours_24h_log,above 3,canceled,59,3.535039102593349,-0.0095588177634416,0min,4
+heat_degree_hours_24h_log,above 3,moderate,59,3.535039102593349,0.0028012931189972524,0min,4
+heat_degree_hours_24h_log,above 3,normal_minor,59,3.535039102593349,0.002503276567070054,0min,4
+heat_degree_hours_24h_log,above 3,severe,59,3.535039102593349,-0.008882144233542685,0min,4
+heat_degree_hours_24h_log,"(1, 2]",canceled,39,1.4876266595206058,-0.0073814085699371555,0min,4
+heat_degree_hours_24h_log,"(1, 2]",moderate,39,1.4876266595206058,-0.0014150035948134764,0min,4
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,39,1.4876266595206058,0.0027655171543295876,0min,4
+heat_degree_hours_24h_log,"(1, 2]",severe,39,1.4876266595206058,-0.004665364070106179,0min,4
+heat_degree_hours_24h_log,"(0, 1]",canceled,38,0.18971519278927731,0.003705375403243196,0min,4
+heat_degree_hours_24h_log,"(0, 1]",moderate,38,0.18971519278927731,-0.0019426616773985847,0min,4
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,38,0.18971519278927731,0.001579963981857101,0min,4
+heat_degree_hours_24h_log,"(0, 1]",severe,38,0.18971519278927731,8.630435711028208e-05,0min,4
+extreme_weather_24h_log,0,canceled,3086,0.0,0.00048428737321520925,0min,4
+extreme_weather_24h_log,0,moderate,3086,0.0,-0.000844999510811707,0min,4
+extreme_weather_24h_log,0,normal_minor,3086,0.0,0.004722459480566598,0min,4
+extreme_weather_24h_log,0,severe,3086,0.0,-0.006505334136541944,0min,4
+extreme_weather_24h_log,"(2, 3]",canceled,99,2.473944235519431,-0.010620577904092808,0min,4
+extreme_weather_24h_log,"(2, 3]",moderate,99,2.473944235519431,0.001014533841570103,0min,4
+extreme_weather_24h_log,"(2, 3]",normal_minor,99,2.473944235519431,-0.016132221580988537,0min,4
+extreme_weather_24h_log,"(2, 3]",severe,99,2.473944235519431,0.06235974561193953,0min,4
+extreme_weather_24h_log,above 3,canceled,96,3.465369568752614,-0.011765261913881053,0min,4
+extreme_weather_24h_log,above 3,moderate,96,3.465369568752614,0.01597393927790995,0min,4
+extreme_weather_24h_log,above 3,normal_minor,96,3.465369568752614,-0.05581194324421541,0min,4
+extreme_weather_24h_log,above 3,severe,96,3.465369568752614,0.042801784655874205,0min,4
+extreme_weather_24h_log,"(0, 1]",canceled,47,0.18757976896124753,-0.0006531881941316934,0min,4
+extreme_weather_24h_log,"(0, 1]",moderate,47,0.18757976896124753,-0.0005325475439946161,0min,4
+extreme_weather_24h_log,"(0, 1]",normal_minor,47,0.18757976896124753,0.009322046649216912,0min,4
+extreme_weather_24h_log,"(0, 1]",severe,47,0.18757976896124753,-0.006533675203867499,0min,4
+extreme_weather_24h_log,"(1, 2]",canceled,41,1.4938930993595305,-0.007616230024461352,0min,4
+extreme_weather_24h_log,"(1, 2]",moderate,41,1.4938930993595305,-0.001392234322725308,0min,4
+extreme_weather_24h_log,"(1, 2]",normal_minor,41,1.4938930993595305,0.0028683333679274327,0min,4
+extreme_weather_24h_log,"(1, 2]",severe,41,1.4938930993595305,0.011784398339057327,0min,4
+extreme_weather_24h_log,missing,canceled,32,,0.056287382463683894,0min,4
+extreme_weather_24h_log,missing,moderate,32,,0.006807506648841865,0min,4
+extreme_weather_24h_log,missing,normal_minor,32,,-0.0029462186656010678,0min,4
+extreme_weather_24h_log,missing,severe,32,,0.00346938441917554,0min,4
+heat_degree_hours_24h_log,"(1, 2]",canceled,125,1.5699074412198328,-0.012408794700662425,0min,5
+heat_degree_hours_24h_log,"(1, 2]",moderate,125,1.5699074412198328,-0.002117608185917622,0min,5
+heat_degree_hours_24h_log,"(1, 2]",normal_minor,125,1.5699074412198328,0.006938473603817464,0min,5
+heat_degree_hours_24h_log,"(1, 2]",severe,125,1.5699074412198328,-0.0013987932597106657,0min,5
+heat_degree_hours_24h_log,"(0, 1]",canceled,168,0.29353134675680775,0.005362928120269141,0min,5
+heat_degree_hours_24h_log,"(0, 1]",moderate,168,0.29353134675680775,-0.0005680538325355021,0min,5
+heat_degree_hours_24h_log,"(0, 1]",normal_minor,168,0.29353134675680775,6.606495359525445e-05,0min,5
+heat_degree_hours_24h_log,"(0, 1]",severe,168,0.29353134675680775,0.0005897678053360083,0min,5
+heat_degree_hours_24h_log,0,canceled,2918,0.0,0.0030531011570492316,0min,5
+heat_degree_hours_24h_log,0,moderate,2918,0.0,0.00015311912514605287,0min,5
+heat_degree_hours_24h_log,0,normal_minor,2918,0.0,-2.7661888757051178e-05,0min,5
+heat_degree_hours_24h_log,0,severe,2918,0.0,-0.0009576898362830555,0min,5
+heat_degree_hours_24h_log,"(2, 3]",canceled,66,2.454073218654743,-0.015548588466777454,0min,5
+heat_degree_hours_24h_log,"(2, 3]",moderate,66,2.454073218654743,0.0010753740187505174,0min,5
+heat_degree_hours_24h_log,"(2, 3]",normal_minor,66,2.454073218654743,0.001323543653657112,0min,5
+heat_degree_hours_24h_log,"(2, 3]",severe,66,2.454073218654743,0.004097968479772575,0min,5
+heat_degree_hours_24h_log,missing,canceled,6,,0.005577448214435961,0min,5
+heat_degree_hours_24h_log,missing,moderate,6,,0.0017289019131388839,0min,5
+heat_degree_hours_24h_log,missing,normal_minor,6,,0.0029438842389567766,0min,5
+heat_degree_hours_24h_log,missing,severe,6,,0.05726518965218491,0min,5
+extreme_weather_24h_log,"(1, 2]",canceled,141,1.5532659588512407,-0.00262590006355342,0min,5
+extreme_weather_24h_log,"(1, 2]",moderate,141,1.5532659588512407,-0.004606333501589672,0min,5
+extreme_weather_24h_log,"(1, 2]",normal_minor,141,1.5532659588512407,0.0007491044321270707,0min,5
+extreme_weather_24h_log,"(1, 2]",severe,141,1.5532659588512407,0.011129559236281842,0min,5
+extreme_weather_24h_log,"(0, 1]",canceled,179,0.334553192059191,0.00023514005697618416,0min,5
+extreme_weather_24h_log,"(0, 1]",moderate,179,0.334553192059191,-0.002253269023738318,0min,5
+extreme_weather_24h_log,"(0, 1]",normal_minor,179,0.334553192059191,0.00441615153824879,0min,5
+extreme_weather_24h_log,"(0, 1]",severe,179,0.334553192059191,-0.000741522762212841,0min,5
+extreme_weather_24h_log,0,canceled,2843,0.0,7.598794698946981e-05,0min,5
+extreme_weather_24h_log,0,moderate,2843,0.0,-0.00044907597605356214,0min,5
+extreme_weather_24h_log,0,normal_minor,2843,0.0,0.004148210304453247,0min,5
+extreme_weather_24h_log,0,severe,2843,0.0,-0.0033970177947619945,0min,5
+extreme_weather_24h_log,"(2, 3]",canceled,100,2.371656248707381,-0.004455563379470773,0min,5
+extreme_weather_24h_log,"(2, 3]",moderate,100,2.371656248707381,-0.00019973749515791696,0min,5
+extreme_weather_24h_log,"(2, 3]",normal_minor,100,2.371656248707381,-0.018506896783144492,0min,5
+extreme_weather_24h_log,"(2, 3]",severe,100,2.371656248707381,0.03180487209887743,0min,5
+extreme_weather_24h_log,missing,canceled,6,,0.020306183135036553,0min,5
+extreme_weather_24h_log,missing,moderate,6,,0.005688292819269652,0min,5
+extreme_weather_24h_log,missing,normal_minor,6,,-0.006476617964199075,0min,5
+extreme_weather_24h_log,missing,severe,6,,0.006410373375840772,0min,5
+extreme_weather_24h_log,above 3,canceled,14,3.3575750301478453,0.011262702803170276,0min,5
+extreme_weather_24h_log,above 3,moderate,14,3.3575750301478453,0.01559442865823531,0min,5
+extreme_weather_24h_log,above 3,normal_minor,14,3.3575750301478453,-0.028667063822049626,0min,5
+extreme_weather_24h_log,above 3,severe,14,3.3575750301478453,0.026039411843413632,0min,5

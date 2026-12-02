@@ -453,6 +453,294 @@ The tables below split each comparison by model family. Two columns say what els
 
 <!-- BEGIN FEATURE IMPACT -->
 
+#### Impact of every feature (step 11.8)
+
+This step measures the impact of every single column in the full feature set: every railway group and all weather (48 columns at 24 h and 6 h, 51 from 1 h on, when the three columns on the current delay exist). The models are linear and logistic regression and LightGBM with a fixed configuration (`feature_impact.py`; runs from commit 1c19073). Every number is exploratory (rule 4). There are four measures. Two are refits, each compared by the five paired fold differences: the gain from the column in the full set (the full set against the full set without the column) and the gain from adding it to the timetable-only set. The third is the permutation importance: the rise of the error on the validation folds when the column is shuffled, with five repeats. The fourth, for LightGBM only, is the mean absolute SHAP value. In every measure a positive number says that the model is better with the column.
+
+Columns that say the same thing share their credit under permutation and show about nothing when one of them is dropped. So each weather group with several columns is also dropped and permuted as a whole, and so are heat and extreme weather together (the last rows of each table). Every number, for all four models, is in [results/feature_impact.csv](results/feature_impact.csv).
+
+How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log loss). A refit is one column at one prediction time:
+
+- Delay, linear regression, a column dropped from the full set: the column reaches the minimum gain in 5 of 249 refits: `current_delay` (1h, 20min, 0min), `weekday` (24h, 6h).
+- Delay, linear regression, a column added to the timetable-only set: the column reaches the minimum gain in 90 of 234 refits: `service_severe_or_cancelled_rate_7d` (24h, 6h, 1h, 20min, 0min), `service_mean_delay_min_7d` (24h, 6h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_28d` (24h, 6h, 1h, 20min, 0min), `service_mean_delay_min_28d` (24h, 6h, 1h, 20min, 0min), `corridor_severe_or_cancelled_rate_24h` (6h, 1h, 20min, 0min), `corridor_mean_delay_min_24h` (24h, 6h, 1h, 20min, 0min), `current_delay` (1h, 20min, 0min), `planned_minutes_remaining_before_frankfurt` (0min), `origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `destination_temperature_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `route_temp_min_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_24h_c` (1h, 20min, 0min), `forecast_origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_min_c` (24h, 6h, 1h, 20min, 0min), `heat_degree_hours_24h_log` (24h, 6h, 1h, 20min, 0min), `extreme_weather_24h_log` (6h, 1h, 20min, 0min), `hour` (24h, 6h, 1h, 20min, 0min), `route_id` (24h, 6h, 1h, 20min, 0min).
+- Severity, logistic regression, a column dropped from the full set: the column reaches the minimum gain in 6 of 249 refits (0 also reach 0.01 log loss): `current_delay` (1h, 20min, 0min), `weekday` (24h, 6h, 1h).
+- Severity, logistic regression, a column added to the timetable-only set: the column reaches the minimum gain in 97 of 234 refits (24 also reach 0.01 log loss): `service_severe_or_cancelled_rate_7d` (24h, 6h, 1h, 20min, 0min), `service_mean_delay_min_7d` (24h, 6h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_28d` (24h, 6h, 1h, 20min, 0min), `service_mean_delay_min_28d` (24h, 6h, 1h, 20min, 0min), `corridor_severe_or_cancelled_rate_24h` (6h, 1h, 20min, 0min), `corridor_mean_delay_min_24h` (24h, 6h, 1h, 20min, 0min), `current_delay` (1h, 20min, 0min), `planned_minutes_remaining_before_frankfurt` (0min), `origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `destination_temperature_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `route_temp_min_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_24h_c` (24h, 1h, 20min, 0min), `forecast_origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_min_c` (24h, 6h, 1h, 20min, 0min), `heat_degree_hours_24h_log` (24h, 6h, 1h, 20min, 0min), `extreme_weather_24h_log` (24h, 6h, 1h, 20min, 0min), `hour` (24h, 6h, 1h, 20min, 0min), `weekday` (24h, 6h, 1h, 20min, 0min), `route_id` (24h, 6h, 1h, 20min, 0min).
+- Delay, LightGBM, a column dropped from the full set: the column reaches the minimum gain in 6 of 249 refits: `current_delay` (1h, 20min, 0min), `weekday` (24h, 1h, 20min).
+- Delay, LightGBM, a column added to the timetable-only set: the column reaches the minimum gain in 88 of 234 refits: `upstream_planned_min` (24h, 6h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_7d` (24h, 1h, 20min, 0min), `service_mean_delay_min_7d` (24h, 6h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_28d` (24h, 6h, 1h, 20min, 0min), `service_mean_delay_min_28d` (24h, 6h, 1h, 20min, 0min), `corridor_severe_or_cancelled_rate_24h` (1h, 20min, 0min), `corridor_mean_delay_min_24h` (24h, 6h, 1h, 20min, 0min), `current_delay` (1h, 20min, 0min), `upstream_stops_reported` (0min), `planned_minutes_remaining_before_frankfurt` (1h, 20min, 0min), `origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `destination_temperature_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `route_temp_min_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_24h_c` (24h, 20min, 0min), `forecast_origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_min_c` (24h, 1h, 20min, 0min), `heat_degree_hours_24h_log` (0min), `extreme_weather_24h_log` (0min), `hour` (24h, 6h, 1h, 20min, 0min), `weekday` (24h, 1h, 20min, 0min), `route_id` (6h).
+- Severity, LightGBM, a column dropped from the full set: the column reaches the minimum gain in 10 of 249 refits (1 also reach 0.01 log loss): `corridor_mean_delay_min_24h` (0min), `current_delay` (1h, 20min, 0min), `hour` (24h), `weekday` (24h, 6h, 1h, 20min, 0min).
+- Severity, LightGBM, a column added to the timetable-only set: the column reaches the minimum gain in 83 of 234 refits (20 also reach 0.01 log loss): `public_holiday_he` (24h, 20min, 0min), `public_holiday_bw` (24h, 20min, 0min), `planned_stops` (24h, 20min, 0min), `upstream_planned_min` (24h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_7d` (24h, 1h, 20min, 0min), `service_mean_delay_min_7d` (24h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_28d` (24h, 1h, 20min, 0min), `service_mean_delay_min_28d` (24h, 6h, 1h, 20min, 0min), `corridor_mean_delay_min_24h` (1h, 20min, 0min), `current_delay` (1h, 20min, 0min), `upstream_stops_reported` (1h, 20min, 0min), `planned_minutes_remaining_before_frankfurt` (1h, 20min, 0min), `origin_temperature_c` (24h, 1h, 20min, 0min), `destination_temperature_c` (24h, 1h, 20min, 0min), `route_temp_max_c` (24h, 1h, 20min, 0min), `route_temp_min_c` (24h, 1h, 20min, 0min), `snow_on_route_24h` (24h, 1h, 20min, 0min), `forecast_origin_temperature_c` (24h, 1h, 20min, 0min), `forecast_route_temp_max_c` (24h), `hour` (24h, 1h, 20min, 0min), `weekday` (24h, 1h, 20min, 0min), `month` (24h, 1h, 20min, 0min), `route_id` (24h, 1h, 20min, 0min).
+
+**Delay, LightGBM: permutation importance (RMSE in min), by prediction time.** The rise of the validation error when the column is shuffled.
+
+| Column | Feature group | 24h | 6h | 1h | 20min | 0min |
+|---|---|---|---|---|---|---|
+| `planned_travel_min` | timetable | +0.029 | +0.002 | +0.072 | +0.077 | +0.116 |
+| `public_holiday_he` | calendar | +0.011 | +0.004 | +0.013 | +0.012 | +0.014 |
+| `public_holiday_bw` | calendar | +0.005 | +0.002 | +0.007 | +0.005 | +0.006 |
+| `school_holiday_he` | calendar | -0.005 | +0.001 | -0.007 | -0.009 | -0.007 |
+| `school_holiday_bw` | calendar | -0.001 | +0.000 | +0.000 | +0.005 | +0.002 |
+| `school_holiday_by` | calendar | +0.000 | -0.000 | -0.000 | -0.001 | -0.001 |
+| `bridge_day` | calendar | +0.000 | +0.000 | +0.000 | +0.000 | +0.000 |
+| `day_before_holiday` | calendar | +0.000 | +0.000 | -0.000 | -0.000 | -0.000 |
+| `day_after_holiday` | calendar | +0.001 | +0.000 | +0.000 | +0.000 | +0.000 |
+| `planned_stops` | route | +0.000 | +0.003 | -0.001 | -0.001 | +0.001 |
+| `upstream_planned_min` | route | +0.034 | +0.021 | +0.013 | +0.016 | +0.022 |
+| `service_severe_or_cancelled_rate_7d` | recent reliability | +0.003 | -0.001 | -0.003 | -0.001 | -0.000 |
+| `service_mean_delay_min_7d` | recent reliability | +0.026 | +0.119 | +0.086 | +0.092 | +0.095 |
+| `service_severe_or_cancelled_rate_28d` | recent reliability | +0.005 | +0.009 | +0.006 | +0.009 | +0.009 |
+| `service_mean_delay_min_28d` | recent reliability | +0.075 | +0.186 | +0.107 | +0.096 | +0.085 |
+| `corridor_severe_or_cancelled_rate_24h` | recent reliability | +0.001 | +0.004 | +0.003 | +0.001 | -0.004 |
+| `corridor_mean_delay_min_24h` | recent reliability | +0.037 | +0.112 | +0.237 | +0.225 | +0.215 |
+| `current_delay` | delay |  |  | +0.764 | +0.943 | +0.951 |
+| `upstream_stops_reported` | delay |  |  | -0.000 | -0.001 | +0.000 |
+| `planned_minutes_remaining_before_frankfurt` | delay |  |  | -0.004 | +0.002 | +0.130 |
+| `origin_temperature_c` | temperature | -0.015 | +0.003 | +0.000 | -0.001 | -0.001 |
+| `destination_temperature_c` | temperature | +0.050 | +0.004 | -0.003 | -0.003 | +0.003 |
+| `route_temp_max_c` | temperature | +0.002 | +0.001 | -0.016 | -0.023 | -0.017 |
+| `route_temp_min_c` | temperature | +0.032 | +0.003 | -0.005 | +0.000 | +0.005 |
+| `route_temp_max_24h_c` | temperature | +0.014 | +0.000 | +0.000 | +0.004 | +0.005 |
+| `route_temp_min_24h_c` | temperature | +0.033 | +0.001 | -0.003 | +0.005 | +0.011 |
+| `route_precip_max_mm` | precipitation | -0.001 | -0.000 | -0.000 | +0.001 | +0.000 |
+| `route_precip_24h_mm` | precipitation | -0.011 | -0.001 | -0.014 | -0.015 | -0.012 |
+| `route_wind_max_ms` | wind | +0.002 | -0.000 | +0.005 | -0.003 | -0.002 |
+| `route_wind_max_24h_ms` | wind | -0.005 | -0.002 | -0.006 | -0.003 | +0.001 |
+| `route_gust_max_ms` | wind | -0.002 | -0.000 | -0.003 | +0.002 | +0.004 |
+| `route_gust_max_24h_ms` | wind | +0.016 | -0.001 | +0.009 | +0.004 | +0.001 |
+| `route_snow_depth_cm` | snow | -0.000 | -0.001 | -0.000 | -0.000 | +0.000 |
+| `snow_on_route_24h` | snow | +0.001 | +0.000 | -0.000 | -0.001 | -0.000 |
+| `forecast_origin_temperature_c` | forecast temperature | +0.070 | +0.038 | +0.004 | -0.006 | -0.004 |
+| `forecast_destination_temperature_c` | forecast temperature | +0.018 | +0.000 | -0.000 | -0.000 | +0.003 |
+| `forecast_route_temp_max_c` | forecast temperature | +0.028 | +0.035 | -0.002 | -0.007 | -0.001 |
+| `forecast_route_temp_min_c` | forecast temperature | +0.017 | +0.001 | -0.003 | -0.001 | -0.002 |
+| `forecast_route_precip_max_mm` | forecast precipitation | -0.007 | +0.001 | -0.000 | -0.001 | -0.003 |
+| `forecast_route_precip_total_mm` | forecast precipitation | -0.002 | -0.000 | +0.003 | -0.001 | -0.001 |
+| `forecast_route_wind_max_ms` | forecast wind | +0.012 | +0.003 | +0.002 | +0.003 | -0.001 |
+| `forecast_route_gust_max_ms` | forecast wind | +0.002 | -0.001 | -0.003 | -0.003 | -0.004 |
+| `forecast_route_snow_depth_cm` | forecast snow | +0.002 | -0.001 | -0.001 | -0.004 | -0.005 |
+| `heat_degree_hours_24h_log` | heat | +0.000 | -0.001 | -0.001 | -0.006 | -0.004 |
+| `extreme_weather_24h_log` | extreme weather | +0.017 | +0.001 | -0.013 | -0.007 | -0.006 |
+| `train_type` | timetable | +0.001 | +0.000 | +0.000 | +0.000 | -0.000 |
+| `starts_at_origin` | timetable | +0.002 | +0.003 | -0.000 | +0.000 | -0.000 |
+| `hour` | calendar | +0.311 | +0.191 | +0.193 | +0.210 | +0.212 |
+| `weekday` | calendar | +0.258 | +0.113 | +0.198 | +0.195 | +0.187 |
+| `month` | calendar | +0.001 | +0.007 | +0.001 | +0.001 | -0.006 |
+| `route_id` | route | +0.456 | +0.198 | +0.321 | +0.337 | +0.327 |
+| all observed temperature columns |  | +0.080 | +0.032 | +0.007 | +0.021 | +0.016 |
+| all observed precipitation columns |  | -0.011 | -0.001 | -0.014 | -0.014 | -0.011 |
+| all observed wind columns |  | +0.004 | -0.003 | -0.024 | -0.024 | -0.017 |
+| all observed snow columns |  | +0.001 | -0.001 | -0.000 | -0.001 | -0.000 |
+| all forecast temperature columns |  | +0.303 | +0.125 | +0.031 | -0.003 | +0.006 |
+| all forecast precipitation columns |  | -0.007 | +0.000 | +0.004 | +0.001 | -0.003 |
+| all forecast wind columns |  | +0.012 | +0.002 | +0.002 | +0.003 | -0.002 |
+| heat and extreme weather together |  | +0.031 | +0.002 | -0.018 | -0.008 | -0.008 |
+
+**Delay, LightGBM: gain from the column in the full set (RMSE in min), by prediction time.** The error of the refit without the column minus the error of the full set. Positive: the model is better with the column. Bold: at least the minimum gain.
+
+| Column | Feature group | 24h | 6h | 1h | 20min | 0min |
+|---|---|---|---|---|---|---|
+| `planned_travel_min` | timetable | +0.022 | +0.000 | +0.022 | +0.020 | +0.021 |
+| `public_holiday_he` | calendar | +0.009 | +0.001 | +0.004 | -0.002 | -0.007 |
+| `public_holiday_bw` | calendar | +0.003 | +0.001 | -0.007 | -0.005 | -0.013 |
+| `school_holiday_he` | calendar | +0.003 | +0.001 | -0.004 | -0.005 | -0.020 |
+| `school_holiday_bw` | calendar | +0.005 | +0.001 | +0.007 | -0.006 | -0.011 |
+| `school_holiday_by` | calendar | -0.002 | +0.000 | +0.001 | -0.006 | -0.014 |
+| `bridge_day` | calendar | -0.001 | +0.001 | +0.006 | -0.006 | -0.009 |
+| `day_before_holiday` | calendar | -0.009 | +0.001 | +0.007 | -0.006 | -0.008 |
+| `day_after_holiday` | calendar | -0.005 | +0.001 | +0.007 | -0.010 | -0.008 |
+| `planned_stops` | route | -0.001 | +0.001 | +0.001 | -0.006 | -0.013 |
+| `upstream_planned_min` | route | +0.024 | +0.009 | +0.018 | +0.009 | +0.003 |
+| `service_severe_or_cancelled_rate_7d` | recent reliability | +0.006 | -0.000 | -0.000 | -0.012 | -0.009 |
+| `service_mean_delay_min_7d` | recent reliability | +0.012 | +0.022 | +0.023 | +0.014 | +0.004 |
+| `service_severe_or_cancelled_rate_28d` | recent reliability | -0.005 | +0.008 | +0.006 | +0.009 | -0.002 |
+| `service_mean_delay_min_28d` | recent reliability | -0.002 | +0.016 | +0.010 | -0.004 | -0.010 |
+| `corridor_severe_or_cancelled_rate_24h` | recent reliability | -0.021 | -0.001 | -0.005 | +0.001 | -0.012 |
+| `corridor_mean_delay_min_24h` | recent reliability | +0.023 | +0.042 | +0.062 | +0.052 | +0.064 |
+| `current_delay` | delay |  |  | **+0.309** | **+0.367** | **+0.313** |
+| `upstream_stops_reported` | delay |  |  | +0.005 | -0.006 | -0.008 |
+| `planned_minutes_remaining_before_frankfurt` | delay |  |  | +0.012 | -0.003 | +0.013 |
+| `origin_temperature_c` | temperature | -0.013 | -0.006 | +0.004 | +0.010 | -0.017 |
+| `destination_temperature_c` | temperature | +0.005 | -0.004 | +0.002 | +0.010 | -0.003 |
+| `route_temp_max_c` | temperature | +0.005 | -0.003 | +0.004 | -0.004 | -0.001 |
+| `route_temp_min_c` | temperature | +0.015 | -0.006 | +0.002 | +0.003 | -0.007 |
+| `route_temp_max_24h_c` | temperature | +0.015 | -0.007 | +0.001 | +0.002 | -0.009 |
+| `route_temp_min_24h_c` | temperature | +0.019 | -0.004 | +0.013 | -0.001 | +0.001 |
+| `route_precip_max_mm` | precipitation | +0.015 | -0.004 | +0.002 | +0.005 | -0.000 |
+| `route_precip_24h_mm` | precipitation | -0.001 | -0.004 | -0.007 | -0.011 | -0.022 |
+| `route_wind_max_ms` | wind | +0.015 | -0.005 | +0.009 | -0.002 | -0.001 |
+| `route_wind_max_24h_ms` | wind | -0.008 | -0.007 | -0.013 | -0.011 | -0.011 |
+| `route_gust_max_ms` | wind | +0.012 | -0.007 | +0.005 | +0.001 | -0.011 |
+| `route_gust_max_24h_ms` | wind | +0.016 | -0.007 | -0.005 | +0.001 | -0.011 |
+| `route_snow_depth_cm` | snow | +0.016 | -0.005 | +0.014 | +0.006 | -0.009 |
+| `snow_on_route_24h` | snow | +0.008 | -0.005 | +0.008 | +0.004 | -0.006 |
+| `forecast_origin_temperature_c` | forecast temperature | -0.022 | -0.001 | +0.009 | +0.005 | -0.003 |
+| `forecast_destination_temperature_c` | forecast temperature | -0.000 | -0.005 | +0.006 | +0.002 | -0.005 |
+| `forecast_route_temp_max_c` | forecast temperature | +0.005 | +0.009 | +0.004 | +0.005 | -0.001 |
+| `forecast_route_temp_min_c` | forecast temperature | +0.008 | -0.008 | +0.012 | +0.005 | -0.003 |
+| `forecast_route_precip_max_mm` | forecast precipitation | +0.006 | -0.007 | +0.003 | +0.002 | -0.013 |
+| `forecast_route_precip_total_mm` | forecast precipitation | -0.004 | -0.009 | +0.004 | +0.006 | -0.002 |
+| `forecast_route_wind_max_ms` | forecast wind | +0.011 | -0.008 | +0.003 | +0.006 | -0.005 |
+| `forecast_route_gust_max_ms` | forecast wind | +0.003 | -0.008 | +0.007 | +0.003 | -0.010 |
+| `forecast_route_snow_depth_cm` | forecast snow | -0.019 | -0.007 | +0.009 | -0.002 | -0.007 |
+| `heat_degree_hours_24h_log` | heat | +0.002 | -0.008 | +0.011 | +0.011 | -0.008 |
+| `extreme_weather_24h_log` | extreme weather | +0.017 | -0.009 | +0.020 | +0.024 | +0.003 |
+| `train_type` | timetable | +0.007 | -0.006 | +0.010 | +0.012 | -0.012 |
+| `starts_at_origin` | timetable | +0.005 | -0.004 | +0.014 | +0.013 | -0.012 |
+| `hour` | calendar | +0.081 | +0.058 | +0.049 | +0.057 | +0.036 |
+| `weekday` | calendar | **+0.148** | +0.072 | **+0.109** | **+0.102** | +0.099 |
+| `month` | calendar | -0.023 | -0.004 | +0.008 | -0.010 | -0.019 |
+| `route_id` | route | +0.053 | +0.025 | +0.030 | +0.020 | +0.029 |
+| all observed temperature columns |  | +0.030 | -0.003 | -0.007 | -0.028 | -0.027 |
+| all observed precipitation columns |  | +0.008 | +0.001 | -0.010 | -0.010 | -0.017 |
+| all observed wind columns |  | +0.029 | -0.005 | -0.037 | -0.035 | -0.033 |
+| all observed snow columns |  | +0.041 | +0.002 | +0.006 | -0.006 | -0.002 |
+| all forecast temperature columns |  | +0.023 | +0.024 | +0.029 | +0.002 | +0.002 |
+| all forecast precipitation columns |  | +0.036 | -0.001 | -0.002 | +0.001 | -0.012 |
+| all forecast wind columns |  | +0.022 | +0.002 | -0.000 | -0.005 | -0.018 |
+| heat and extreme weather together |  | +0.024 | -0.004 | +0.009 | +0.012 | -0.003 |
+
+**Severity, LightGBM: permutation importance (log loss), by prediction time.** The rise of the validation error when the column is shuffled.
+
+| Column | Feature group | 24h | 6h | 1h | 20min | 0min |
+|---|---|---|---|---|---|---|
+| `planned_travel_min` | timetable | +0.0033 | +0.0013 | +0.0021 | +0.0021 | +0.0027 |
+| `public_holiday_he` | calendar | +0.0006 | +0.0002 | +0.0002 | +0.0005 | +0.0002 |
+| `public_holiday_bw` | calendar | +0.0003 | +0.0001 | +0.0005 | +0.0005 | +0.0003 |
+| `school_holiday_he` | calendar | -0.0001 | -0.0000 | -0.0000 | -0.0000 | -0.0000 |
+| `school_holiday_bw` | calendar | -0.0002 | -0.0000 | +0.0000 | -0.0001 | -0.0001 |
+| `school_holiday_by` | calendar | -0.0000 | -0.0000 | +0.0001 | -0.0000 | +0.0000 |
+| `bridge_day` | calendar | -0.0000 | +0.0000 | +0.0000 | -0.0000 | -0.0000 |
+| `day_before_holiday` | calendar | +0.0001 | +0.0000 | -0.0000 | +0.0000 | -0.0000 |
+| `day_after_holiday` | calendar | +0.0001 | +0.0000 | -0.0000 | -0.0000 | -0.0000 |
+| `planned_stops` | route | -0.0001 | +0.0002 | +0.0001 | +0.0001 | +0.0002 |
+| `upstream_planned_min` | route | +0.0019 | +0.0017 | +0.0011 | +0.0013 | +0.0016 |
+| `service_severe_or_cancelled_rate_7d` | recent reliability | -0.0002 | +0.0002 | -0.0002 | -0.0002 | +0.0002 |
+| `service_mean_delay_min_7d` | recent reliability | +0.0020 | +0.0050 | +0.0035 | +0.0041 | +0.0042 |
+| `service_severe_or_cancelled_rate_28d` | recent reliability | +0.0015 | +0.0015 | +0.0015 | +0.0012 | +0.0013 |
+| `service_mean_delay_min_28d` | recent reliability | +0.0037 | +0.0053 | +0.0031 | +0.0030 | +0.0031 |
+| `corridor_severe_or_cancelled_rate_24h` | recent reliability | +0.0007 | +0.0006 | -0.0003 | -0.0006 | -0.0001 |
+| `corridor_mean_delay_min_24h` | recent reliability | +0.0016 | +0.0046 | +0.0063 | +0.0062 | +0.0075 |
+| `current_delay` | delay |  |  | +0.0181 | +0.0239 | +0.0239 |
+| `upstream_stops_reported` | delay |  |  | +0.0000 | +0.0001 | +0.0001 |
+| `planned_minutes_remaining_before_frankfurt` | delay |  |  | +0.0008 | +0.0014 | +0.0061 |
+| `origin_temperature_c` | temperature | -0.0001 | +0.0000 | +0.0002 | +0.0007 | +0.0005 |
+| `destination_temperature_c` | temperature | +0.0006 | +0.0000 | -0.0001 | -0.0000 | -0.0001 |
+| `route_temp_max_c` | temperature | +0.0001 | +0.0001 | -0.0002 | -0.0006 | -0.0005 |
+| `route_temp_min_c` | temperature | +0.0004 | -0.0000 | -0.0001 | -0.0000 | -0.0001 |
+| `route_temp_max_24h_c` | temperature | -0.0009 | -0.0002 | -0.0007 | -0.0005 | -0.0004 |
+| `route_temp_min_24h_c` | temperature | +0.0004 | +0.0002 | -0.0001 | +0.0001 | +0.0002 |
+| `route_precip_max_mm` | precipitation | -0.0001 | +0.0000 | -0.0001 | +0.0000 | -0.0001 |
+| `route_precip_24h_mm` | precipitation | -0.0006 | -0.0001 | -0.0004 | -0.0006 | -0.0008 |
+| `route_wind_max_ms` | wind | +0.0002 | -0.0000 | -0.0000 | +0.0001 | +0.0001 |
+| `route_wind_max_24h_ms` | wind | +0.0003 | -0.0002 | -0.0002 | -0.0006 | -0.0000 |
+| `route_gust_max_ms` | wind | -0.0003 | +0.0000 | +0.0001 | +0.0002 | -0.0001 |
+| `route_gust_max_24h_ms` | wind | -0.0005 | -0.0002 | -0.0003 | -0.0004 | +0.0000 |
+| `route_snow_depth_cm` | snow | +0.0001 | +0.0000 | +0.0001 | +0.0001 | +0.0000 |
+| `snow_on_route_24h` | snow | -0.0000 | -0.0000 | -0.0001 | -0.0000 | +0.0000 |
+| `forecast_origin_temperature_c` | forecast temperature | +0.0016 | +0.0019 | +0.0001 | -0.0002 | +0.0001 |
+| `forecast_destination_temperature_c` | forecast temperature | -0.0006 | +0.0000 | +0.0000 | +0.0001 | +0.0001 |
+| `forecast_route_temp_max_c` | forecast temperature | -0.0007 | +0.0005 | -0.0004 | -0.0004 | -0.0005 |
+| `forecast_route_temp_min_c` | forecast temperature | -0.0001 | +0.0001 | -0.0002 | -0.0000 | -0.0002 |
+| `forecast_route_precip_max_mm` | forecast precipitation | -0.0004 | -0.0001 | -0.0001 | -0.0002 | -0.0002 |
+| `forecast_route_precip_total_mm` | forecast precipitation | -0.0005 | -0.0001 | -0.0003 | -0.0004 | -0.0003 |
+| `forecast_route_wind_max_ms` | forecast wind | -0.0003 | +0.0000 | -0.0006 | -0.0005 | -0.0006 |
+| `forecast_route_gust_max_ms` | forecast wind | -0.0004 | -0.0000 | -0.0006 | -0.0004 | -0.0005 |
+| `forecast_route_snow_depth_cm` | forecast snow | +0.0004 | +0.0001 | +0.0001 | +0.0002 | -0.0001 |
+| `heat_degree_hours_24h_log` | heat | -0.0001 | +0.0000 | -0.0002 | -0.0003 | -0.0005 |
+| `extreme_weather_24h_log` | extreme weather | +0.0004 | +0.0001 | -0.0001 | -0.0005 | -0.0003 |
+| `train_type` | timetable | +0.0008 | +0.0002 | +0.0004 | +0.0005 | +0.0004 |
+| `starts_at_origin` | timetable | +0.0001 | +0.0003 | -0.0000 | -0.0000 | +0.0000 |
+| `hour` | calendar | +0.0133 | +0.0086 | +0.0094 | +0.0101 | +0.0098 |
+| `weekday` | calendar | +0.0114 | +0.0054 | +0.0087 | +0.0095 | +0.0087 |
+| `month` | calendar | +0.0013 | +0.0009 | +0.0002 | +0.0002 | +0.0003 |
+| `route_id` | route | +0.0228 | +0.0119 | +0.0203 | +0.0192 | +0.0196 |
+| all observed temperature columns |  | +0.0020 | +0.0006 | +0.0009 | +0.0019 | +0.0014 |
+| all observed precipitation columns |  | -0.0007 | -0.0001 | -0.0005 | -0.0006 | -0.0009 |
+| all observed wind columns |  | -0.0006 | -0.0003 | +0.0001 | -0.0000 | +0.0003 |
+| all observed snow columns |  | +0.0001 | +0.0000 | +0.0000 | +0.0001 | +0.0000 |
+| all forecast temperature columns |  | +0.0072 | +0.0044 | +0.0011 | +0.0004 | +0.0006 |
+| all forecast precipitation columns |  | -0.0006 | -0.0001 | -0.0002 | -0.0002 | -0.0003 |
+| all forecast wind columns |  | -0.0004 | +0.0000 | -0.0008 | -0.0005 | -0.0007 |
+| heat and extreme weather together |  | +0.0003 | +0.0003 | -0.0002 | -0.0007 | -0.0006 |
+
+**Severity, LightGBM: gain from the column in the full set (log loss), by prediction time.** The error of the refit without the column minus the error of the full set. Positive: the model is better with the column. Bold: at least the minimum gain.
+
+| Column | Feature group | 24h | 6h | 1h | 20min | 0min |
+|---|---|---|---|---|---|---|
+| `planned_travel_min` | timetable | +0.0017 | +0.0007 | +0.0008 | +0.0010 | +0.0014 |
+| `public_holiday_he` | calendar | +0.0006 | +0.0002 | +0.0001 | +0.0004 | +0.0002 |
+| `public_holiday_bw` | calendar | +0.0003 | +0.0001 | -0.0003 | +0.0003 | +0.0002 |
+| `school_holiday_he` | calendar | +0.0006 | +0.0001 | +0.0002 | +0.0004 | +0.0004 |
+| `school_holiday_bw` | calendar | +0.0006 | +0.0001 | +0.0002 | +0.0004 | +0.0003 |
+| `school_holiday_by` | calendar | +0.0009 | +0.0001 | +0.0002 | +0.0005 | +0.0003 |
+| `bridge_day` | calendar | +0.0005 | +0.0001 | -0.0001 | +0.0005 | +0.0001 |
+| `day_before_holiday` | calendar | +0.0004 | +0.0001 | +0.0000 | +0.0005 | +0.0003 |
+| `day_after_holiday` | calendar | +0.0007 | +0.0001 | -0.0000 | +0.0005 | +0.0003 |
+| `planned_stops` | route | +0.0007 | +0.0001 | -0.0001 | +0.0006 | +0.0003 |
+| `upstream_planned_min` | route | +0.0011 | +0.0004 | +0.0007 | +0.0007 | +0.0008 |
+| `service_severe_or_cancelled_rate_7d` | recent reliability | +0.0005 | +0.0001 | +0.0002 | +0.0002 | +0.0007 |
+| `service_mean_delay_min_7d` | recent reliability | +0.0011 | +0.0012 | +0.0007 | +0.0008 | +0.0014 |
+| `service_severe_or_cancelled_rate_28d` | recent reliability | +0.0006 | +0.0005 | -0.0002 | +0.0002 | +0.0006 |
+| `service_mean_delay_min_28d` | recent reliability | +0.0006 | +0.0004 | -0.0001 | -0.0004 | -0.0000 |
+| `corridor_severe_or_cancelled_rate_24h` | recent reliability | +0.0011 | +0.0002 | -0.0001 | -0.0003 | +0.0000 |
+| `corridor_mean_delay_min_24h` | recent reliability | +0.0015 | +0.0015 | +0.0023 | +0.0029 | **+0.0030** |
+| `current_delay` | delay |  |  | **+0.0072** | **+0.0101** | **+0.0071** |
+| `upstream_stops_reported` | delay |  |  | -0.0001 | +0.0000 | +0.0005 |
+| `planned_minutes_remaining_before_frankfurt` | delay |  |  | +0.0004 | +0.0006 | +0.0012 |
+| `origin_temperature_c` | temperature | +0.0005 | +0.0000 | +0.0002 | +0.0004 | +0.0004 |
+| `destination_temperature_c` | temperature | +0.0007 | +0.0001 | +0.0002 | -0.0003 | +0.0003 |
+| `route_temp_max_c` | temperature | +0.0006 | +0.0001 | +0.0001 | -0.0001 | +0.0004 |
+| `route_temp_min_c` | temperature | +0.0013 | +0.0001 | -0.0004 | -0.0001 | +0.0005 |
+| `route_temp_max_24h_c` | temperature | +0.0001 | -0.0001 | -0.0006 | -0.0005 | -0.0001 |
+| `route_temp_min_24h_c` | temperature | +0.0012 | +0.0002 | +0.0002 | -0.0004 | +0.0003 |
+| `route_precip_max_mm` | precipitation | +0.0008 | +0.0001 | -0.0000 | -0.0005 | +0.0000 |
+| `route_precip_24h_mm` | precipitation | +0.0002 | +0.0000 | -0.0004 | -0.0007 | -0.0003 |
+| `route_wind_max_ms` | wind | +0.0006 | +0.0000 | -0.0004 | -0.0003 | +0.0001 |
+| `route_wind_max_24h_ms` | wind | +0.0013 | -0.0000 | -0.0003 | -0.0011 | +0.0000 |
+| `route_gust_max_ms` | wind | +0.0001 | +0.0001 | -0.0002 | +0.0000 | +0.0001 |
+| `route_gust_max_24h_ms` | wind | +0.0004 | -0.0000 | +0.0001 | -0.0000 | +0.0002 |
+| `route_snow_depth_cm` | snow | +0.0005 | +0.0002 | +0.0002 | -0.0005 | +0.0001 |
+| `snow_on_route_24h` | snow | +0.0007 | +0.0002 | +0.0001 | -0.0006 | +0.0001 |
+| `forecast_origin_temperature_c` | forecast temperature | +0.0008 | +0.0009 | +0.0001 | -0.0006 | +0.0001 |
+| `forecast_destination_temperature_c` | forecast temperature | -0.0000 | +0.0002 | -0.0002 | -0.0005 | -0.0000 |
+| `forecast_route_temp_max_c` | forecast temperature | +0.0004 | +0.0001 | -0.0001 | -0.0005 | +0.0002 |
+| `forecast_route_temp_min_c` | forecast temperature | +0.0006 | +0.0002 | -0.0003 | -0.0004 | -0.0001 |
+| `forecast_route_precip_max_mm` | forecast precipitation | +0.0004 | +0.0001 | +0.0002 | -0.0006 | -0.0000 |
+| `forecast_route_precip_total_mm` | forecast precipitation | +0.0004 | +0.0001 | -0.0002 | -0.0004 | +0.0000 |
+| `forecast_route_wind_max_ms` | forecast wind | -0.0000 | +0.0001 | -0.0008 | -0.0004 | -0.0000 |
+| `forecast_route_gust_max_ms` | forecast wind | +0.0002 | +0.0000 | -0.0003 | -0.0009 | -0.0003 |
+| `forecast_route_snow_depth_cm` | forecast snow | +0.0000 | +0.0002 | -0.0002 | -0.0005 | -0.0003 |
+| `heat_degree_hours_24h_log` | heat | +0.0004 | +0.0001 | -0.0001 | -0.0004 | -0.0002 |
+| `extreme_weather_24h_log` | extreme weather | +0.0005 | +0.0001 | +0.0003 | -0.0002 | +0.0002 |
+| `train_type` | timetable | +0.0005 | +0.0005 | +0.0003 | -0.0000 | +0.0002 |
+| `starts_at_origin` | timetable | +0.0008 | +0.0004 | -0.0000 | +0.0000 | +0.0000 |
+| `hour` | calendar | **+0.0039** | +0.0029 | +0.0015 | +0.0024 | +0.0030 |
+| `weekday` | calendar | **+0.0070** | **+0.0037** | **+0.0043** | **+0.0042** | **+0.0048** |
+| `month` | calendar | +0.0016 | +0.0005 | +0.0012 | +0.0001 | +0.0007 |
+| `route_id` | route | +0.0012 | +0.0011 | +0.0006 | +0.0000 | +0.0008 |
+| all observed temperature columns |  | +0.0008 | -0.0005 | -0.0001 | -0.0009 | -0.0001 |
+| all observed precipitation columns |  | +0.0000 | -0.0000 | -0.0000 | -0.0008 | -0.0008 |
+| all observed wind columns |  | -0.0001 | -0.0005 | -0.0002 | -0.0008 | +0.0001 |
+| all observed snow columns |  | +0.0004 | +0.0001 | +0.0002 | -0.0001 | +0.0002 |
+| all forecast temperature columns |  | +0.0004 | +0.0011 | +0.0000 | -0.0006 | +0.0001 |
+| all forecast precipitation columns |  | -0.0001 | -0.0001 | -0.0002 | -0.0007 | -0.0001 |
+| all forecast wind columns |  | -0.0002 | +0.0000 | -0.0007 | -0.0011 | -0.0009 |
+| heat and extreme weather together |  | +0.0003 | +0.0001 | -0.0001 | -0.0006 | +0.0003 |
+
+**Heat and extreme weather: mean SHAP value by the value of the column (LightGBM, delay, min).** The columns are log(1 + value), and the bins are on that scale. A positive SHAP value raises the predicted delay. Means over the validation rows of the five folds. The values of the severity model, by class and in log-odds (not in probability), are in [results/feature_impact_shap_shape.csv](results/feature_impact_shap_shape.csv).
+
+| Column | Prediction time | 0 | (0, 1] | (1, 2] | (2, 3] | above 3 | missing |
+|---|---|---|---|---|---|---|---|
+| `heat_degree_hours_24h_log` | 24h | -0.05 (14,186 rows) | -0.05 (737 rows) | +0.22 (565 rows) | +0.47 (478 rows) | +0.41 (487 rows) | +0.17 (95 rows) |
+| `extreme_weather_24h_log` | 24h | -0.04 (13,754 rows) | -0.05 (717 rows) | -0.02 (676 rows) | -0.60 (675 rows) | +1.56 (631 rows) | +0.19 (95 rows) |
+| `heat_degree_hours_24h_log` | 6h | -0.04 (14,298 rows) | -0.06 (707 rows) | -0.01 (500 rows) | +0.62 (422 rows) | +0.87 (515 rows) | +0.31 (95 rows) |
+| `extreme_weather_24h_log` | 6h | -0.05 (13,854 rows) | -0.05 (696 rows) | +0.08 (626 rows) | +0.34 (628 rows) | +0.48 (638 rows) | +0.33 (95 rows) |
+| `heat_degree_hours_24h_log` | 1h | +0.03 (14,193 rows) | -0.08 (761 rows) | -0.39 (520 rows) | -0.14 (447 rows) | -0.40 (518 rows) | +0.01 (95 rows) |
+| `extreme_weather_24h_log` | 1h | -0.14 (13,766 rows) | -0.20 (743 rows) | +0.31 (645 rows) | +1.99 (633 rows) | +2.34 (652 rows) | +0.22 (95 rows) |
+| `heat_degree_hours_24h_log` | 20min | +0.01 (14,192 rows) | -0.05 (757 rows) | -0.14 (526 rows) | +0.17 (450 rows) | +0.23 (513 rows) | +0.04 (95 rows) |
+| `extreme_weather_24h_log` | 20min | -0.13 (13,766 rows) | -0.16 (737 rows) | +0.24 (653 rows) | +1.55 (633 rows) | +1.95 (649 rows) | +0.16 (95 rows) |
+| `heat_degree_hours_24h_log` | 0min | +0.00 (14,185 rows) | -0.05 (765 rows) | -0.14 (522 rows) | +0.15 (450 rows) | +0.12 (514 rows) | +0.00 (95 rows) |
+| `extreme_weather_24h_log` | 0min | -0.14 (13,755 rows) | -0.17 (748 rows) | +0.30 (650 rows) | +1.84 (630 rows) | +2.20 (653 rows) | +0.31 (95 rows) |
+
 <!-- END FEATURE IMPACT -->
 
 ### Hold-out evaluation
@@ -582,27 +870,51 @@ Scores use the five committed CV week folds. A difference is a run's score minus
 | [class_shares](results/advanced_0_7_class_shares/20261113-212614) | fixed | log_loss | 0.967992 | 0.958166 | 0.922901 | 0.904186 | 0.896396 |
 | [lightgbm](results/advanced_0_7_lightgbm/20261113-212635) | fixed | rmse | 24.495471 | 24.505243 | 24.080572 | 24.020343 | 23.721266 |
 | [lightgbm_classifier](results/advanced_0_7_lightgbm_classifier/20261113-212808) | fixed | log_loss | 0.920320 | 0.911833 | 0.865819 | 0.845798 | 0.828542 |
+| [lightgbm_classifier + extreme weather](results/advanced_0_7_lightgbm_classifier_extreme_weather/20261130-220331) | fixed | log_loss | 0.919393 | 0.910832 | 0.864145 | 0.844247 | 0.826748 |
 | [lightgbm_classifier + forecast](results/advanced_0_7_lightgbm_classifier_forecast/20261119-162945) | fixed | log_loss | 0.928039 | 0.912640 | 0.869074 | 0.850085 | 0.833054 |
+| [lightgbm_classifier + forecast + extreme weather](results/advanced_0_7_lightgbm_classifier_forecast_extreme_weather/20261130-220405) | fixed | log_loss | 0.927068 | 0.912771 | 0.868444 | 0.850224 | 0.833559 |
+| [lightgbm_classifier + forecast + heat](results/advanced_0_7_lightgbm_classifier_forecast_heat/20261130-220403) | fixed | log_loss | 0.927139 | 0.913125 | 0.869461 | 0.851307 | 0.834331 |
+| [lightgbm_classifier + heat](results/advanced_0_7_lightgbm_classifier_heat/20261130-220331) | fixed | log_loss | 0.918611 | 0.910385 | 0.864546 | 0.844569 | 0.827676 |
 | [lightgbm_classifier + weather](results/advanced_0_7_lightgbm_classifier_weather/20261113-212856) | fixed | log_loss | 0.922384 | 0.916049 | 0.869455 | 0.850772 | 0.834340 |
 | [lightgbm_classifier + weather + forecast](results/advanced_0_7_lightgbm_classifier_weather_forecast/20261119-163049) | fixed | log_loss | 0.925491 | 0.914796 | 0.871908 | 0.852550 | 0.836367 |
+| [lightgbm + extreme weather](results/advanced_0_7_lightgbm_extreme_weather/20261130-220140) | fixed | rmse | 24.471141 | 24.478025 | 23.960121 | 23.891063 | 23.615956 |
 | [lightgbm + forecast](results/advanced_0_7_lightgbm_forecast/20261119-162654) | fixed | rmse | 24.575030 | 24.444375 | 24.046055 | 24.014528 | 23.733145 |
+| [lightgbm + forecast + extreme weather](results/advanced_0_7_lightgbm_forecast_extreme_weather/20261130-220139) | fixed | rmse | 24.599441 | 24.457891 | 24.014095 | 23.972880 | 23.713462 |
+| [lightgbm + forecast + heat](results/advanced_0_7_lightgbm_forecast_heat/20261130-220139) | fixed | rmse | 24.577680 | 24.463976 | 24.052690 | 24.023035 | 23.755465 |
+| [lightgbm + heat](results/advanced_0_7_lightgbm_heat/20261130-220140) | fixed | rmse | 24.435267 | 24.468291 | 24.030940 | 23.949698 | 23.667396 |
 | [lightgbm + weather](results/advanced_0_7_lightgbm_weather/20261113-212638) | fixed | rmse | 24.513819 | 24.501714 | 24.163462 | 24.090464 | 23.787463 |
 | [lightgbm + weather + forecast](results/advanced_0_7_lightgbm_weather_forecast/20261119-162701) | fixed | rmse | 24.534664 | 24.472006 | 24.166255 | 24.101728 | 23.822051 |
 | [linear_regression](results/advanced_0_7_linear_regression/20261113-212614) | fixed | rmse | 24.628921 | 24.634678 | 24.191326 | 24.148835 | 23.906206 |
+| [linear_regression + extreme weather](results/advanced_0_7_linear_regression_extreme_weather/20261130-220117) | fixed | rmse | 24.582691 | 24.566987 | 24.125780 | 24.077424 | 23.841640 |
 | [linear_regression + forecast](results/advanced_0_7_linear_regression_forecast/20261119-162633) | fixed | rmse | 24.568709 | 24.566650 | 24.156443 | 24.111695 | 23.874428 |
+| [linear_regression + forecast + extreme weather](results/advanced_0_7_linear_regression_forecast_extreme_weather/20261130-220118) | fixed | rmse | 24.535594 | 24.531137 | 24.127458 | 24.079138 | 23.846354 |
+| [linear_regression + forecast + heat](results/advanced_0_7_linear_regression_forecast_heat/20261130-220118) | fixed | rmse | 24.523102 | 24.537530 | 24.143637 | 24.096273 | 23.863398 |
+| [linear_regression + heat](results/advanced_0_7_linear_regression_heat/20261130-220117) | fixed | rmse | 24.551448 | 24.566452 | 24.143067 | 24.095299 | 23.859760 |
 | [linear_regression + weather](results/advanced_0_7_linear_regression_weather/20261113-212615) | fixed | rmse | 24.605495 | 24.644969 | 24.208634 | 24.161579 | 23.918108 |
 | [linear_regression + weather + forecast](results/advanced_0_7_linear_regression_weather_forecast/20261119-162635) | fixed | rmse | 24.588301 | 24.613677 | 24.212568 | 24.164154 | 23.923117 |
 | [logistic_regression](results/advanced_0_7_logistic_regression/20261113-212619) | fixed | log_loss | 0.930236 | 0.920970 | 0.876390 | 0.856842 | 0.841432 |
+| [logistic_regression + extreme weather](results/advanced_0_7_logistic_regression_extreme_weather/20261130-220123) | fixed | log_loss | 0.929050 | 0.919203 | 0.874284 | 0.854527 | 0.839114 |
 | [logistic_regression + forecast](results/advanced_0_7_logistic_regression_forecast/20261119-162644) | fixed | log_loss | 0.929791 | 0.920103 | 0.875706 | 0.856061 | 0.840557 |
+| [logistic_regression + forecast + extreme weather](results/advanced_0_7_logistic_regression_forecast_extreme_weather/20261130-220124) | fixed | log_loss | 0.928626 | 0.919090 | 0.874963 | 0.855189 | 0.839865 |
+| [logistic_regression + forecast + heat](results/advanced_0_7_logistic_regression_forecast_heat/20261130-220124) | fixed | log_loss | 0.928835 | 0.919297 | 0.875492 | 0.855815 | 0.840614 |
+| [logistic_regression + heat](results/advanced_0_7_logistic_regression_heat/20261130-220123) | fixed | log_loss | 0.928059 | 0.919169 | 0.874780 | 0.855003 | 0.839691 |
 | [logistic_regression + weather](results/advanced_0_7_logistic_regression_weather/20261113-212624) | fixed | log_loss | 0.931270 | 0.924145 | 0.877911 | 0.857848 | 0.842388 |
 | [logistic_regression + weather + forecast](results/advanced_0_7_logistic_regression_weather_forecast/20261119-162651) | fixed | log_loss | 0.931855 | 0.924428 | 0.878428 | 0.858195 | 0.842820 |
 | [training_mean](results/advanced_0_7_training_mean/20261113-212613) | fixed | rmse | 25.423325 | 25.431851 | 25.403242 | 25.404544 | 25.404926 |
 | [xgboost](results/advanced_0_7_xgboost/20261113-212830) | fixed | rmse | 24.478576 | 24.484618 | 24.085617 | 23.999789 | 23.697279 |
 | [xgboost_classifier](results/advanced_0_7_xgboost_classifier/20261113-212944) | fixed | log_loss | 0.920912 | 0.911975 | 0.865809 | 0.848441 | 0.831868 |
+| [xgboost_classifier + extreme weather](results/advanced_0_7_xgboost_classifier_extreme_weather/20261130-220322) | fixed | log_loss | 0.919125 | 0.909509 | 0.862030 | 0.847379 | 0.830399 |
 | [xgboost_classifier + forecast](results/advanced_0_7_xgboost_classifier_forecast/20261119-163020) | fixed | log_loss | 0.920114 | 0.910251 | 0.868163 | 0.849405 | 0.831858 |
+| [xgboost_classifier + forecast + extreme weather](results/advanced_0_7_xgboost_classifier_forecast_extreme_weather/20261130-220445) | fixed | log_loss | 0.919275 | 0.909199 | 0.868086 | 0.849420 | 0.831575 |
+| [xgboost_classifier + forecast + heat](results/advanced_0_7_xgboost_classifier_forecast_heat/20261130-220444) | fixed | log_loss | 0.919636 | 0.909817 | 0.868796 | 0.850259 | 0.832352 |
+| [xgboost_classifier + heat](results/advanced_0_7_xgboost_classifier_heat/20261130-220322) | fixed | log_loss | 0.918520 | 0.909980 | 0.862945 | 0.848469 | 0.831532 |
 | [xgboost_classifier + weather](results/advanced_0_7_xgboost_classifier_weather/20261113-213111) | fixed | log_loss | 0.920159 | 0.913658 | 0.869298 | 0.850174 | 0.833422 |
 | [xgboost_classifier + weather + forecast](results/advanced_0_7_xgboost_classifier_weather_forecast/20261119-163115) | fixed | log_loss | 0.920630 | 0.912798 | 0.870900 | 0.851810 | 0.834791 |
+| [xgboost + extreme weather](results/advanced_0_7_xgboost_extreme_weather/20261130-220210) | fixed | rmse | 24.437286 | 24.399524 | 23.926742 | 23.946047 | 23.590446 |
 | [xgboost + forecast](results/advanced_0_7_xgboost_forecast/20261119-162741) | fixed | rmse | 24.455409 | 24.423039 | 24.119006 | 23.972568 | 23.705033 |
+| [xgboost + forecast + extreme weather](results/advanced_0_7_xgboost_forecast_extreme_weather/20261130-220220) | fixed | rmse | 24.462381 | 24.405218 | 24.075256 | 23.951925 | 23.677583 |
+| [xgboost + forecast + heat](results/advanced_0_7_xgboost_forecast_heat/20261130-220220) | fixed | rmse | 24.455742 | 24.415733 | 24.137947 | 23.980254 | 23.701365 |
+| [xgboost + heat](results/advanced_0_7_xgboost_heat/20261130-220209) | fixed | rmse | 24.403031 | 24.421067 | 23.979309 | 23.971044 | 23.627727 |
 | [xgboost + weather](results/advanced_0_7_xgboost_weather/20261113-212859) | fixed | rmse | 24.445143 | 24.478797 | 24.209807 | 24.065709 | 23.766262 |
 | [xgboost + weather + forecast](results/advanced_0_7_xgboost_weather_forecast/20261119-162757) | fixed | rmse | 24.449038 | 24.471733 | 24.221998 | 24.057736 | 23.787437 |
 
@@ -612,28 +924,60 @@ Scores use the five committed CV week folds. A difference is a run's score minus
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [lightgbm](results/advanced_0_8_lightgbm/20261113-221438) | 20 | rmse | 24.521828 | 24.555725 | 24.118380 | 24.022716 | 23.776330 |
 | [lightgbm_classifier](results/advanced_0_8_lightgbm_classifier/20261113-230146) | 20 | log_loss | 0.924414 | 0.915752 | 0.868344 | 0.845636 | 0.833885 |
+| [lightgbm_classifier + extreme weather](results/advanced_0_8_lightgbm_classifier_extreme_weather/20261201-003203) | 20 | log_loss | 0.920164 | 0.912938 | 0.865420 | 0.843272 | 0.828106 |
 | [lightgbm_classifier + forecast](results/advanced_0_8_lightgbm_classifier_forecast/20261119-183411) | 20 | log_loss | 0.923411 | 0.912694 | 0.867925 | 0.848411 | 0.832955 |
+| [lightgbm_classifier + forecast + extreme weather](results/advanced_0_8_lightgbm_classifier_forecast_extreme_weather/20261201-014402) | 20 | log_loss | 0.922592 | 0.912004 | 0.867393 | 0.848365 | 0.832712 |
+| [lightgbm_classifier + forecast + heat](results/advanced_0_8_lightgbm_classifier_forecast_heat/20261201-014131) | 20 | log_loss | 0.922577 | 0.912783 | 0.868002 | 0.848661 | 0.833124 |
+| [lightgbm_classifier + heat](results/advanced_0_8_lightgbm_classifier_heat/20261201-003557) | 20 | log_loss | 0.919879 | 0.912717 | 0.866271 | 0.843897 | 0.831236 |
 | [lightgbm_classifier + weather](results/advanced_0_8_lightgbm_classifier_weather/20261114-000751) | 20 | log_loss | 0.922686 | 0.915433 | 0.870172 | 0.849489 | 0.833584 |
 | [lightgbm_classifier + weather + forecast](results/advanced_0_8_lightgbm_classifier_weather_forecast/20261119-191602) | 20 | log_loss | 0.923066 | 0.914795 | 0.869869 | 0.850357 | 0.834324 |
+| [lightgbm + extreme weather](results/advanced_0_8_lightgbm_extreme_weather/20261130-225724) | 20 | rmse | 24.514058 | 24.454957 | 23.988804 | 23.904859 | 23.628350 |
 | [lightgbm + forecast](results/advanced_0_8_lightgbm_forecast/20261119-171241) | 20 | rmse | 24.546744 | 24.558150 | 24.085562 | 24.037148 | 23.753036 |
+| [lightgbm + forecast + extreme weather](results/advanced_0_8_lightgbm_forecast_extreme_weather/20261130-233300) | 20 | rmse | 24.538512 | 24.478811 | 24.137792 | 24.061074 | 23.825034 |
+| [lightgbm + forecast + heat](results/advanced_0_8_lightgbm_forecast_heat/20261130-233250) | 20 | rmse | 24.586310 | 24.571733 | 24.137977 | 24.071750 | 23.820663 |
+| [lightgbm + heat](results/advanced_0_8_lightgbm_heat/20261130-225943) | 20 | rmse | 24.466983 | 24.535616 | 24.041520 | 23.904768 | 23.695590 |
 | [lightgbm + weather](results/advanced_0_8_lightgbm_weather/20261113-223957) | 20 | rmse | 24.545003 | 24.574248 | 24.131414 | 24.071326 | 23.822866 |
 | [lightgbm + weather + forecast](results/advanced_0_8_lightgbm_weather_forecast/20261119-173139) | 20 | rmse | 24.527007 | 24.589642 | 24.173748 | 24.130543 | 23.852086 |
 | [random_forest](results/advanced_0_8_random_forest/20261126-061407) | 20 | rmse | 24.541963 | 24.573545 | 24.110140 | 24.016068 | 23.742227 |
 | [random_forest_classifier](results/advanced_0_8_random_forest_classifier/20261126-071823) | 20 | log_loss | 0.923704 | 0.915227 | 0.871177 | 0.850910 | 0.834459 |
+| [random_forest_classifier + extreme weather](results/advanced_0_8_random_forest_classifier_extreme_weather/20261201-014902) | 20 | log_loss | 0.922772 | 0.913545 | 0.869001 | 0.848068 | 0.832520 |
 | [random_forest_classifier + forecast](results/advanced_0_8_random_forest_classifier_forecast/20261126-160052) | 20 | log_loss | 0.929252 | 0.918336 | 0.874989 | 0.855278 | 0.839864 |
+| [random_forest_classifier + forecast + extreme weather](results/advanced_0_8_random_forest_classifier_forecast_extreme_weather/20261201-081518) | 20 | log_loss | 0.929661 | 0.918758 | 0.874889 | 0.855193 | 0.839095 |
+| [random_forest_classifier + forecast + heat](results/advanced_0_8_random_forest_classifier_forecast_heat/20261201-081032) | 20 | log_loss | 0.929878 | 0.918720 | 0.875385 | 0.855905 | 0.840221 |
+| [random_forest_classifier + heat](results/advanced_0_8_random_forest_classifier_heat/20261201-015427) | 20 | log_loss | 0.922630 | 0.914527 | 0.870585 | 0.849013 | 0.834372 |
 | [random_forest_classifier + weather](results/advanced_0_8_random_forest_classifier_weather/20261126-153230) | 20 | log_loss | 0.930372 | 0.922410 | 0.876284 | 0.856890 | 0.840368 |
 | [random_forest_classifier + weather + forecast](results/advanced_0_8_random_forest_classifier_weather_forecast/20261126-213700) | 20 | log_loss | 0.929666 | 0.919835 | 0.877317 | 0.856546 | 0.840932 |
+| [random_forest + extreme weather](results/advanced_0_8_random_forest_extreme_weather/20261201-012330) | 20 | rmse | 24.513122 | 24.526812 | 23.959783 | 23.844720 | 23.607353 |
 | [random_forest + forecast](results/advanced_0_8_random_forest_forecast/20261126-143658) | 20 | rmse | 24.617111 | 24.564299 | 24.131419 | 24.134095 | 23.830043 |
+| [random_forest + forecast + extreme weather](results/advanced_0_8_random_forest_forecast_extreme_weather/20261201-065000) | 20 | rmse | 24.597935 | 24.552996 | 24.111522 | 24.110168 | 23.829463 |
+| [random_forest + forecast + heat](results/advanced_0_8_random_forest_forecast_heat/20261201-064446) | 20 | rmse | 24.584030 | 24.572812 | 24.136361 | 24.115218 | 23.842850 |
+| [random_forest + heat](results/advanced_0_8_random_forest_heat/20261201-012644) | 20 | rmse | 24.504551 | 24.487284 | 23.971303 | 23.904361 | 23.658410 |
 | [random_forest + weather](results/advanced_0_8_random_forest_weather/20261126-144031) | 20 | rmse | 24.625680 | 24.667650 | 24.265705 | 24.167938 | 23.971957 |
 | [random_forest + weather + forecast](results/advanced_0_8_random_forest_weather_forecast/20261126-200653) | 20 | rmse | 24.624051 | 24.635137 | 24.197429 | 24.150751 | 23.901296 |
 | [svr](results/advanced_0_8_svr/20261126-094747) | 20 | rmse | 24.933888 | 24.941791 | 24.408421 | 24.347279 | 24.060302 |
+| [svr + extreme weather](results/advanced_0_8_svr_extreme_weather/20261201-033621) | 20 | rmse | 24.876207 | 24.862478 | 24.314549 | 24.263584 | 23.987594 |
 | [svr + forecast](results/advanced_0_8_svr_forecast/20261126-151704) | 20 | rmse | 24.805286 | 24.850874 | 24.334497 | 24.293336 | 24.038993 |
+| [svr + forecast + extreme weather](results/advanced_0_8_svr_forecast_extreme_weather/20261201-090727) | 20 | rmse | 24.770403 | 24.758707 | 24.303979 | 24.268677 | 24.020969 |
+| [svr + forecast + heat](results/advanced_0_8_svr_forecast_heat/20261201-090952) | 20 | rmse | 24.775853 | 24.824224 | 24.320021 | 24.286457 | 24.035871 |
+| [svr + heat](results/advanced_0_8_svr_heat/20261201-033249) | 20 | rmse | 24.862521 | 24.851583 | 24.321854 | 24.277239 | 24.000441 |
 | [svr + weather](results/advanced_0_8_svr_weather/20261126-160521) | 20 | rmse | 24.866806 | 24.952915 | 24.336317 | 24.292033 | 24.032162 |
 | [svr + weather + forecast](results/advanced_0_8_svr_weather_forecast/20261126-180727) | 20 | rmse | 24.843239 | 24.915696 | 24.461719 | 24.428893 | 24.141815 |
 | [xgboost](results/advanced_0_8_xgboost/20261113-224228) | 20 | rmse | 24.508199 | 24.520966 | 24.081305 | 24.000247 | 23.692860 |
 | [xgboost_classifier](results/advanced_0_8_xgboost_classifier/20261114-001244) | 20 | log_loss | 0.920901 | 0.912369 | 0.867531 | 0.847626 | 0.832320 |
+| [xgboost_classifier + extreme weather](results/advanced_0_8_xgboost_classifier_extreme_weather/20261201-010053) | 20 | log_loss | 0.919873 | 0.908847 | 0.863907 | 0.844609 | 0.828925 |
+| [xgboost_classifier + forecast](results/advanced_0_8_xgboost_classifier_forecast/20261201-032236) | 20 | log_loss | 0.920588 | 0.910120 | 0.865498 | 0.846253 | 0.830741 |
+| [xgboost_classifier + forecast + extreme weather](results/advanced_0_8_xgboost_classifier_forecast_extreme_weather/20261201-023723) | 20 | log_loss | 0.919532 | 0.909339 | 0.865439 | 0.846290 | 0.830582 |
+| [xgboost_classifier + forecast + heat](results/advanced_0_8_xgboost_classifier_forecast_heat/20261201-024500) | 20 | log_loss | 0.919787 | 0.910035 | 0.866074 | 0.846681 | 0.831012 |
+| [xgboost_classifier + heat](results/advanced_0_8_xgboost_classifier_heat/20261201-011406) | 20 | log_loss | 0.919291 | 0.910084 | 0.864933 | 0.845248 | 0.829718 |
 | [xgboost_classifier + weather](results/advanced_0_8_xgboost_classifier_weather/20261114-013919) | 20 | log_loss | 0.920159 | 0.913658 | 0.866848 | 0.847307 | 0.831830 |
+| [xgboost_classifier + weather + forecast](results/advanced_0_8_xgboost_classifier_weather_forecast/20261201-042550) | 20 | log_loss | 0.920761 | 0.912274 | 0.867050 | 0.847856 | 0.832221 |
+| [xgboost + extreme weather](results/advanced_0_8_xgboost_extreme_weather/20261130-231858) | 20 | rmse | 24.433296 | 24.419004 | 23.932891 | 23.870864 | 23.574959 |
+| [xgboost + forecast](results/advanced_0_8_xgboost_forecast/20261201-003708) | 20 | rmse | 24.477675 | 24.495848 | 23.990341 | 23.965877 | 23.695489 |
+| [xgboost + forecast + extreme weather](results/advanced_0_8_xgboost_forecast_extreme_weather/20261201-001001) | 20 | rmse | 24.467448 | 24.426537 | 23.963173 | 23.955217 | 23.681965 |
+| [xgboost + forecast + heat](results/advanced_0_8_xgboost_forecast_heat/20261201-000729) | 20 | rmse | 24.467924 | 24.439252 | 23.983261 | 23.971810 | 23.701795 |
+| [xgboost + heat](results/advanced_0_8_xgboost_heat/20261130-232117) | 20 | rmse | 24.423873 | 24.439671 | 23.944430 | 23.891120 | 23.609910 |
 | [xgboost + weather](results/advanced_0_8_xgboost_weather/20261113-233729) | 20 | rmse | 24.469813 | 24.486058 | 24.077068 | 24.065709 | 23.766262 |
+| [xgboost + weather + forecast](results/advanced_0_8_xgboost_weather_forecast/20261201-010536) | 20 | rmse | 24.418160 | 24.499521 | 24.088223 | 24.056152 | 23.780652 |
 
 #### Smallest differences by step, task and horizon (same folds for both runs)
 
@@ -649,13 +993,23 @@ Scores use the five committed CV week folds. A difference is a run's score minus
 | 0.7 | severity | exploratory | 20min | xgboost_classifier | recorded_route | weather |  | -0.003986 | 5 | True | False | [folds](results/advanced_0_7_xgboost_classifier_weather_recorded_route/20261113-213135/paired_vs_base.csv) |
 | 0.7 | severity | exploratory | 24h | lightgbm_classifier | recorded_route | forecast |  | -0.004121 | 5 | True | False | [folds](results/advanced_0_7_lightgbm_classifier_forecast_recorded_route/20261119-162958/paired_vs_base.csv) |
 | 0.7 | severity | exploratory | 6h | xgboost_classifier | recorded_route | weather_forecast |  | -0.004022 | 5 | True | False | [folds](results/advanced_0_7_xgboost_classifier_weather_forecast_recorded_route/20261119-163150/paired_vs_base.csv) |
+| 0.8 | delay | exploratory | 0min | lightgbm | auto_groups | forecast_extreme_weather |  | -0.413220 | 4 | True | True | [folds](results/advanced_0_8_lightgbm_forecast_extreme_weather_auto_groups/20261201-020539/paired_vs_base.csv) |
+| 0.8 | delay | exploratory | 1h | lightgbm | auto_groups | forecast_heat |  | -0.364173 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_forecast_heat_auto_groups/20261201-020909/paired_vs_base.csv) |
+| 0.8 | delay | exploratory | 20min | lightgbm | auto_groups | forecast_extreme_weather |  | -0.369455 | 4 | True | True | [folds](results/advanced_0_8_lightgbm_forecast_extreme_weather_auto_groups/20261201-020539/paired_vs_base.csv) |
+| 0.8 | delay | exploratory | 24h | lightgbm | auto_groups | forecast_heat |  | -0.290708 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_forecast_heat_auto_groups/20261201-020909/paired_vs_base.csv) |
+| 0.8 | delay | exploratory | 6h | lightgbm | auto_groups | forecast_heat |  | -0.378323 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_forecast_heat_auto_groups/20261201-020909/paired_vs_base.csv) |
 | 0.8 | delay | nested | 0min | lightgbm | auto_groups | weather |  | -0.429845 | 4 | True | True | [folds](results/advanced_0_8_lightgbm_weather_auto_groups/20261123-235912/paired_vs_base.csv) |
 | 0.8 | delay | nested | 1h | lightgbm | auto_groups | weather |  | -0.385901 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_weather_auto_groups/20261123-235912/paired_vs_base.csv) |
 | 0.8 | delay | nested | 20min | lightgbm | auto_groups | weather |  | -0.422638 | 4 | True | True | [folds](results/advanced_0_8_lightgbm_weather_auto_groups/20261123-235912/paired_vs_base.csv) |
 | 0.8 | delay | nested | 24h | lightgbm | auto_groups | weather |  | -0.246184 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_weather_auto_groups/20261123-235912/paired_vs_base.csv) |
 | 0.8 | delay | nested | 6h | lightgbm | auto_groups | forecast |  | -0.393689 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_forecast_auto_groups/20261124-000146/paired_vs_base.csv) |
-| 0.8 | severity | nested | 0min | xgboost_classifier | auto_groups | weather |  | -0.014120 | 5 | True | True | [folds](results/advanced_0_8_xgboost_classifier_weather_auto_groups/20261124-054102/paired_vs_base.csv) |
-| 0.8 | severity | nested | 1h | lightgbm_classifier | auto_groups | weather |  | -0.012686 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_classifier_weather_auto_groups/20261124-022127/paired_vs_base.csv) |
+| 0.8 | severity | exploratory | 0min | lightgbm_classifier | auto_groups | forecast_heat |  | -0.012585 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_classifier_forecast_heat_auto_groups/20261201-044153/paired_vs_base.csv) |
+| 0.8 | severity | exploratory | 1h | lightgbm_classifier | auto_groups | heat |  | -0.012026 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_classifier_heat_auto_groups/20261201-023149/paired_vs_base.csv) |
+| 0.8 | severity | exploratory | 20min | lightgbm_classifier | auto_groups | forecast_heat |  | -0.013071 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_classifier_forecast_heat_auto_groups/20261201-044153/paired_vs_base.csv) |
+| 0.8 | severity | exploratory | 24h | lightgbm_classifier | auto_groups | forecast_heat |  | -0.006970 | 5 | True | False | [folds](results/advanced_0_8_lightgbm_classifier_forecast_heat_auto_groups/20261201-044153/paired_vs_base.csv) |
+| 0.8 | severity | exploratory | 6h | lightgbm_classifier | auto_groups | extreme_weather |  | -0.009611 | 5 | True | False | [folds](results/advanced_0_8_lightgbm_classifier_extreme_weather_auto_groups/20261201-022627/paired_vs_base.csv) |
+| 0.8 | severity | nested | 0min | xgboost_classifier | auto_groups | weather_forecast |  | -0.017024 | 5 | True | True | [folds](results/advanced_0_8_xgboost_classifier_weather_forecast_auto_groups/20261201-132950/paired_vs_base.csv) |
+| 0.8 | severity | nested | 1h | xgboost_classifier | auto_groups | weather_forecast |  | -0.012838 | 5 | True | True | [folds](results/advanced_0_8_xgboost_classifier_weather_forecast_auto_groups/20261201-132950/paired_vs_base.csv) |
 | 0.8 | severity | nested | 20min | lightgbm_classifier | auto_groups | weather_forecast |  | -0.015494 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_classifier_weather_forecast_auto_groups/20261124-031730/paired_vs_base.csv) |
 | 0.8 | severity | nested | 24h | lightgbm_classifier | auto_groups | weather_forecast |  | -0.007470 | 5 | True | False | [folds](results/advanced_0_8_lightgbm_classifier_weather_forecast_auto_groups/20261124-031730/paired_vs_base.csv) |
 | 0.8 | severity | nested | 6h | lightgbm_classifier | auto_groups | railway |  | -0.014266 | 5 | True | True | [folds](results/advanced_0_8_lightgbm_classifier_auto_groups/20261114-040128/paired_vs_base.csv) |
@@ -705,6 +1059,26 @@ Scores use the five committed CV week folds. A difference is a run's score minus
 | 1.5 | severity | exploratory | 20min | lightgbm_classifier | weather_extremes | weather_forecast |  | -0.008230 | 4 | True | False | [folds](results/advanced_1_5_lightgbm_classifier_weather_forecast_weather_extremes/20261119-230300/paired_vs_base.csv) |
 | 1.5 | severity | exploratory | 24h | lightgbm_classifier | weather_extremes | forecast |  | -0.008232 | 4 | True | False | [folds](results/advanced_1_5_lightgbm_classifier_forecast_weather_extremes/20261119-230258/paired_vs_base.csv) |
 | 1.5 | severity | exploratory | 6h | lightgbm_classifier | weather_extremes | weather_forecast |  | -0.000732 | 3 | False | False | [folds](results/advanced_1_5_lightgbm_classifier_weather_forecast_weather_extremes/20261119-230300/paired_vs_base.csv) |
+| 11.8 | delay | exploratory | 0min | linear_regression | drop_month | weather_forecast_heat_extreme_weather | full | -0.051927 | 4 | False | False | [folds](results/advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_drop_month/20261202-175213/paired_vs_base.csv) |
+| 11.8 | delay | exploratory | 0min | lightgbm | add_current_delay | weather_forecast_heat_extreme_weather | timetable-only | -0.920649 | 5 | True | True | [folds](results/advanced_11_8_lightgbm_weather_forecast_heat_extreme_weather_add_current_delay/20261202-181331/paired_vs_base.csv) |
+| 11.8 | delay | exploratory | 1h | linear_regression | drop_month | weather_forecast_heat_extreme_weather | full | -0.065639 | 5 | False | False | [folds](results/advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_drop_month/20261202-175213/paired_vs_base.csv) |
+| 11.8 | delay | exploratory | 1h | linear_regression | add_service_mean_delay_min_28d | weather_forecast_heat_extreme_weather | timetable-only | -0.546769 | 5 | True | True | [folds](results/advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_add_service_mean_delay_min_28d/20261202-175047/paired_vs_base.csv) |
+| 11.8 | delay | exploratory | 20min | linear_regression | drop_month | weather_forecast_heat_extreme_weather | full | -0.058545 | 5 | False | False | [folds](results/advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_drop_month/20261202-175213/paired_vs_base.csv) |
+| 11.8 | delay | exploratory | 20min | lightgbm | add_current_delay | weather_forecast_heat_extreme_weather | timetable-only | -0.592039 | 5 | True | True | [folds](results/advanced_11_8_lightgbm_weather_forecast_heat_extreme_weather_add_current_delay/20261202-181331/paired_vs_base.csv) |
+| 11.8 | delay | exploratory | 24h | linear_regression | drop_month | weather_forecast_heat_extreme_weather | full | -0.091834 | 5 | False | False | [folds](results/advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_drop_month/20261202-175213/paired_vs_base.csv) |
+| 11.8 | delay | exploratory | 24h | linear_regression | add_service_mean_delay_min_28d | weather_forecast_heat_extreme_weather | timetable-only | -0.484857 | 5 | True | True | [folds](results/advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_add_service_mean_delay_min_28d/20261202-175047/paired_vs_base.csv) |
+| 11.8 | delay | exploratory | 6h | linear_regression | drop_month | weather_forecast_heat_extreme_weather | full | -0.068418 | 5 | False | False | [folds](results/advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_drop_month/20261202-175213/paired_vs_base.csv) |
+| 11.8 | delay | exploratory | 6h | linear_regression | add_service_mean_delay_min_28d | weather_forecast_heat_extreme_weather | timetable-only | -0.550519 | 5 | True | True | [folds](results/advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_add_service_mean_delay_min_28d/20261202-175047/paired_vs_base.csv) |
+| 11.8 | severity | exploratory | 0min | logistic_regression | drop_route_id | weather_forecast_heat_extreme_weather | full | -0.002500 | 4 | False | False | [folds](results/advanced_11_8_logistic_regression_weather_forecast_heat_extreme_weather_drop_route_id/20261202-181019/paired_vs_base.csv) |
+| 11.8 | severity | exploratory | 0min | lightgbm_classifier | add_current_delay | weather_forecast_heat_extreme_weather | timetable-only | -0.027326 | 5 | True | True | [folds](results/advanced_11_8_lightgbm_classifier_weather_forecast_heat_extreme_weather_add_current_delay/20261202-182533/paired_vs_base.csv) |
+| 11.8 | severity | exploratory | 1h | logistic_regression | drop_route_id | weather_forecast_heat_extreme_weather | full | -0.002730 | 5 | False | False | [folds](results/advanced_11_8_logistic_regression_weather_forecast_heat_extreme_weather_drop_route_id/20261202-181019/paired_vs_base.csv) |
+| 11.8 | severity | exploratory | 1h | logistic_regression | add_service_mean_delay_min_28d | weather_forecast_heat_extreme_weather | timetable-only | -0.019929 | 5 | True | True | [folds](results/advanced_11_8_logistic_regression_weather_forecast_heat_extreme_weather_add_service_mean_delay_min_28d/20261202-175234/paired_vs_base.csv) |
+| 11.8 | severity | exploratory | 20min | logistic_regression | drop_route_id | weather_forecast_heat_extreme_weather | full | -0.003119 | 5 | True | False | [folds](results/advanced_11_8_logistic_regression_weather_forecast_heat_extreme_weather_drop_route_id/20261202-181019/paired_vs_base.csv) |
+| 11.8 | severity | exploratory | 20min | logistic_regression | add_service_mean_delay_min_28d | weather_forecast_heat_extreme_weather | timetable-only | -0.020279 | 5 | True | True | [folds](results/advanced_11_8_logistic_regression_weather_forecast_heat_extreme_weather_add_service_mean_delay_min_28d/20261202-175234/paired_vs_base.csv) |
+| 11.8 | severity | exploratory | 24h | logistic_regression | drop_month | weather_forecast_heat_extreme_weather | full | -0.003564 | 4 | True | False | [folds](results/advanced_11_8_logistic_regression_weather_forecast_heat_extreme_weather_drop_month/20261202-181136/paired_vs_base.csv) |
+| 11.8 | severity | exploratory | 24h | logistic_regression | add_hour | weather_forecast_heat_extreme_weather | timetable-only | -0.017517 | 5 | True | True | [folds](results/advanced_11_8_logistic_regression_weather_forecast_heat_extreme_weather_add_hour/20261202-175255/paired_vs_base.csv) |
+| 11.8 | severity | exploratory | 6h | logistic_regression | drop_group_temperature | weather_forecast_heat_extreme_weather | full | -0.002356 | 5 | False | False | [folds](results/advanced_11_8_logistic_regression_weather_forecast_heat_extreme_weather_drop_group_temperature/20261202-181218/paired_vs_base.csv) |
+| 11.8 | severity | exploratory | 6h | logistic_regression | add_service_mean_delay_min_28d | weather_forecast_heat_extreme_weather | timetable-only | -0.019721 | 5 | True | True | [folds](results/advanced_11_8_logistic_regression_weather_forecast_heat_extreme_weather_add_service_mean_delay_min_28d/20261202-175234/paired_vs_base.csv) |
 | 2.1 | delay | exploratory | 0min | linear_regression | recent_reliability | railway |  | -0.383250 | 5 | True | True | [folds](results/advanced_2_1_linear_regression_recent_reliability/20261114-082052/paired_vs_base.csv) |
 | 2.1 | delay | exploratory | 1h | linear_regression | recent_reliability | railway |  | -0.392831 | 5 | True | True | [folds](results/advanced_2_1_linear_regression_recent_reliability/20261114-082052/paired_vs_base.csv) |
 | 2.1 | delay | exploratory | 20min | linear_regression | recent_reliability | railway |  | -0.395945 | 5 | True | True | [folds](results/advanced_2_1_linear_regression_recent_reliability/20261114-082052/paired_vs_base.csv) |
@@ -809,15 +1183,15 @@ Scores use the five committed CV week folds. A difference is a run's score minus
 | 4.3 | severity | exploratory | 0min | lightgbm_classifier | cancellation_then_ordinal | weather |  | +0.001280 | 1 | False | False | [folds](results/advanced_4_3_lightgbm_classifier_weather_cancellation_then_ordinal/20261114-093557/paired_vs_base.csv) |
 | 4.3 | severity | exploratory | 1h | lightgbm_classifier | cancellation_then_ordinal | weather_forecast |  | +0.000853 | 1 | False | False | [folds](results/advanced_4_3_lightgbm_classifier_weather_forecast_cancellation_then_ordinal/20261120-010802/paired_vs_base.csv) |
 | 4.3 | severity | exploratory | 20min | lightgbm_classifier | cancellation_then_ordinal | weather |  | +0.000391 | 2 | False | False | [folds](results/advanced_4_3_lightgbm_classifier_weather_cancellation_then_ordinal/20261114-093557/paired_vs_base.csv) |
-| 4.3 | severity | exploratory | 24h | lightgbm_classifier | cancellation_then_ordinal | forecast |  | +0.000484 | 2 | False | False | [folds](results/advanced_4_3_lightgbm_classifier_forecast_cancellation_then_ordinal/20261120-010724/paired_vs_base.csv) |
+| 4.3 | severity | exploratory | 24h | lightgbm_classifier | cancellation_then_ordinal | forecast_heat |  | -0.000017 | 3 | False | False | [folds](results/advanced_4_3_lightgbm_classifier_forecast_heat_cancellation_then_ordinal/20261201-070631/paired_vs_base.csv) |
 | 4.3 | severity | exploratory | 6h | lightgbm_classifier | cancellation_then_ordinal | forecast |  | +0.001407 | 0 | False | False | [folds](results/advanced_4_3_lightgbm_classifier_forecast_cancellation_then_ordinal/20261120-010724/paired_vs_base.csv) |
-| 4.4 | delay | exploratory | 0min | lightgbm | mixture_of_experts | weather_forecast |  | -0.054439 | 4 | False | False | [folds](results/advanced_4_4_lightgbm_weather_forecast_mixture_of_experts/20261120-010933/paired_vs_base.csv) |
-| 4.4 | delay | exploratory | 1h | lightgbm | mixture_of_experts | railway |  | -0.081268 | 5 | False | False | [folds](results/advanced_4_4_lightgbm_mixture_of_experts/20261114-093712/paired_vs_base.csv) |
+| 4.4 | delay | exploratory | 0min | lightgbm | mixture_of_experts | forecast_heat |  | -0.066637 | 4 | False | False | [folds](results/advanced_4_4_lightgbm_forecast_heat_mixture_of_experts/20261201-071021/paired_vs_base.csv) |
+| 4.4 | delay | exploratory | 1h | lightgbm | mixture_of_experts | heat |  | -0.091570 | 4 | False | False | [folds](results/advanced_4_4_lightgbm_heat_mixture_of_experts/20261201-070814/paired_vs_base.csv) |
 | 4.4 | delay | exploratory | 20min | lightgbm | mixture_of_experts | weather_forecast |  | -0.051201 | 4 | False | False | [folds](results/advanced_4_4_lightgbm_weather_forecast_mixture_of_experts/20261120-010933/paired_vs_base.csv) |
-| 4.4 | delay | exploratory | 24h | lightgbm | mixture_of_experts | weather_forecast |  | -0.050354 | 3 | False | False | [folds](results/advanced_4_4_lightgbm_weather_forecast_mixture_of_experts/20261120-010933/paired_vs_base.csv) |
-| 4.4 | delay | exploratory | 6h | lightgbm | mixture_of_experts | railway |  | -0.036355 | 5 | False | False | [folds](results/advanced_4_4_lightgbm_mixture_of_experts/20261114-093712/paired_vs_base.csv) |
+| 4.4 | delay | exploratory | 24h | lightgbm | mixture_of_experts | forecast_extreme_weather |  | -0.055783 | 3 | False | False | [folds](results/advanced_4_4_lightgbm_forecast_extreme_weather_mixture_of_experts/20261201-071133/paired_vs_base.csv) |
+| 4.4 | delay | exploratory | 6h | lightgbm | mixture_of_experts | extreme_weather |  | -0.043037 | 5 | False | False | [folds](results/advanced_4_4_lightgbm_extreme_weather_mixture_of_experts/20261201-070955/paired_vs_base.csv) |
 | 4.5 | delay | exploratory | 0min | lightgbm | change_then_level | weather_forecast |  | +0.003545 | 3 | False | False | [folds](results/advanced_4_5_lightgbm_weather_forecast_change_then_level/20261120-010956/paired_vs_base.csv) |
-| 4.5 | delay | exploratory | 1h | lightgbm | change_then_level | railway |  | -0.009455 | 3 | False | False | [folds](results/advanced_4_5_lightgbm_change_then_level/20261114-093727/paired_vs_base.csv) |
+| 4.5 | delay | exploratory | 1h | lightgbm | change_then_level | heat |  | -0.011535 | 2 | False | False | [folds](results/advanced_4_5_lightgbm_heat_change_then_level/20261201-071044/paired_vs_base.csv) |
 | 4.5 | delay | exploratory | 20min | lightgbm | change_then_level | weather_forecast |  | +0.005027 | 2 | False | False | [folds](results/advanced_4_5_lightgbm_weather_forecast_change_then_level/20261120-010956/paired_vs_base.csv) |
 | 5.1 | delay | exploratory | 0min | lightgbm | plus_catboost | weather |  | -0.063649 | 4 | False | False | [folds](results/advanced_5_1_lightgbm_weather_plus_catboost/20261115-055728/paired_vs_base.csv) |
 | 5.1 | delay | exploratory | 1h | lightgbm | plus_linear | weather |  | -0.104592 | 3 | True | True | [folds](results/advanced_5_1_lightgbm_weather_plus_linear/20261115-055728/paired_vs_base.csv) |
@@ -827,8 +1201,8 @@ Scores use the five committed CV week folds. A difference is a run's score minus
 | 5.1 | severity | exploratory | 0min | lightgbm_classifier | plus_catboost | weather |  | -0.003296 | 4 | True | False | [folds](results/advanced_5_1_lightgbm_classifier_weather_plus_catboost/20261115-055729/paired_vs_base.csv) |
 | 5.1 | severity | exploratory | 1h | lightgbm_classifier | plus_catboost | weather |  | -0.003655 | 5 | True | False | [folds](results/advanced_5_1_lightgbm_classifier_weather_plus_catboost/20261115-055729/paired_vs_base.csv) |
 | 5.1 | severity | exploratory | 20min | lightgbm_classifier | plus_catboost | weather |  | -0.004283 | 5 | True | False | [folds](results/advanced_5_1_lightgbm_classifier_weather_plus_catboost/20261115-055729/paired_vs_base.csv) |
-| 5.1 | severity | exploratory | 24h | lightgbm_classifier | plus_catboost | weather |  | -0.001245 | 4 | False | False | [folds](results/advanced_5_1_lightgbm_classifier_weather_plus_catboost/20261115-055729/paired_vs_base.csv) |
-| 5.1 | severity | exploratory | 6h | lightgbm_classifier | geometric | railway |  | -0.000596 | 4 | False | False | [folds](results/advanced_5_1_lightgbm_classifier_geometric/20261115-055728/paired_vs_base.csv) |
+| 5.1 | severity | exploratory | 24h | lightgbm_classifier | geometric | heat |  | -0.001314 | 4 | False | False | [folds](results/advanced_5_1_lightgbm_classifier_heat_geometric/20261201-080217/paired_vs_base.csv) |
+| 5.1 | severity | exploratory | 6h | lightgbm_classifier | geometric | heat |  | -0.000826 | 3 | False | False | [folds](results/advanced_5_1_lightgbm_classifier_heat_geometric/20261201-080217/paired_vs_base.csv) |
 | 5.2 | delay | exploratory | 0min | xgboost | top5_flat | railway |  | -0.044814 | 5 | False | False | [folds](results/advanced_5_2_xgboost_top5_flat/20261115-055915/paired_vs_base.csv) |
 | 5.2 | delay | exploratory | 1h | xgboost | top5_flat | weather_forecast |  | -0.121145 | 5 | True | True | [folds](results/advanced_5_2_xgboost_weather_forecast_top5_flat/20261120-020725/paired_vs_base.csv) |
 | 5.2 | delay | exploratory | 20min | lightgbm | top5_flat | forecast |  | -0.057763 | 5 | False | False | [folds](results/advanced_5_2_lightgbm_forecast_top5_flat/20261120-020115/paired_vs_base.csv) |
@@ -857,17 +1231,17 @@ Scores use the five committed CV week folds. A difference is a run's score minus
 | 5.3 | severity | exploratory | 0min | lightgbm_classifier | greedy | weather |  | -0.002335 | 4 | False | False | [folds](results/advanced_5_3_lightgbm_classifier_weather_greedy/20261115-063353/paired_vs_base.csv) |
 | 5.3 | severity | exploratory | 1h | lightgbm_classifier | greedy | weather_forecast |  | -0.003104 | 5 | True | False | [folds](results/advanced_5_3_lightgbm_classifier_weather_forecast_greedy/20261120-024405/paired_vs_base.csv) |
 | 5.3 | severity | exploratory | 20min | lightgbm_classifier | greedy | weather_forecast |  | -0.003592 | 5 | True | False | [folds](results/advanced_5_3_lightgbm_classifier_weather_forecast_greedy/20261120-024405/paired_vs_base.csv) |
-| 5.3 | severity | exploratory | 24h | lightgbm_classifier | greedy | weather_forecast |  | -0.000881 | 3 | False | False | [folds](results/advanced_5_3_lightgbm_classifier_weather_forecast_greedy/20261120-024405/paired_vs_base.csv) |
-| 5.3 | severity | exploratory | 6h | lightgbm_classifier | greedy | railway |  | -0.000368 | 4 | False | False | [folds](results/advanced_5_3_lightgbm_classifier_greedy/20261115-062543/paired_vs_base.csv) |
+| 5.3 | severity | exploratory | 24h | lightgbm_classifier | greedy | heat |  | -0.000988 | 4 | False | False | [folds](results/advanced_5_3_lightgbm_classifier_heat_greedy/20261201-072523/paired_vs_base.csv) |
+| 5.3 | severity | exploratory | 6h | lightgbm_classifier | greedy | heat |  | -0.000443 | 3 | False | False | [folds](results/advanced_5_3_lightgbm_classifier_heat_greedy/20261201-072523/paired_vs_base.csv) |
 | 5.4 | delay | exploratory | 0min | lightgbm | stack | weather |  | -0.037648 | 4 | False | False | [folds](results/advanced_5_4_lightgbm_weather_stack/20261115-063702/paired_vs_base.csv) |
 | 5.4 | delay | exploratory | 1h | lightgbm | stack | weather |  | -0.118885 | 4 | True | True | [folds](results/advanced_5_4_lightgbm_weather_stack/20261115-063702/paired_vs_base.csv) |
 | 5.4 | delay | exploratory | 20min | lightgbm | stack | weather |  | -0.082396 | 4 | False | False | [folds](results/advanced_5_4_lightgbm_weather_stack/20261115-063702/paired_vs_base.csv) |
-| 5.4 | delay | exploratory | 24h | lightgbm | stack | weather_forecast |  | -0.043530 | 3 | False | False | [folds](results/advanced_5_4_lightgbm_weather_forecast_stack/20261120-024808/paired_vs_base.csv) |
+| 5.4 | delay | exploratory | 24h | lightgbm | stack | forecast_heat |  | -0.050495 | 4 | False | False | [folds](results/advanced_5_4_lightgbm_forecast_heat_stack/20261201-075802/paired_vs_base.csv) |
 | 5.4 | delay | exploratory | 6h | lightgbm | stack | weather_forecast |  | -0.010000 | 3 | False | False | [folds](results/advanced_5_4_lightgbm_weather_forecast_stack/20261120-024808/paired_vs_base.csv) |
 | 5.4 | severity | exploratory | 0min | lightgbm_classifier | stack | weather |  | +0.000477 | 3 | False | False | [folds](results/advanced_5_4_lightgbm_classifier_weather_stack/20261115-065142/paired_vs_base.csv) |
-| 5.4 | severity | exploratory | 1h | lightgbm_classifier | stack | weather_forecast |  | -0.000122 | 3 | False | False | [folds](results/advanced_5_4_lightgbm_classifier_weather_forecast_stack/20261120-030753/paired_vs_base.csv) |
+| 5.4 | severity | exploratory | 1h | lightgbm_classifier | stack | forecast_heat |  | -0.000264 | 3 | False | False | [folds](results/advanced_5_4_lightgbm_classifier_forecast_heat_stack/20261201-081648/paired_vs_base.csv) |
 | 5.4 | severity | exploratory | 20min | lightgbm_classifier | stack | weather_forecast |  | -0.001453 | 3 | False | False | [folds](results/advanced_5_4_lightgbm_classifier_weather_forecast_stack/20261120-030753/paired_vs_base.csv) |
-| 5.4 | severity | exploratory | 24h | lightgbm_classifier | stack | weather |  | +0.002419 | 1 | False | False | [folds](results/advanced_5_4_lightgbm_classifier_weather_stack/20261115-065142/paired_vs_base.csv) |
+| 5.4 | severity | exploratory | 24h | lightgbm_classifier | stack | heat |  | +0.001540 | 0 | False | False | [folds](results/advanced_5_4_lightgbm_classifier_heat_stack/20261201-075530/paired_vs_base.csv) |
 | 5.4 | severity | exploratory | 6h | lightgbm_classifier | stack | weather |  | +0.002416 | 2 | False | False | [folds](results/advanced_5_4_lightgbm_classifier_weather_stack/20261115-065142/paired_vs_base.csv) |
 | 6.1 | delay | nested | 0min | catboost |  | weather |  | -0.016223 | 3 | False | False | [folds](results/advanced_6_1_catboost_weather/20261114-122923/paired_vs_base.csv) |
 | 6.1 | delay | nested | 1h | catboost |  | weather |  | -0.111373 | 5 | True | True | [folds](results/advanced_6_1_catboost_weather/20261114-122923/paired_vs_base.csv) |
@@ -904,21 +1278,41 @@ Scores use the five committed CV week folds. A difference is a run's score minus
 | 6.6 | delay | exploratory | 20min | lightgbm | log_shift | weather |  | +0.056928 | 2 | False | False | [folds](results/advanced_6_6_lightgbm_weather_log_shift/20261114-163707/paired_vs_base.csv) |
 | 6.6 | delay | exploratory | 24h | lightgbm | log_shift | forecast |  | +0.059750 | 2 | False | False | [folds](results/advanced_6_6_lightgbm_forecast_log_shift/20261120-032326/paired_vs_base.csv) |
 | 6.6 | delay | exploratory | 6h | lightgbm | log_shift | railway |  | +0.204537 | 0 | False | False | [folds](results/advanced_6_6_lightgbm_log_shift/20261114-163652/paired_vs_base.csv) |
+| 7.1 | delay | exploratory | 0min | mlp |  | heat |  | +0.433665 | 0 | False | False | [folds](results/advanced_7_1_mlp_heat/20261201-000657/paired_vs_base.csv) |
+| 7.1 | delay | exploratory | 1h | mlp |  | heat |  | +0.383445 | 1 | False | False | [folds](results/advanced_7_1_mlp_heat/20261201-000657/paired_vs_base.csv) |
+| 7.1 | delay | exploratory | 20min | mlp |  | heat |  | +0.618548 | 0 | False | False | [folds](results/advanced_7_1_mlp_heat/20261201-000657/paired_vs_base.csv) |
+| 7.1 | delay | exploratory | 24h | mlp |  | heat |  | +0.420852 | 0 | False | False | [folds](results/advanced_7_1_mlp_heat/20261201-000657/paired_vs_base.csv) |
+| 7.1 | delay | exploratory | 6h | mlp |  | heat |  | +0.411944 | 0 | False | False | [folds](results/advanced_7_1_mlp_heat/20261201-000657/paired_vs_base.csv) |
 | 7.1 | delay | nested | 0min | mlp |  | railway |  | +0.425626 | 0 | False | False | [folds](results/advanced_7_1_mlp/20261114-165121/paired_vs_base.csv) |
 | 7.1 | delay | nested | 1h | mlp |  | railway |  | +0.349914 | 0 | False | False | [folds](results/advanced_7_1_mlp/20261114-165121/paired_vs_base.csv) |
 | 7.1 | delay | nested | 20min | mlp |  | railway |  | +0.437380 | 0 | False | False | [folds](results/advanced_7_1_mlp/20261114-165121/paired_vs_base.csv) |
 | 7.1 | delay | nested | 24h | mlp |  | railway |  | +0.461818 | 0 | False | False | [folds](results/advanced_7_1_mlp/20261114-165121/paired_vs_base.csv) |
 | 7.1 | delay | nested | 6h | mlp |  | railway |  | +0.380262 | 0 | False | False | [folds](results/advanced_7_1_mlp/20261114-165121/paired_vs_base.csv) |
+| 7.1 | severity | exploratory | 0min | mlp_classifier |  | heat |  | +0.009465 | 0 | False | False | [folds](results/advanced_7_1_mlp_classifier_heat/20261201-000756/paired_vs_base.csv) |
+| 7.1 | severity | exploratory | 1h | mlp_classifier |  | heat |  | +0.013703 | 0 | False | False | [folds](results/advanced_7_1_mlp_classifier_heat/20261201-000756/paired_vs_base.csv) |
+| 7.1 | severity | exploratory | 20min | mlp_classifier |  | extreme_weather |  | +0.014430 | 0 | False | False | [folds](results/advanced_7_1_mlp_classifier_extreme_weather/20261201-000715/paired_vs_base.csv) |
+| 7.1 | severity | exploratory | 24h | mlp_classifier |  | heat |  | +0.018716 | 0 | False | False | [folds](results/advanced_7_1_mlp_classifier_heat/20261201-000756/paired_vs_base.csv) |
+| 7.1 | severity | exploratory | 6h | mlp_classifier |  | heat |  | +0.013153 | 0 | False | False | [folds](results/advanced_7_1_mlp_classifier_heat/20261201-000756/paired_vs_base.csv) |
 | 7.1 | severity | nested | 0min | mlp_classifier |  | railway |  | +0.012711 | 0 | False | False | [folds](results/advanced_7_1_mlp_classifier/20261114-165118/paired_vs_base.csv) |
 | 7.1 | severity | nested | 1h | mlp_classifier |  | railway |  | +0.015032 | 0 | False | False | [folds](results/advanced_7_1_mlp_classifier/20261114-165118/paired_vs_base.csv) |
 | 7.1 | severity | nested | 20min | mlp_classifier |  | railway |  | +0.017340 | 0 | False | False | [folds](results/advanced_7_1_mlp_classifier/20261114-165118/paired_vs_base.csv) |
 | 7.1 | severity | nested | 24h | mlp_classifier |  | railway |  | +0.016576 | 1 | False | False | [folds](results/advanced_7_1_mlp_classifier/20261114-165118/paired_vs_base.csv) |
 | 7.1 | severity | nested | 6h | mlp_classifier |  | railway |  | +0.014627 | 0 | False | False | [folds](results/advanced_7_1_mlp_classifier/20261114-165118/paired_vs_base.csv) |
+| 7.2 | delay | exploratory | 0min | multitask |  | forecast_heat |  | -0.360399 | 5 | True | True | [folds](results/advanced_7_2_multitask_forecast_heat/20261201-001146/paired_vs_base.csv) |
+| 7.2 | delay | exploratory | 1h | multitask |  | extreme_weather |  | -0.222201 | 4 | True | True | [folds](results/advanced_7_2_multitask_extreme_weather/20261201-001335/paired_vs_base.csv) |
+| 7.2 | delay | exploratory | 20min | multitask |  | extreme_weather |  | -0.407470 | 5 | True | True | [folds](results/advanced_7_2_multitask_extreme_weather/20261201-001335/paired_vs_base.csv) |
+| 7.2 | delay | exploratory | 24h | multitask |  | forecast_heat |  | -0.361361 | 5 | True | True | [folds](results/advanced_7_2_multitask_forecast_heat/20261201-001146/paired_vs_base.csv) |
+| 7.2 | delay | exploratory | 6h | multitask |  | forecast_heat |  | -0.248337 | 3 | True | True | [folds](results/advanced_7_2_multitask_forecast_heat/20261201-001146/paired_vs_base.csv) |
 | 7.2 | delay | nested | 0min | multitask |  | weather_forecast |  | -0.391624 | 4 | True | True | [folds](results/advanced_7_2_multitask_weather_forecast/20261120-041417/paired_vs_base.csv) |
 | 7.2 | delay | nested | 1h | multitask |  | forecast |  | -0.270089 | 4 | True | True | [folds](results/advanced_7_2_multitask_forecast/20261120-041442/paired_vs_base.csv) |
 | 7.2 | delay | nested | 20min | multitask |  | weather_forecast |  | -0.532935 | 5 | True | True | [folds](results/advanced_7_2_multitask_weather_forecast/20261120-041417/paired_vs_base.csv) |
 | 7.2 | delay | nested | 24h | multitask |  | forecast |  | -0.219541 | 4 | True | True | [folds](results/advanced_7_2_multitask_forecast/20261120-041442/paired_vs_base.csv) |
 | 7.2 | delay | nested | 6h | multitask |  | weather_forecast |  | -0.272310 | 4 | True | True | [folds](results/advanced_7_2_multitask_weather_forecast/20261120-041417/paired_vs_base.csv) |
+| 7.2 | severity | exploratory | 0min | multitask_classifier |  | forecast_extreme_weather |  | -0.002848 | 4 | False | False | [folds](results/advanced_7_2_multitask_classifier_forecast_extreme_weather/20261201-001249/paired_vs_base.csv) |
+| 7.2 | severity | exploratory | 1h | multitask_classifier |  | extreme_weather |  | -0.001543 | 3 | False | False | [folds](results/advanced_7_2_multitask_classifier_extreme_weather/20261201-001206/paired_vs_base.csv) |
+| 7.2 | severity | exploratory | 20min | multitask_classifier |  | heat |  | -0.001721 | 3 | False | False | [folds](results/advanced_7_2_multitask_classifier_heat/20261201-001055/paired_vs_base.csv) |
+| 7.2 | severity | exploratory | 24h | multitask_classifier |  | forecast_heat |  | -0.004914 | 4 | True | False | [folds](results/advanced_7_2_multitask_classifier_forecast_heat/20261201-001341/paired_vs_base.csv) |
+| 7.2 | severity | exploratory | 6h | multitask_classifier |  | forecast_extreme_weather |  | -0.000519 | 1 | False | False | [folds](results/advanced_7_2_multitask_classifier_forecast_extreme_weather/20261201-001249/paired_vs_base.csv) |
 | 7.2 | severity | nested | 0min | multitask_classifier |  | weather_forecast |  | -0.003675 | 4 | True | False | [folds](results/advanced_7_2_multitask_classifier_weather_forecast/20261120-041451/paired_vs_base.csv) |
 | 7.2 | severity | nested | 1h | multitask_classifier |  | railway |  | -0.001589 | 2 | False | False | [folds](results/advanced_7_2_multitask_classifier/20261114-173937/paired_vs_base.csv) |
 | 7.2 | severity | nested | 20min | multitask_classifier |  | weather_forecast |  | -0.004564 | 4 | True | False | [folds](results/advanced_7_2_multitask_classifier_weather_forecast/20261120-041451/paired_vs_base.csv) |
@@ -934,16 +1328,26 @@ Scores use the five committed CV week folds. A difference is a run's score minus
 | 7.3 | severity | nested | 20min | tabgns_classifier |  | weather_forecast |  | -0.013248 | 4 | True | True | [folds](results/advanced_7_3_tabgns_classifier_weather_forecast/20261120-042534/paired_vs_base.csv) |
 | 7.3 | severity | nested | 24h | tabgns_classifier |  | weather_forecast |  | -0.017823 | 5 | True | True | [folds](results/advanced_7_3_tabgns_classifier_weather_forecast/20261120-042534/paired_vs_base.csv) |
 | 7.3 | severity | nested | 6h | tabgns_classifier |  | weather_forecast |  | -0.018349 | 5 | True | True | [folds](results/advanced_7_3_tabgns_classifier_weather_forecast/20261120-042534/paired_vs_base.csv) |
-| 7.4 | delay | nested | 0min | tabm |  | weather_forecast |  | -1.029356 | 5 | True | True | [folds](results/advanced_7_4_tabm_weather_forecast/20261120-052432/paired_vs_base.csv) |
-| 7.4 | delay | nested | 1h | tabm |  | weather_forecast |  | -0.782614 | 5 | True | True | [folds](results/advanced_7_4_tabm_weather_forecast/20261120-052432/paired_vs_base.csv) |
-| 7.4 | delay | nested | 20min | tabm |  | weather_forecast |  | -1.187849 | 5 | True | True | [folds](results/advanced_7_4_tabm_weather_forecast/20261120-052432/paired_vs_base.csv) |
-| 7.4 | delay | nested | 24h | tabm |  | weather_forecast |  | -1.102878 | 5 | True | True | [folds](results/advanced_7_4_tabm_weather_forecast/20261120-052432/paired_vs_base.csv) |
-| 7.4 | delay | nested | 6h | tabm |  | weather_forecast |  | -1.074188 | 5 | True | True | [folds](results/advanced_7_4_tabm_weather_forecast/20261120-052432/paired_vs_base.csv) |
-| 7.4 | severity | nested | 0min | realmlp_classifier |  | weather_forecast |  | -0.021886 | 5 | True | True | [folds](results/advanced_7_4_realmlp_classifier_weather_forecast/20261120-044626/paired_vs_base.csv) |
-| 7.4 | severity | nested | 1h | tabm_classifier |  | weather_forecast |  | -0.015534 | 4 | True | True | [folds](results/advanced_7_4_tabm_classifier_weather_forecast/20261120-054423/paired_vs_base.csv) |
-| 7.4 | severity | nested | 20min | tabm_classifier |  | weather_forecast |  | -0.018865 | 5 | True | True | [folds](results/advanced_7_4_tabm_classifier_weather_forecast/20261120-054423/paired_vs_base.csv) |
-| 7.4 | severity | nested | 24h | realmlp_classifier |  | weather_forecast |  | -0.021248 | 4 | True | True | [folds](results/advanced_7_4_realmlp_classifier_weather_forecast/20261120-044626/paired_vs_base.csv) |
-| 7.4 | severity | nested | 6h | realmlp_classifier |  | weather_forecast |  | -0.025985 | 5 | True | True | [folds](results/advanced_7_4_realmlp_classifier_weather_forecast/20261120-044626/paired_vs_base.csv) |
+| 7.4 | delay | exploratory | 0min | tabm |  | forecast_heat |  | -0.629687 | 5 | True | True | [folds](results/advanced_7_4_tabm_forecast_heat/20261201-000731/paired_vs_base.csv) |
+| 7.4 | delay | exploratory | 1h | tabm |  | forecast_heat |  | -0.543316 | 5 | True | True | [folds](results/advanced_7_4_tabm_forecast_heat/20261201-000731/paired_vs_base.csv) |
+| 7.4 | delay | exploratory | 20min | tabm |  | forecast_heat |  | -0.715275 | 5 | True | True | [folds](results/advanced_7_4_tabm_forecast_heat/20261201-000731/paired_vs_base.csv) |
+| 7.4 | delay | exploratory | 24h | tabm |  | forecast_extreme_weather |  | -0.731287 | 5 | True | True | [folds](results/advanced_7_4_tabm_forecast_extreme_weather/20261201-023720/paired_vs_base.csv) |
+| 7.4 | delay | exploratory | 6h | tabm |  | forecast_heat |  | -0.782837 | 5 | True | True | [folds](results/advanced_7_4_tabm_forecast_heat/20261201-000731/paired_vs_base.csv) |
+| 7.4 | delay | nested | 0min | tabm |  | weather_forecast |  | -1.059715 | 5 | True | True | [folds](results/advanced_7_4_tabm_weather_forecast/20261201-012656/paired_vs_base.csv) |
+| 7.4 | delay | nested | 1h | tabm |  | weather_forecast |  | -0.820691 | 5 | True | True | [folds](results/advanced_7_4_tabm_weather_forecast/20261201-012656/paired_vs_base.csv) |
+| 7.4 | delay | nested | 20min | tabm |  | weather_forecast |  | -1.165698 | 5 | True | True | [folds](results/advanced_7_4_tabm_weather_forecast/20261201-012656/paired_vs_base.csv) |
+| 7.4 | delay | nested | 24h | tabm |  | weather_forecast |  | -1.111488 | 5 | True | True | [folds](results/advanced_7_4_tabm_weather_forecast/20261201-012656/paired_vs_base.csv) |
+| 7.4 | delay | nested | 6h | tabm |  | weather_forecast |  | -1.147276 | 5 | True | True | [folds](results/advanced_7_4_tabm_weather_forecast/20261201-012656/paired_vs_base.csv) |
+| 7.4 | severity | exploratory | 0min | tabm_classifier |  | forecast_heat |  | -0.011435 | 4 | True | True | [folds](results/advanced_7_4_tabm_classifier_forecast_heat/20261201-020303/paired_vs_base.csv) |
+| 7.4 | severity | exploratory | 1h | tabm_classifier |  | forecast_heat |  | -0.017536 | 4 | True | True | [folds](results/advanced_7_4_tabm_classifier_forecast_heat/20261201-020303/paired_vs_base.csv) |
+| 7.4 | severity | exploratory | 20min | tabm_classifier |  | forecast_heat |  | -0.013372 | 5 | True | True | [folds](results/advanced_7_4_tabm_classifier_forecast_heat/20261201-020303/paired_vs_base.csv) |
+| 7.4 | severity | exploratory | 24h | tabm_classifier |  | forecast_heat |  | -0.022273 | 5 | True | True | [folds](results/advanced_7_4_tabm_classifier_forecast_heat/20261201-020303/paired_vs_base.csv) |
+| 7.4 | severity | exploratory | 6h | tabm_classifier |  | forecast_heat |  | -0.017500 | 5 | True | True | [folds](results/advanced_7_4_tabm_classifier_forecast_heat/20261201-020303/paired_vs_base.csv) |
+| 7.4 | severity | nested | 0min | tabm_classifier |  | weather_forecast |  | -0.023620 | 5 | True | True | [folds](results/advanced_7_4_tabm_classifier_weather_forecast/20261201-034155/paired_vs_base.csv) |
+| 7.4 | severity | nested | 1h | tabm_classifier |  | weather_forecast |  | -0.024253 | 5 | True | True | [folds](results/advanced_7_4_tabm_classifier_weather_forecast/20261201-034155/paired_vs_base.csv) |
+| 7.4 | severity | nested | 20min | tabm_classifier |  | weather_forecast |  | -0.025223 | 5 | True | True | [folds](results/advanced_7_4_tabm_classifier_weather_forecast/20261201-034155/paired_vs_base.csv) |
+| 7.4 | severity | nested | 24h | tabm_classifier |  | weather_forecast |  | -0.031314 | 5 | True | True | [folds](results/advanced_7_4_tabm_classifier_weather_forecast/20261201-034155/paired_vs_base.csv) |
+| 7.4 | severity | nested | 6h | tabm_classifier |  | weather_forecast |  | -0.026047 | 5 | True | True | [folds](results/advanced_7_4_tabm_classifier_weather_forecast/20261201-034155/paired_vs_base.csv) |
 | 7.5 | delay | nested | 0min | sequence_gru |  | railway |  | +0.051973 | 2 | False | False | [folds](results/advanced_7_5_sequence_gru/20261114-210059/paired_vs_base.csv) |
 | 7.5 | delay | nested | 1h | sequence_gru |  | weather_forecast |  | +0.081956 | 2 | False | False | [folds](results/advanced_7_5_sequence_gru_weather_forecast/20261120-062723/paired_vs_base.csv) |
 | 7.5 | delay | nested | 20min | sequence_gru |  | forecast |  | +0.005143 | 2 | False | False | [folds](results/advanced_7_5_sequence_gru_forecast/20261120-062652/paired_vs_base.csv) |
