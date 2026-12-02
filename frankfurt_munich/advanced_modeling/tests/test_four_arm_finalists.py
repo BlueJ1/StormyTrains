@@ -39,7 +39,7 @@ def allow_registration(tmp_path, monkeypatch, results=None):
         (results / name).write_text("table")
     monkeypatch.setattr(run_final, "HERE", tmp_path)
     monkeypatch.setattr(run_final, "uncommitted_changes", lambda: "")
-    monkeypatch.setattr(run_final, "cv_input_fingerprints", lambda inputs: {})
+    monkeypatch.setattr(run_final, "development_state", lambda results, inputs: {})
     return results
 
 
@@ -404,22 +404,56 @@ def test_registration_refuses_cv_inputs_that_change_while_it_runs(tmp_path, monk
     monkeypatch.setattr(run_final, "choose_finalists", lambda path: iter([("delay", "24h", pair)]))
     name = "advanced/reliability_cv.parquet"
 
-    def register(before, after, registered):
+    def register(before, after, registered, **others):
         states = iter([before, after])
-        monkeypatch.setattr(run_final, "cv_input_fingerprints", lambda inputs: {name: next(states)})
+        monkeypatch.setattr(run_final, "development_state", lambda results, inputs: {
+            name: next(states), "commit": "abc", "results/feature_impact.csv": "table", **others})
         monkeypatch.setattr(run_final, "evaluation_fingerprints", lambda *args, **kwargs: {name: registered})
         run_final.register(results, tmp_path, tmp_path / "finalists.json")
-    # replaced while the selection ran: some choices read the earlier file
-    with pytest.raises(PermissionError, match="changed during registration"):
+    # replaced while the selection ran: some choices read the earlier file. The refusal names the file
+    with pytest.raises(PermissionError, match="changed during registration: advanced/reliability_cv.parquet$"):
         register("first", "second", "second")
     # replaced and put back: the checksum taken after the selection is not the one from before it
-    with pytest.raises(PermissionError, match="changed during registration"):
+    with pytest.raises(PermissionError, match="changed during registration: advanced/reliability_cv.parquet$"):
         register("first", "first", "second")
     assert not (tmp_path / "finalists.json").exists()
     register("first", "first", "first")
     registered = json.loads((tmp_path / "finalists.json").read_text())
     assert registered["development_fingerprints"] == {name: "first"}
-    assert set(registered["result_fingerprints"]) == {f"results/{table}" for table in run_final.CV_TABLES}
+    # the registration holds the checksums of the CV results that the ranking read
+    assert registered["result_fingerprints"] == {"results/feature_impact.csv": "table"}
+    assert not list(tmp_path.glob("finalists.json.*"))  # written complete, no temporary file left
+
+
+def test_registration_reads_the_cv_results_of_the_repository_only(tmp_path, monkeypatch):
+    here = tmp_path / "frankfurt_munich" / "advanced_modeling"
+    here.mkdir(parents=True)
+    results = allow_registration(here, monkeypatch, results=tmp_path / "elsewhere")
+    with pytest.raises(PermissionError, match="register from the committed CV results in the repository"):
+        run_final.register(results, tmp_path, here / "finalists.json")
+
+
+def test_ranking_fingerprints_cover_every_candidate_and_the_tables(tmp_path):
+    for model in ("lightgbm", "xgboost"):
+        for arm in run_final.ARMS:
+            save_run(tmp_path, f"{model}_{arm}", model=model, **run_final.arm_flags(arm),
+                     features={"1h": arm_features(arm)})
+    save_run(tmp_path, "svr_railway", model="svr", **run_final.arm_flags("railway"), features={"1h": RAILWAY})
+    with pytest.raises(FileNotFoundError):  # a table of step 11.8 or 11.9 is missing: no silent omission
+        run_final.ranking_fingerprints(tmp_path)
+    for name in run_final.CV_TABLES:
+        (tmp_path / name).write_text("table")
+    listed = run_final.ranking_fingerprints(tmp_path)
+    runs = {name.split("/")[1] for name in listed if name.count("/") > 1}
+    # both pipelines with all eight feature sets, the losing one too; not the run without the eight
+    assert runs == {f"advanced_0_8_{model}_{arm}" for model in ("lightgbm", "xgboost") for arm in run_final.ARMS}
+    assert len(listed) == 2 * 8 * 2 + 2
+    assert {name.rsplit("/", 1)[1] for name in listed if name.count("/") > 1} == {"config.json", "summary.csv"}
+    summary = tmp_path / "advanced_0_8_xgboost_heat" / "20261124-000000" / "summary.csv"
+    summary.write_text(summary.read_text().replace("1.0", "0.9"))
+    changed = run_final.ranking_fingerprints(tmp_path)
+    assert [name for name in listed if listed[name] != changed[name]] == [
+        "results/advanced_0_8_xgboost_heat/20261124-000000/summary.csv"]
 
 
 def test_registration_needs_the_cv_columns_built_with_the_committed_weights(tmp_path, monkeypatch):
@@ -430,9 +464,15 @@ def test_registration_needs_the_cv_columns_built_with_the_committed_weights(tmp_
         run_final.extreme_weather_audit(tmp_path)
     columns = tmp_path / "extreme_weather_cv.parquet"
     columns.write_bytes(b"columns")
-    audit = {"weights_sha256": run_final.checksum(b"weights"), "output_sha256": run_final.checksum(b"columns")}
-    (tmp_path / "extreme_weather_cv_audit.json").write_text(json.dumps(audit))
+    audit = build_audit(tmp_path, monkeypatch, "cv")
     run_final.extreme_weather_audit(tmp_path)
+    # an audit of the builder before 2 December 2026 does not name what the columns were built from
+    for missing in ("inputs_sha256", "weather_tables_sha256"):
+        old = {key: value for key, value in audit.items() if key != missing}
+        (tmp_path / "extreme_weather_cv_audit.json").write_text(json.dumps(old))
+        with pytest.raises(PermissionError, match="was not built from the prediction rows|does not name its weather"):
+            run_final.extreme_weather_audit(tmp_path)
+    (tmp_path / "extreme_weather_cv_audit.json").write_text(json.dumps(audit))
     weights.write_text("other weights")
     with pytest.raises(PermissionError, match="is not the weights file"):
         run_final.extreme_weather_audit(tmp_path)
@@ -440,6 +480,20 @@ def test_registration_needs_the_cv_columns_built_with_the_committed_weights(tmp_
     columns.write_bytes(b"other columns")
     with pytest.raises(PermissionError, match="is not the column file"):
         run_final.extreme_weather_audit(tmp_path)
+
+
+def build_audit(folder, monkeypatch, split, tables="tables"):
+    """The audit that build_extreme_weather.py writes for the files in `folder` (weights "weights", columns
+    "columns"), with made-up row files in place of the data."""
+    monkeypatch.setattr(run_final, "DATA", folder)
+    for path in run_final.extreme_weather_inputs(folder, split).values():
+        if not path.exists():
+            path.write_bytes(f"rows of {path.name}".encode())
+    audit = {"weights_sha256": run_final.checksum(b"weights"), "output_sha256": run_final.checksum(b"columns"),
+             "inputs_sha256": run_final.fingerprint_files(run_final.extreme_weather_inputs(folder, split)),
+             "weather_tables_sha256": tables}
+    (folder / f"extreme_weather_{split}_audit.json").write_text(json.dumps(audit))
+    return audit
 
 
 def test_baselines_use_the_cv_labels_only_and_the_rows_of_the_finalists(monkeypatch):
@@ -520,6 +574,20 @@ def test_the_second_evaluation_is_checked_before_any_model_is_scored(tmp_path):
     scores.assign(rmse=scores["rmse"].where(scores.index != 3)).to_csv(archive / "scores.csv", index=False)
     with pytest.raises(PermissionError, match="no single score for delay, 24h, weather_forecast"):
         run_final.previous_evaluation(tmp_path, registration())
+    scores.to_csv(archive / "scores.csv", index=False)
+    run_final.previous_evaluation(tmp_path, registration())
+    # an archive with fewer models than the 40, or a model without its columns, is refused before scoring
+    complete = json.loads((archive / "registration.json").read_text())
+    railway = [spec for spec in complete["finalists"] if run_final.arm_name(spec) == "railway"]
+    (archive / "registration.json").write_text(json.dumps({"finalists": railway}))
+    with pytest.raises(PermissionError, match="must hold the 40 models of the four earlier feature sets"):
+        run_final.previous_evaluation(tmp_path, registration())
+    without = [{key: value for key, value in spec.items() if key != "features"} if index == 5 else spec
+               for index, spec in enumerate(complete["finalists"])]
+    (archive / "registration.json").write_text(json.dumps({"finalists": without}))
+    with pytest.raises(PermissionError, match="does not list the columns of"):
+        run_final.previous_evaluation(tmp_path, registration())
+    (archive / "registration.json").write_text(json.dumps(complete))
     (archive / "provenance.json").unlink()
     with pytest.raises(PermissionError, match="the files of the second evaluation are missing"):
         run_final.previous_evaluation(tmp_path, registration())
@@ -535,13 +603,30 @@ def test_holdout_inputs_must_be_those_of_the_second_evaluation_and_of_the_build_
     run_final.check_holdout_inputs(now, tmp_path, previous)  # code may differ, the hold-out inputs may not
     with pytest.raises(PermissionError, match="differ from the second evaluation: advanced/weather_holdout.parquet"):
         run_final.check_holdout_inputs({**now, "advanced/weather_holdout.parquet": "rebuilt"}, tmp_path, previous)
+    # a hold-out input that the second evaluation does not list is refused too, whatever its content
+    unlisted = {name: digest for name, digest in previous.items() if name != "data/journeys_holdout.parquet"}
+    with pytest.raises(PermissionError, match="differ from the second evaluation: data/journeys_holdout.parquet"):
+        run_final.check_holdout_inputs(now, tmp_path, unlisted)
     # the heat and extreme-weather columns are new: they must be the file that their own build audit names
     now["advanced/extreme_weather_holdout.parquet"] = "columns"
     with pytest.raises(PermissionError, match="build the heat and extreme-weather hold-out inputs first"):
         run_final.check_holdout_inputs(now, tmp_path, previous)
     columns = tmp_path / "extreme_weather_holdout.parquet"
     columns.write_bytes(b"columns")
-    audit = {"weights_sha256": run_final.checksum(b"weights"), "output_sha256": run_final.checksum(b"columns")}
+    build_audit(tmp_path, monkeypatch, "cv")
+    audit = build_audit(tmp_path, monkeypatch, "holdout")
+    run_final.check_holdout_inputs(now, tmp_path, previous)
+    # right weights and row keys, but built from another timetable, or from other weather tables than the CV columns
+    timetable = tmp_path / "timetable_holdout.parquet"
+    built_from = timetable.read_bytes()
+    timetable.write_bytes(b"another timetable")
+    with pytest.raises(PermissionError, match="was not built from the prediction rows and the timetable"):
+        run_final.check_holdout_inputs(now, tmp_path, previous)
+    timetable.write_bytes(built_from)
+    (tmp_path / "extreme_weather_holdout_audit.json").write_text(
+        json.dumps({**audit, "weather_tables_sha256": "other tables"}))
+    with pytest.raises(PermissionError, match="was not built from the weather tables of the CV columns"):
+        run_final.check_holdout_inputs(now, tmp_path, previous)
     (tmp_path / "extreme_weather_holdout_audit.json").write_text(json.dumps(audit))
     run_final.check_holdout_inputs(now, tmp_path, previous)
     columns.write_bytes(b"columns of an earlier build")  # same rows and names, other weights
@@ -564,6 +649,16 @@ def test_a_registration_is_evaluated_in_one_folder_only(tmp_path):
     with pytest.raises(PermissionError, match="not scored a second time in another folder"):
         run_final.claim_evaluation(registry, other)
     assert run_final.evaluation_folder(registry) == first.resolve()
+    # a link to the registration is the same registration
+    registry.write_text("{}")
+    link = tmp_path / "elsewhere" / "finalists.json"
+    link.parent.mkdir()
+    link.symlink_to(registry)
+    assert run_final.evaluation_folder(link) == first.resolve()
+    with pytest.raises(PermissionError, match="not scored a second time in another folder"):
+        run_final.claim_evaluation(link, other)
+    assert sorted(path.name for path in tmp_path.glob("finalists.json*")) == [
+        "finalists.json", "finalists.json.evaluation"]
 
 
 def test_evaluation_refuses_other_packages_other_folders_and_wrong_inputs_before_scoring(tmp_path, monkeypatch):
@@ -591,7 +686,8 @@ def test_evaluation_refuses_other_packages_other_folders_and_wrong_inputs_before
     archive = second_evaluation(results)
     holdout["data/journeys_holdout.parquet"] = "other rows"
     refused("hold-out inputs differ from the second evaluation: data/journeys_holdout.parquet")
-    assert not (results / "advanced_holdout" / "provenance.json").exists()
+    # a refusal leaves nothing behind: no folder, and no record that would tie the registration to this folder
+    assert not (results / "advanced_holdout").exists() and run_final.evaluation_folder(registry) is None
     holdout["data/journeys_holdout.parquet"] = "rows"
     run_final.final_evaluation(registry, results, tmp_path)
     assert scored == [results / "advanced_holdout"]
@@ -648,7 +744,7 @@ def test_scoring_step_runs_unmocked_on_real_cv_rows(tmp_path):
             metadata.join(flags).drop(columns="predicted_at").to_parquet(folder / "metadata.parquet", index=False)
         (folder / "environment.json").write_text(json.dumps({"interpreter": "test"}))
         (folder / "score.json").write_text(json.dumps(score))
-    run_final.run_final_arms(listed, tmp_path / "finalists.json", ADVANCED, output, None)
+    run_final.run_final_arms(listed, tmp_path / "finalists.json", ADVANCED, output, None, previous)
 
     assert (output / "completed.txt").is_file() and not (output / "_arms").exists()
     for task in SCORE:

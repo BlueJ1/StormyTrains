@@ -179,6 +179,13 @@ def test_cv_build_with_another_inputs_dir_leaves_the_committed_weights_alone(tmp
     audit = json.loads((inputs / "extreme_weather_cv_audit.json").read_text())
     assert audit["weights_sha256"] == checksum((inputs / WEIGHTS.name).read_bytes())
     assert audit["output_sha256"] == checksum((inputs / "extreme_weather_cv.parquet").read_bytes())
+    # the audit names what the columns were built from: the row files and the weather tables
+    assert audit["inputs_sha256"] == {
+        "data/prediction_rows_cv.parquet": checksum((tmp_path / "data" / "prediction_rows_cv.parquet").read_bytes()),
+        "advanced/timetable_cv.parquet": checksum((inputs / "timetable_cv.parquet").read_bytes())}
+    assert audit["weather_tables_sha256"] == build_extreme_weather.tables_checksum(stormy())
+    calm = {name: table * 0 for name, table in stormy().items()}
+    assert build_extreme_weather.tables_checksum(calm) != audit["weather_tables_sha256"]
     output = pd.read_parquet(inputs / "extreme_weather_cv.parquet")
     assert output[EXTREME].gt(0).tolist() == [False, True, True, False]
 

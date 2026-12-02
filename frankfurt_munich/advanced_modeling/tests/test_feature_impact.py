@@ -330,7 +330,21 @@ def test_impact_table_refuses_results_that_do_not_belong_together(monkeypatch, t
     permutation[permutation["repeat"].lt(4)].to_csv(full / "permutation.csv", index=False)
     with pytest.raises(ValueError, match="permutation.csv does not hold 5 repeats in 5 folds"):
         feature_impact.impact_table(tmp_path)
+    # the right number of rows is not enough: one key 25 times, or a value that is no number, is refused
+    copies = permutation.copy()
+    first = copies[["prediction_time", "unit"]].eq(copies.loc[0, ["prediction_time", "unit"]]).all(axis=1)
+    copies.loc[first, ["fold", "repeat"]] = [1, 0]
+    copies.to_csv(full / "permutation.csv", index=False)
+    with pytest.raises(ValueError, match="permutation.csv does not hold 5 repeats in 5 folds"):
+        feature_impact.impact_table(tmp_path)
     permutation.to_csv(full / "permutation.csv", index=False)
+    shap.assign(mean_abs_shap=shap["mean_abs_shap"].where(shap.index != 7)).to_csv(full / "shap.csv", index=False)
+    with pytest.raises(ValueError, match="shap.csv does not hold 5 folds for every column"):
+        feature_impact.impact_table(tmp_path)
+    shap.assign(fold=shap["fold"].where(shap["feature"].ne("hour"), 1)).to_csv(full / "shap.csv", index=False)
+    with pytest.raises(ValueError, match="shap.csv does not hold 5 folds for every column"):
+        feature_impact.impact_table(tmp_path)
+    shap.to_csv(full / "shap.csv", index=False)
     # the full run made again: the saved comparisons of the dropped columns still name the earlier full run
     again = full.with_name("20261203-000000")
     again.mkdir()

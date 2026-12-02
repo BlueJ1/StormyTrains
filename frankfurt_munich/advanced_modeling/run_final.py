@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import uuid
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from functools import partial
@@ -80,6 +81,9 @@ PREVIOUS_EVALUATION = "advanced_holdout_second"
 # the tables that steps 11.8 and 11.9 write from the CV runs.
 FINAL_ROUND = tuple(f"11.{number}" for number in range(2, 10))
 CV_TABLES = ("feature_impact.csv", "phase11_comparisons.csv")
+EARLIER_ARMS = ("railway", "weather", "forecast", "weather_forecast")  # the feature sets of the second evaluation
+EXTREME_HOLDOUT = "advanced/extreme_weather_holdout.parquet"
+LOCK_TOKEN = "RUN_FINAL_EVALUATION_LOCK"  # environment variable: the content of the lock of the running evaluation
 REFIT_STEPS = {"0.8", "3.3", "5.2", "6.1", "6.2", "6.3", "6.5", "7.1", "7.2", "7.3", "7.4", "7.5"}
 FEATURE_FILES = {
     frozenset(PHASE2_GROUPS["recent_reliability"][0]): "reliability",
@@ -244,10 +248,12 @@ def tune_registered_finalist(record, *, inputs_dir):
 
 
 def extreme_weather_audit(inputs_dir, split="cv"):
-    """Refuse unless the audit of the build of the heat and extreme-weather columns names the weights file and
-    the column file as they are now. For the CV build (step 11.10) this ties the CV columns to the registered
-    weights: the hold-out build accepts only the weights file whose checksum the registration stores. For the
-    hold-out build (step 11.11) it refuses a column file left from another build or made with other weights."""
+    """Refuse unless the audit of the build of the heat and extreme-weather columns names the weights file, the
+    column file and the rows it was built for as they are now. For the CV build (step 11.10) this ties the CV
+    columns to the registered weights: the hold-out build accepts only the weights file whose checksum the
+    registration stores. For the hold-out build (step 11.11) it refuses a column file left from another build,
+    made with other weights, for other prediction rows or another timetable, or from other weather tables than
+    the CV columns."""
     audit_path = inputs_dir / f"extreme_weather_{split}_audit.json"
     columns = inputs_dir / f"extreme_weather_{split}.parquet"
     if not audit_path.is_file() or not columns.is_file():
@@ -258,6 +264,16 @@ def extreme_weather_audit(inputs_dir, split="cv"):
         raise PermissionError(f"{EXTREME_WEIGHTS.name} is not the weights file that {audit_path.name} names")
     if audit.get("output_sha256") != checksum(columns.read_bytes()):
         raise PermissionError(f"{columns.name} is not the column file that {audit_path.name} names")
+    if audit.get("inputs_sha256") != fingerprint_files(extreme_weather_inputs(inputs_dir, split)):
+        raise PermissionError(f"{columns.name} was not built from the prediction rows and the timetable as they "
+                              f"are now ({audit_path.name})")
+    tables = audit.get("weather_tables_sha256")
+    if split != "cv":
+        cv_audit = json.loads((inputs_dir / "extreme_weather_cv_audit.json").read_text())
+        if tables != cv_audit.get("weather_tables_sha256"):
+            raise PermissionError(f"{columns.name} was not built from the weather tables of the CV columns")
+    if not tables:
+        raise PermissionError(f"{audit_path.name} does not name its weather tables: build the columns again")
 
 
 def select_slot(slot, *, inputs_dir, results_dir):
@@ -338,12 +354,42 @@ def cv_input_fingerprints(inputs_dir):
     return fingerprint_files(paths | {WEIGHTS_FINGERPRINT: EXTREME_WEIGHTS})
 
 
+def ranking_fingerprints(results_dir):
+    """Checksums of the saved configuration and summary of every CV run the ranking reads (every candidate with
+    all eight feature sets, not only the winners) and of the tables of steps 11.8 and 11.9. A missing file is an
+    error."""
+    paths = {f"results/{path.relative_to(results_dir)}/{name}": path / name
+             for pair in matched_candidates(results_dir) for path, _, _ in pair.values()
+             for name in ("config.json", "summary.csv")}
+    return fingerprint_files(paths | {f"results/{name}": results_dir / name for name in CV_TABLES})
+
+
+def development_state(results_dir, inputs_dir):
+    """Everything a registration is made from: the commit, and checksums of the code, the plan, every CV input
+    with the weights file, and the CV results that the ranking reads."""
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE.parent, capture_output=True, text=True,
+                          check=True).stdout.strip()
+    return {"commit": head, **source_fingerprints(HERE.parent), **fingerprint_files({"plan/PLAN.md": HERE / "PLAN.md"}),
+            **cv_input_fingerprints(inputs_dir), **ranking_fingerprints(results_dir)}
+
+
+def publish(path, text):
+    """Write a file that must not exist yet: complete or not at all, and never over another one."""
+    temporary = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+    temporary.write_text(text)
+    try:
+        os.link(temporary, path)  # FileExistsError if the path exists
+    finally:
+        temporary.unlink()
+
+
 def register(results_dir, inputs_dir, registry, jobs=1):
     """Choose configurations using all CV weeks, with zero access to the hold-out labels.
 
     Refuses unless the plan lists every step before the registration as done, the tables of steps 11.8 and 11.9
-    exist, and everything under frankfurt_munich/ is committed: the registration then names one commit that
-    holds the code, the plan and the CV results it was made from."""
+    exist, the CV results are those in the repository and everything under frankfurt_munich/ is committed: the
+    registration then names one commit that holds the code, the plan and the CV results it was made from. What
+    it is made from (development_state) is taken before any CV row is read and must be the same at the end."""
     if registry.exists():
         raise FileExistsError(f"registration already exists: {registry}")
     unfinished = unfinished_steps((HERE / "PLAN.md").read_text())
@@ -352,12 +398,13 @@ def register(results_dir, inputs_dir, registry, jobs=1):
     missing = [name for name in CV_TABLES if not (results_dir / name).is_file()]
     if missing:
         raise PermissionError(f"write the tables of steps 11.8 and 11.9 first: {', '.join(missing)}")
+    if not results_dir.resolve().is_relative_to(HERE.parent.resolve()):
+        raise PermissionError(f"register from the committed CV results in the repository, not from {results_dir}")
     changed = uncommitted_changes()
     if changed:
         raise PermissionError(f"commit the code, the plan and the CV results before registering:\n{changed}")
     extreme_weather_audit(inputs_dir)
-    sources = source_fingerprints(HERE.parent)
-    inputs = cv_input_fingerprints(inputs_dir)  # before any CV row is read for the selection
+    state = development_state(results_dir, inputs_dir)
     slots = list(choose_finalists(results_dir))
     select = partial(select_slot, inputs_dir=inputs_dir, results_dir=results_dir)
     tune = partial(tune_registered_finalist, inputs_dir=inputs_dir)
@@ -376,27 +423,23 @@ def register(results_dir, inputs_dir, registry, jobs=1):
     for spec in finalists:
         print(spec["task"], spec["prediction_time"], spec["model"], arm_name(spec),
               spec.get("weather_variant", ""), flush=True)
-    # The CV runs the finalists were ranked by and the tables of steps 11.8 and 11.9, as they are now.
-    result_files = {f"results/{run}/{name}": results_dir / run / name
-                    for run in sorted({spec["source"] for spec in finalists})
-                    for name in ("config.json", "summary.csv")}
-    result_files |= {f"results/{name}": results_dir / name for name in CV_TABLES}
     registration = {"policy": f"one pipeline in eight arms ({', '.join(ARMS)}), "
                               "ranked by railway-only CV score per task and horizon",
                     "git_commit": git_commit(), "runtime": runtime_versions(),
                     "development_fingerprints": development,
-                    "result_fingerprints": fingerprint_files(
-                        {name: path for name, path in result_files.items() if path.is_file()}),
+                    # every CV run the ranking read and the tables of steps 11.8 and 11.9
+                    "result_fingerprints": {name: digest for name, digest in state.items()
+                                            if name.startswith("results/")},
                     "finalists": finalists}
     validate_registry(registration)
-    if (source_fingerprints(HERE.parent) != sources or cv_input_fingerprints(inputs_dir) != inputs
-            or any(inputs.get(name, digest) != digest for name, digest in development.items())
-            or evaluation_fingerprints(registration, inputs_dir, splits=("cv",)) != development
-            or uncommitted_changes()):
-        raise PermissionError("development code, inputs or results changed during registration")
-    with registry.open("x") as file:
-        json.dump(registration, file, indent=2)
-        file.write("\n")
+    after = development_state(results_dir, inputs_dir)
+    changed = sorted({name for name in state.keys() | after.keys() if state.get(name) != after.get(name)}
+                     | {name for name, digest in development.items() if state.get(name, digest) != digest})
+    if evaluation_fingerprints(registration, inputs_dir, splits=("cv",)) != development:
+        changed.append("the CV inputs of the registered models")
+    if changed:
+        raise PermissionError(f"changed during registration: {', '.join(changed)}")
+    publish(registry, json.dumps(registration, indent=2) + "\n")
 
 
 def committed_registry(path):
@@ -503,7 +546,11 @@ def explanation(model, X, background, task):
 def score_registered_arm(registry, inputs_dir, output, index):
     """Score one registered model (one feature set) in its own process so its native libraries stay isolated."""
     registration = committed_registry(registry)
-    if not (output / ".evaluation.lock").is_file() or (output / "completed.txt").exists():
+    lock = output / ".evaluation.lock"
+    # Only a worker that the running evaluation started knows the content of its lock: a lock left by a stopped
+    # evaluation, or a worker started by hand, scores nothing.
+    token = os.environ.get(LOCK_TOKEN, "")
+    if not token or not lock.is_file() or lock.read_text() != token or (output / "completed.txt").exists():
         raise PermissionError("no active registered hold-out evaluation")
     if evaluation_folder(registry) != output.resolve():
         raise PermissionError("this registration is evaluated in another folder")
@@ -530,21 +577,23 @@ def score_registered_arm(registry, inputs_dir, output, index):
     holdout = load_advanced_rows(pt, split="holdout", allow_holdout=True, **options)
     rows = holdout[holdout[TARGETS[task]].notna()]
     X = rows[features]
-    pred = class_probabilities(model, X) if task == "severity" else model.predict(X)
-    score, prediction = score_fold(rows, pt, 0, task, n_train, pred)
-    prediction = prediction.drop(columns="fold")
+    scored = arm / "scored.json"
+    if not scored.exists():
+        pred = class_probabilities(model, X) if task == "severity" else model.predict(X)
+        score, prediction = score_fold(rows, pt, 0, task, n_train, pred)
+        prediction.drop(columns="fold").to_parquet(arm / "predictions.parquet", index=False)
+        if arm_label == "weather":  # journey metadata and observed extremes, the same for every feature set
+            timetable = read_inputs(inputs_dir / "timetable_holdout.parquet", ("weather_branch",))
+            metadata = merge_inputs(holdout[[*ROW_KEY, TIME_COLUMN, "severity_class"]], timetable)
+            flags = extreme_weather(holdout).filter(regex=r"^weather_(heat|gust|snow|heavy_rain)$")
+            metadata.join(flags).drop(columns="predicted_at").to_parquet(arm / "metadata.parquet", index=False)
+        publish(scored, json.dumps(score))
+    # The score and the predictions are saved before the explanation: if the explanation fails, a retry reads
+    # them back and does not score the model again.
+    score = json.loads(scored.read_text())
     background = cv.loc[cv[TARGETS[task]].notna(), features]
     shap = explanation(model, X, background, task).assign(task=task, prediction_time=pt, arm=arm_label)
-    metadata = pd.DataFrame()
-    if arm_label == "weather":  # journey metadata and observed extremes, the same for every feature set
-        timetable = read_inputs(inputs_dir / "timetable_holdout.parquet", ("weather_branch",))
-        metadata = merge_inputs(holdout[[*ROW_KEY, TIME_COLUMN, "severity_class"]], timetable)
-        flags = extreme_weather(holdout).filter(regex=r"^weather_(heat|gust|snow|heavy_rain)$")
-        metadata = metadata.join(flags).drop(columns="predicted_at")
-    prediction.to_parquet(arm / "predictions.parquet", index=False)
     shap.to_parquet(arm / "shap.parquet", index=False)
-    if arm_label == "weather":
-        metadata.to_parquet(arm / "metadata.parquet", index=False)
     (arm / "environment.json").write_text(json.dumps({
         "interpreter": sys.executable, "runtime": runtime_versions()}, indent=2) + "\n")
     temporary = arm / "score.tmp"
@@ -578,21 +627,23 @@ def evaluation_fingerprints(registration, inputs_dir, *, splits=("cv", "holdout"
 
 
 def evaluation_record(registry):
-    """The file next to a registration that names the one folder its evaluation writes to."""
+    """The file next to a registration that names the one folder its evaluation writes to. The registration is
+    taken by its real path, so that a link to it has the same record."""
+    registry = registry.resolve()
     return registry.with_name(registry.name + ".evaluation")
 
 
 def evaluation_folder(registry):
     record = evaluation_record(registry)
-    return (registry.parent / record.read_text().strip()).resolve() if record.is_file() else None
+    return (record.parent / record.read_text().strip()).resolve() if record.is_file() else None
 
 
 def claim_evaluation(registry, output):
     """A registration is evaluated in one folder only: with another --results-dir the completion marker of the
     first evaluation would not be seen, and the hold-out weeks would be scored again."""
+    record = evaluation_record(registry)
     try:
-        with evaluation_record(registry).open("x") as file:
-            file.write(os.path.relpath(output.resolve(), registry.parent.resolve()) + "\n")
+        publish(record, os.path.relpath(output.resolve(), record.parent) + "\n")
     except FileExistsError:
         if evaluation_folder(registry) != output.resolve():
             raise PermissionError(f"this registration is evaluated in {evaluation_folder(registry)}; "
@@ -601,7 +652,8 @@ def claim_evaluation(registry, output):
 
 def previous_evaluation(results_dir, registration):
     """The registration, scores and input checksums of the second evaluation, checked before any model is
-    scored: every model of the four earlier feature sets needs one score there for reproduction.csv."""
+    scored: it must hold exactly the 40 models of the four earlier feature sets, each with its columns and one
+    score, for reproduction.csv. The checked objects are the ones used later; the files are not read again."""
     previous = results_dir / PREVIOUS_EVALUATION
     try:
         archive = {"registration": json.loads((previous / "registration.json").read_text()),
@@ -609,12 +661,21 @@ def previous_evaluation(results_dir, registration):
                    "provenance": json.loads((previous / "provenance.json").read_text())}
     except FileNotFoundError as error:
         raise PermissionError(f"the files of the second evaluation are missing: {error.filename}") from None
-    expected = {(spec["task"], spec["prediction_time"], arm_name(spec)) for spec in registration["finalists"]}
+    finalists = archive["registration"].get("finalists", [])
+    expected = {(task, prediction_time, arm) for task in SCORE for prediction_time in PREDICTION_TIMES
+                for arm in EARLIER_ARMS}
+    now = {(spec["task"], spec["prediction_time"], arm_name(spec)) for spec in registration["finalists"]}
+    keys = [(spec.get("task"), spec.get("prediction_time"), arm_name(spec)) for spec in finalists]
+    if len(keys) != len(expected) or set(keys) != expected or not expected <= now:
+        raise PermissionError("the second evaluation must hold the 40 models of the four earlier feature sets, "
+                              "and the registration the same 40")
+    if not isinstance(archive["provenance"], dict):
+        raise PermissionError("the second evaluation has no input checksums")
     scores = archive["scores"]
-    for spec in archive["registration"]["finalists"]:
-        task, prediction_time, arm = key = spec["task"], spec["prediction_time"], arm_name(spec)
-        if key not in expected:
-            continue
+    for spec, (task, prediction_time, arm) in zip(finalists, keys):
+        columns = spec.get("features")
+        if not isinstance(columns, dict) or not all(isinstance(names, list) for names in columns.values()):
+            raise PermissionError(f"the second evaluation does not list the columns of {task}, {prediction_time}, {arm}")
         rows = scores[scores["task"].eq(task) & scores["prediction_time"].eq(prediction_time)
                       & scores["arm"].eq(arm)]
         if len(rows) != 1 or not math.isfinite(rows[SCORE[task]].iloc[0]):
@@ -622,16 +683,25 @@ def previous_evaluation(results_dir, registration):
     return archive
 
 
+def extreme_weather_inputs(inputs_dir, split):
+    """The files that the build of the heat and extreme-weather columns reads its rows from, by the names of
+    the evaluation's checksums (build_extreme_weather.py writes their checksums into its audit)."""
+    return {f"data/prediction_rows_{split}.parquet": DATA / f"prediction_rows_{split}.parquet",
+            f"advanced/timetable_{split}.parquet": inputs_dir / f"timetable_{split}.parquet"}
+
+
 def check_holdout_inputs(fingerprints, inputs_dir, previous_provenance):
     """Refuse hold-out inputs that are not what the evaluation expects, before any model is scored.
 
-    The heat and extreme-weather columns must be the file that their build audit names, built with the
-    registered weights. Every other hold-out input was scored in the second evaluation and must be the same
-    file as then, so that all feature sets cannot agree on a wrong set of rows without notice."""
-    if "advanced/extreme_weather_holdout.parquet" in fingerprints:
+    The heat and extreme-weather columns are new: they must be the file that their build audit names, built
+    with the registered weights from the rows and the timetable as they are. Every other hold-out input must be
+    listed in the second evaluation with the same checksum, so that all feature sets cannot agree on a wrong
+    set of rows without notice."""
+    if EXTREME_HOLDOUT in fingerprints:
         extreme_weather_audit(inputs_dir, "holdout")
     changed = [name for name, digest in fingerprints.items()
-               if name.endswith("_holdout.parquet") and previous_provenance.get(name, digest) != digest]
+               if name.endswith("_holdout.parquet") and name != EXTREME_HOLDOUT
+               and previous_provenance.get(name) != digest]
     if changed:
         raise PermissionError(f"hold-out inputs differ from the second evaluation: {', '.join(changed)}")
 
@@ -652,13 +722,28 @@ def final_evaluation(registry, results_dir, inputs_dir, distribution_python=None
         if distribution_python is None or not distribution_python.is_file():
             raise ValueError("set --distribution-python to the pinned distribution-model interpreter")
     output = results_dir / "advanced_holdout"
-    output.mkdir(parents=True, exist_ok=True)
+    # Every check that only reads comes before anything is written, so that a refusal leaves no folder, no
+    # record of the evaluation folder and no lock behind.
+    claimed = evaluation_folder(registry)
+    if claimed is not None and claimed != output.resolve():
+        raise PermissionError(f"this registration is evaluated in {claimed}; it is not scored a second time in "
+                              "another folder")
     if (output / "completed.txt").exists():
         raise PermissionError("the registered hold-out evaluation is complete")
+    fingerprints = evaluation_fingerprints(registration, inputs_dir)
+    if any(fingerprints.get(name) != digest for name, digest in development.items()):
+        raise PermissionError("development code or inputs changed during evaluation setup")
+    provenance = output / "provenance.json"
+    if provenance.exists() and json.loads(provenance.read_text()) != fingerprints:
+        raise PermissionError("evaluation code or inputs changed")
+    if not provenance.exists() and (output / "_arms").exists():
+        raise PermissionError("existing evaluation models have no provenance")
+    check_holdout_inputs(fingerprints, inputs_dir, previous["provenance"])
+    output.mkdir(parents=True, exist_ok=True)
     claim_evaluation(registry, output)
     lock = output / ".evaluation.lock"
-    with lock.open("x"):
-        pass
+    with lock.open("x") as file:
+        file.write(uuid.uuid4().hex)
     try:
         if (output / "completed.txt").exists():
             raise PermissionError("the registered hold-out evaluation is complete")
@@ -666,25 +751,20 @@ def final_evaluation(registry, results_dir, inputs_dir, distribution_python=None
         if manifest.exists() and manifest.read_bytes() != registry_bytes:
             raise PermissionError("evaluation directory has a different registration")
         manifest.write_bytes(registry_bytes)
-        provenance = output / "provenance.json"
-        if not provenance.exists() and (output / "_arms").exists():
-            raise PermissionError("existing evaluation models have no provenance")
-        fingerprints = evaluation_fingerprints(registration, inputs_dir)
-        if any(fingerprints.get(name) != digest for name, digest in development.items()):
-            raise PermissionError("development code or inputs changed during evaluation setup")
-        if provenance.exists() and json.loads(provenance.read_text()) != fingerprints:
-            raise PermissionError("evaluation code or inputs changed")
-        check_holdout_inputs(fingerprints, inputs_dir, previous["provenance"])
+        if evaluation_fingerprints(registration, inputs_dir) != fingerprints:
+            raise PermissionError("evaluation code or inputs changed during evaluation setup")
         temporary = output / "provenance.tmp"
         temporary.write_text(json.dumps(fingerprints, indent=2) + "\n")
         temporary.replace(provenance)
-        run_final_arms(registration, registry, inputs_dir, output, distribution_python)
+        run_final_arms(registration, registry, inputs_dir, output, distribution_python, previous)
     finally:
         lock.unlink()
     print(output, flush=True)
 
 
-def run_final_arms(registration, registry, inputs_dir, output, distribution_python):
+def run_final_arms(registration, registry, inputs_dir, output, distribution_python, previous=None):
+    """Score every registered model in its own process, then write the tables. `previous`: the checked files of
+    the second evaluation (previous_evaluation), for reproduction.csv."""
     metric_rows, shap_rows, environments = [], [], []
     predictions, metadata = {}, {}
     dist_models = set(DISTRIBUTIONS) | set(DISTRIBUTION_CLASSIFIERS)
@@ -694,7 +774,8 @@ def run_final_arms(registration, registry, inputs_dir, output, distribution_pyth
             python = distribution_python if spec["model"] in dist_models else sys.executable
             subprocess.run([str(python), __file__, "evaluate", "--registry", str(registry),
                             "--inputs-dir", str(inputs_dir), "--results-dir", str(output),
-                            "--arm-index", str(index)], check=True)
+                            "--arm-index", str(index)], check=True,
+                           env={**os.environ, LOCK_TOKEN: (output / ".evaluation.lock").read_text()})
         scores = json.loads((arm_dir / "score.json").read_text())
         environment = json.loads((arm_dir / "environment.json").read_text())
         environments.append({"task": spec["task"], "prediction_time": spec["prediction_time"],
@@ -739,10 +820,9 @@ def run_final_arms(registration, registry, inputs_dir, output, distribution_pyth
             calibration_plot(calibration, output / "calibration.svg")
             risk_plot(risk, output / "risk.svg")
     pd.DataFrame(reference_rows).to_csv(output / "references.csv", index=False)
-    previous = output.parent / PREVIOUS_EVALUATION
-    if (previous / "scores.csv").is_file() and (previous / "registration.json").is_file():
-        reproduction_check(registration, scores, json.loads((previous / "registration.json").read_text()),
-                           pd.read_csv(previous / "scores.csv")).to_csv(output / "reproduction.csv", index=False)
+    if previous is not None:
+        reproduction_check(registration, scores, previous["registration"], previous["scores"]).to_csv(
+            output / "reproduction.csv", index=False)
     (output / "completed.txt").write_text(datetime.now().isoformat(timespec="seconds") + "\n")
     shutil.rmtree(output / "_arms")
 

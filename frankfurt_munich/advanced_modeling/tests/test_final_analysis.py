@@ -185,7 +185,14 @@ def test_worker_rejects_missing_lock_or_mismatched_manifest(tmp_path, monkeypatc
     with pytest.raises(PermissionError, match="no active"):
         run_final.score_registered_arm(registry, tmp_path, output, 0)
 
-    (output / ".evaluation.lock").touch()
+    # a lock alone is not enough: only a worker started by the running evaluation knows its content
+    (output / ".evaluation.lock").write_text("token of the running evaluation")
+    with pytest.raises(PermissionError, match="no active"):
+        run_final.score_registered_arm(registry, tmp_path, output, 0)
+    monkeypatch.setenv(run_final.LOCK_TOKEN, "token of a stopped evaluation")
+    with pytest.raises(PermissionError, match="no active"):
+        run_final.score_registered_arm(registry, tmp_path, output, 0)
+    monkeypatch.setenv(run_final.LOCK_TOKEN, "token of the running evaluation")
     with pytest.raises(PermissionError, match="evaluated in another folder"):
         run_final.score_registered_arm(registry, tmp_path, output, 0)
     run_final.claim_evaluation(registry, output)
@@ -204,8 +211,10 @@ def test_failed_final_evaluation_rejects_changed_provenance_on_resume(tmp_path, 
     registry.write_text(json.dumps(registration))
     monkeypatch.setattr(run_final, "committed_registry", lambda path: registration)
     monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "test"})
-    monkeypatch.setattr(run_final, "previous_evaluation", lambda results, registration: {"provenance": {}})
-    fingerprint = {**development, "advanced/weather_holdout.parquet": "original"}
+    monkeypatch.setattr(run_final, "previous_evaluation", lambda results, registration: {
+        "provenance": {"advanced/weather_holdout.parquet": "original"}})
+    fingerprint = {**development, "advanced/weather_holdout.parquet": "original",
+                   "advanced/weather_cv.parquet": "original"}
     monkeypatch.setattr(run_final, "evaluation_fingerprints",
                         lambda *args, splits=("cv", "holdout"): dict(development if splits == ("cv",) else fingerprint))
     calls = []
@@ -220,8 +229,8 @@ def test_failed_final_evaluation_rejects_changed_provenance_on_resume(tmp_path, 
     output = tmp_path / "advanced_holdout"
     assert not (output / ".evaluation.lock").exists()
     assert json.loads((output / "provenance.json").read_text()) == fingerprint
-    fingerprint["advanced/weather_holdout.parquet"] = "changed"
-    with pytest.raises(PermissionError, match="code or inputs changed"):
+    fingerprint["advanced/weather_cv.parquet"] = "changed"
+    with pytest.raises(PermissionError, match="evaluation code or inputs changed"):
         run_final.final_evaluation(registry, tmp_path, tmp_path)
     assert len(calls) == 1
     (output / "provenance.json").unlink()
@@ -313,7 +322,7 @@ def test_parallel_registration_preserves_arm_order_and_serial_result(tmp_path, m
         (results / name).write_text("table")
     monkeypatch.setattr(run_final, "HERE", tmp_path)
     monkeypatch.setattr(run_final, "uncommitted_changes", lambda: "")
-    monkeypatch.setattr(run_final, "cv_input_fingerprints", lambda inputs: {})
+    monkeypatch.setattr(run_final, "development_state", lambda results, inputs: {})
     monkeypatch.setattr(run_final, "git_commit", lambda: "test-revision")
     monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "test"})
     monkeypatch.setattr(run_final, "evaluation_fingerprints", lambda *args, **kwargs: {"cv": "frozen"})

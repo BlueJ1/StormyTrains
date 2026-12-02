@@ -467,10 +467,10 @@ The 23 hold-out weeks were scored three times: on 6 November, on 24 November and
 
 - PLAN.md lists no step of Phases 0 to 8 as todo or running, and lists each of the steps 11.2 to 11.9 as done.
 - The tables of steps 11.8 and 11.9 exist (`results/feature_impact.csv`, `results/phase11_comparisons.csv`).
-- Everything under `frankfurt_munich/` is committed. The registration then names one commit that holds the code, the plan and the CV results it was made from.
-- The audit of the CV build of the heat and extreme-weather columns (`extreme_weather_cv_audit.json`) holds the checksums of the weights file and of the column file as they are now.
+- The CV results are those in the repository (`--results-dir` inside `frankfurt_munich/`), and everything under `frankfurt_munich/` is committed. The registration then names one commit that holds the code, the plan and the CV results it was made from.
+- The audit of the CV build of the heat and extreme-weather columns (`extreme_weather_cv_audit.json`) holds the checksums of the weights file, of the column file and of the row files the columns were built from, as they are now.
 
-The registration stores checksums of the code, of the CV inputs it used, of the weights file and of the CV runs it ranked, and the package versions. The checksums of all CV inputs are taken before the selection and checked again at the end. `--jobs` runs the selection and the tuning in parallel. `register` does not overwrite an existing `finalists.json`; the lists of the earlier evaluations are in `results/advanced_holdout_second/` and `results/advanced_holdout_first/`. Commit the new file, together with the plan entry that records the registration, before any hold-out input is built.
+The registration stores checksums of the code, of the CV inputs it used, of the weights file and of every CV run the ranking read (the losing candidates too), and the package versions. The commit and the checksums of the code, the plan, all CV inputs and those CV runs are taken before the selection and must be the same at the end; a refusal names what changed. `--jobs` runs the selection and the tuning in parallel. `register` does not overwrite an existing `finalists.json`; the lists of the earlier evaluations are in `results/advanced_holdout_second/` and `results/advanced_holdout_first/`. Commit the new file, together with the plan entry that records the registration, before any hold-out input is built.
 
 ```bash
 .venv/bin/python frankfurt_munich/advanced_modeling/run_final.py register --jobs 8
@@ -486,11 +486,11 @@ The registration stores checksums of the code, of the CV inputs it used, of the 
 - `finalists.json` is committed exactly as it is, and the code and the CV inputs have the checksums stored at registration.
 - The installed packages are those of the registration.
 - The files of the second evaluation are in `results/advanced_holdout_second/`, with one score for each of its 40 models.
-- Every hold-out input that the second evaluation used has the same checksum as then. The heat and extreme-weather hold-out columns are the file that their build audit names, built with the registered weights.
-- The registration has not been evaluated in another folder. The file `finalists.json.evaluation` names the folder of the evaluation, so that another `--results-dir` cannot score the hold-out weeks again.
+- Every hold-out input other than the heat and extreme-weather columns is listed in the second evaluation with the same checksum as now. The heat and extreme-weather hold-out columns are the file that their build audit names, built with the registered weights, from the prediction rows and the timetable as they are now and from the same weather tables as the CV columns.
+- The registration has not been evaluated in another folder. The file `finalists.json.evaluation` names the folder of the evaluation, so that another `--results-dir` cannot score the hold-out weeks again. It is written only after all the checks above have passed.
 - The evaluation in that folder is not complete.
 
-`evaluate` then refits each registered model on the 95 CV weeks and scores it once on the 23 hold-out weeks, each model in its own process. It records the checksum of every input file (`provenance.json`) and the interpreter and package versions of each model. It writes to `results/advanced_holdout/`:
+`evaluate` then refits each registered model on the 95 CV weeks and scores it once on the 23 hold-out weeks, each model in its own process. A worker process scores only when the running evaluation started it (it must know the content of `.evaluation.lock`). It saves the score and the predictions of a model before it computes the SHAP values, so a retry after a failure there does not score the model again. It records the checksum of every input file (`provenance.json`) and the interpreter and package versions of each model. It writes to `results/advanced_holdout/`:
 
 - `scores.csv`: the scores of the 80 models.
 - `references.csv`: the two baselines on the same rows (class shares for severity, the training mean for delay), fitted on the CV weeks.

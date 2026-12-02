@@ -258,20 +258,27 @@ def impact_table(results_dir):
                                  "again (run_advanced.py 11.8 --compare-only)")
             return table.set_index("prediction_time")
 
-        raw = pd.read_csv(full / "permutation.csv")
-        repeats = raw.groupby(["prediction_time", "unit"]).size()
         expected = {(prediction_time, unit) for prediction_time in PREDICTION_TIMES
                     for unit in permutation_units(prediction_time)}
-        if set(repeats.index) != expected or not repeats.eq(FOLDS * REPEATS).all():
+
+        def complete(table, keys, value, wanted):
+            """Exactly the wanted keys, each once, every value a finite number."""
+            listed = list(map(tuple, table[keys].to_numpy().tolist()))
+            return len(listed) == len(wanted) and set(listed) == wanted and bool(np.isfinite(table[value]).all())
+
+        raw = pd.read_csv(full / "permutation.csv")
+        if not complete(raw, ["prediction_time", "unit", "fold", "repeat"], "score_increase",
+                        {(*key, fold, repeat) for key in expected for fold in range(1, FOLDS + 1)
+                         for repeat in range(REPEATS)}):
             raise ValueError(f"{full.relative_to(results_dir)}/permutation.csv does not hold {REPEATS} repeats in "
                              f"{FOLDS} folds for every column and group")
         permutation = raw.groupby(["prediction_time", "unit"])["score_increase"].mean()
         shap = pd.Series(dtype=float)
         if model.startswith("lightgbm"):
             saved = pd.read_csv(full / "shap.csv")
-            folds = saved.groupby(["prediction_time", "feature"]).size()
-            columns = {(prediction_time, unit) for prediction_time, unit in expected if kind_of(unit) == "column"}
-            if set(folds.index) != columns or not folds.eq(FOLDS).all():
+            columns = {key for key in expected if kind_of(key[1]) == "column"}
+            if not complete(saved, ["prediction_time", "feature", "fold"], "mean_abs_shap",
+                            {(*key, fold) for key in columns for fold in range(1, FOLDS + 1)}):
                 raise ValueError(f"{full.relative_to(results_dir)}/shap.csv does not hold {FOLDS} folds for "
                                  "every column")
             shap = saved.groupby(["prediction_time", "feature"])["mean_abs_shap"].mean()
