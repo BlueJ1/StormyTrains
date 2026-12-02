@@ -457,7 +457,7 @@ The tables below split each comparison by model family. Two columns say what els
 
 ### Hold-out evaluation
 
-The 23 hold-out weeks were scored three times: on 6 November, on 24 November and on 2 December 2026 (decision D22). The heat and extreme-weather columns were built after the first two evaluations. The procedure of the third evaluation comes first, then the results of the three evaluations, the latest first.
+The 23 hold-out weeks were scored on 6 November and on 24 November 2026, and are scored a third time in step 11.11 (decision D22). The heat and extreme-weather columns were built after the first two evaluations. The procedure of the third evaluation comes first, then the results of the three evaluations, the latest first.
 
 #### Procedure of the third hold-out evaluation (steps 11.10 and 11.11)
 
@@ -498,7 +498,7 @@ The registration stores checksums of the code, of the CV inputs it used, of the 
 - Calibration, risk trajectories and SHAP summaries.
 - `reproduction.csv`: the scores of the four earlier feature sets next to those of the second evaluation.
 
-On a retry, `evaluate` reuses the models that are already scored when the committed finalist list and the checksums of both splits match. After a forced stop, retry with the same finalist list once `evaluate` and its worker processes have exited and the stale `.evaluation.lock` in the results folder has been removed. If a distributional learner is registered, supply its pinned interpreter via `--distribution-python`.
+On a retry, `evaluate` reuses the models that are already scored when the committed finalist list and the checksums of both splits match. Each model saves its predictions and its score together, before anything else is written for it, so a retry after a failure never scores a model a second time. After a forced stop, retry with the same finalist list once `evaluate` and its worker processes have exited and the stale `.evaluation.lock` in the results folder has been removed. If a distributional learner is registered, supply its pinned interpreter via `--distribution-python`.
 
 #### Second hold-out evaluation (24 November 2026)
 

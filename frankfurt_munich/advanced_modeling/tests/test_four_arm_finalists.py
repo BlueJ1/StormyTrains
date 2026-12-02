@@ -587,6 +587,11 @@ def test_the_second_evaluation_is_checked_before_any_model_is_scored(tmp_path):
     (archive / "registration.json").write_text(json.dumps({"finalists": without}))
     with pytest.raises(PermissionError, match="does not list the columns of"):
         run_final.previous_evaluation(tmp_path, registration())
+    numeric_only = [{**spec, "features": {"numeric": spec["features"]["numeric"]}} if index == 5 else spec
+                    for index, spec in enumerate(complete["finalists"])]
+    (archive / "registration.json").write_text(json.dumps({"finalists": numeric_only}))
+    with pytest.raises(PermissionError, match="does not list the columns of"):
+        run_final.previous_evaluation(tmp_path, registration())
     (archive / "registration.json").write_text(json.dumps(complete))
     (archive / "provenance.json").unlink()
     with pytest.raises(PermissionError, match="the files of the second evaluation are missing"):
@@ -689,8 +694,22 @@ def test_evaluation_refuses_other_packages_other_folders_and_wrong_inputs_before
     # a refusal leaves nothing behind: no folder, and no record that would tie the registration to this folder
     assert not (results / "advanced_holdout").exists() and run_final.evaluation_folder(registry) is None
     holdout["data/journeys_holdout.parquet"] = "rows"
+    # a folder that holds another registration is refused before the registration is tied to it
+    manifest = results / "advanced_holdout" / "registration.json"
+    manifest.parent.mkdir()
+    manifest.write_text("another registration")
+    refused("evaluation directory has a different registration")
+    assert run_final.evaluation_folder(registry) is None and manifest.read_text() == "another registration"
+    manifest.unlink()
     run_final.final_evaluation(registry, results, tmp_path)
     assert scored == [results / "advanced_holdout"]
+    scored.clear()
+    assert manifest.read_bytes() == registry.read_bytes()
+    assert sorted(path.name for path in manifest.parent.iterdir()) == ["provenance.json", "registration.json"]
+    # a retry (the evaluation above did not complete) leaves the manifest in place
+    written = manifest.stat().st_mtime_ns
+    run_final.final_evaluation(registry, results, tmp_path)
+    assert scored == [results / "advanced_holdout"] and manifest.stat().st_mtime_ns == written
     scored.clear()
     # the same registration with another --results-dir: the completion marker there is missing, the record is not
     other = tmp_path / "other"
@@ -761,3 +780,69 @@ def test_scoring_step_runs_unmocked_on_real_cv_rows(tmp_path):
     assert len(reproduction) == len(previous["scores"]) == 40
     assert set(reproduction["arm"]) == set(list(run_final.ARMS)[:4])
     assert reproduction["second_evaluation"].notna().all() and reproduction["third_evaluation"].notna().all()
+
+
+@pytest.mark.parametrize("task", list(SCORE))
+def test_worker_scores_a_model_once_and_a_retry_reads_the_saved_score(tmp_path, monkeypatch, task):
+    """The process that scores one registered model, unmocked except for its rows: both splits are CV rows (the
+    last fifth of the CV weeks stands in for the hold-out weeks), so no hold-out file is read. The model is a
+    model of the second evaluation with observed weather. The first attempt fails after the score is saved, as
+    a full disk would while the metadata is written. The retry must finish from the saved score without scoring
+    the model again (review of 2 December 2026)."""
+    from advanced_data import ADVANCED, ADVANCED_RESULTS, load_advanced_rows, read_inputs
+
+    archive = ADVANCED_RESULTS / run_final.PREVIOUS_EVALUATION / "registration.json"
+    if not (ADVANCED / "timetable_cv.parquet").is_file() or not archive.is_file():
+        pytest.skip("needs the CV inputs and the files of the second evaluation")
+    (spec,) = [spec for spec in json.loads(archive.read_text())["finalists"]
+               if (spec["task"], spec["prediction_time"], run_final.arm_name(spec)) == (task, "24h", "weather")]
+    listed = {"finalists": [spec]}
+    registry, output = tmp_path / "finalists.json", tmp_path / "advanced_holdout"
+    registry.write_text(json.dumps(listed))
+    output.mkdir()
+    (output / "registration.json").write_bytes(registry.read_bytes())
+    (output / "provenance.json").write_text("{}")
+    (output / ".evaluation.lock").write_text("token")
+    monkeypatch.setenv(run_final.LOCK_TOKEN, "token")
+    run_final.claim_evaluation(registry, output)
+    monkeypatch.setattr(run_final, "committed_registry", lambda path: listed)
+    monkeypatch.setattr(run_final, "evaluation_fingerprints", lambda *args, **kwargs: {})
+
+    def cv_rows(prediction_time, split="cv", allow_holdout=False, **options):
+        rows = load_advanced_rows(prediction_time, **options)
+        last = rows[TIME_COLUMN] >= rows[TIME_COLUMN].quantile(0.8)
+        return rows[last if split == "holdout" else ~last].reset_index(drop=True)
+    monkeypatch.setattr(run_final, "load_advanced_rows", cv_rows)
+    monkeypatch.setattr(run_final, "read_inputs",
+                        lambda path, columns: read_inputs(ADVANCED / "timetable_cv.parquet", columns))
+    arm = output / "_arms" / "0"
+
+    def files():
+        return sorted(str(path.relative_to(arm)) for path in arm.rglob("*") if path.is_file())
+    monkeypatch.setattr(run_final, "extreme_weather", lambda rows: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        run_final.score_registered_arm(registry, ADVANCED, output, 0)
+    assert files() == ["scored/predictions.parquet", "scored/score.json"]  # saved together, nothing else yet
+    saved = (arm / "scored" / "score.json").read_bytes(), (arm / "scored" / "predictions.parquet").read_bytes()
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("the model was scored a second time")
+    monkeypatch.undo()
+    monkeypatch.setenv(run_final.LOCK_TOKEN, "token")
+    monkeypatch.setattr(run_final, "committed_registry", lambda path: listed)
+    monkeypatch.setattr(run_final, "evaluation_fingerprints", lambda *args, **kwargs: {})
+    monkeypatch.setattr(run_final, "load_advanced_rows", cv_rows)
+    monkeypatch.setattr(run_final, "read_inputs",
+                        lambda path, columns: read_inputs(ADVANCED / "timetable_cv.parquet", columns))
+    monkeypatch.setattr(run_final, "score_fold", forbidden)
+    run_final.score_registered_arm(registry, ADVANCED, output, 0)
+    assert files() == sorted(["environment.json", "metadata.parquet", "predictions.parquet", "shap.parquet",
+                              "score.json", "scored/predictions.parquet", "scored/score.json"])
+    assert ((arm / "scored" / "score.json").read_bytes(), (arm / "scored" / "predictions.parquet").read_bytes()) == saved
+    assert (arm / "score.json").read_bytes() == saved[0] and (arm / "predictions.parquet").read_bytes() == saved[1]
+    score, predictions = json.loads(saved[0]), pd.read_parquet(arm / "predictions.parquet")
+    assert score["prediction_time"] == "24h" and np.isfinite(score[SCORE[task]]) and score["validation_rows"] == len(predictions)
+    metadata, shap = pd.read_parquet(arm / "metadata.parquet"), pd.read_parquet(arm / "shap.parquet")
+    assert len(metadata) >= len(predictions) and {"weather_branch", "weather_heat"} <= set(metadata.columns)
+    assert set(shap["arm"]) == {"weather"} and set(shap["task"]) == {task} and len(shap)
+    run_final.score_registered_arm(registry, ADVANCED, output, 0)  # a complete model: nothing to do

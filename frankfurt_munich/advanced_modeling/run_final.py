@@ -373,10 +373,10 @@ def development_state(results_dir, inputs_dir):
             **cv_input_fingerprints(inputs_dir), **ranking_fingerprints(results_dir)}
 
 
-def publish(path, text):
-    """Write a file that must not exist yet: complete or not at all, and never over another one."""
+def publish(path, content):
+    """Write a file (text or bytes) that must not exist yet: complete or not at all, and never over another one."""
     temporary = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
-    temporary.write_text(text)
+    temporary.write_bytes(content if isinstance(content, bytes) else content.encode())
     try:
         os.link(temporary, path)  # FileExistsError if the path exists
     finally:
@@ -577,28 +577,37 @@ def score_registered_arm(registry, inputs_dir, output, index):
     holdout = load_advanced_rows(pt, split="holdout", allow_holdout=True, **options)
     rows = holdout[holdout[TARGETS[task]].notna()]
     X = rows[features]
-    scored = arm / "scored.json"
+    # The predictions and the score are the only step that reads the hold-out targets. They are saved together,
+    # as one folder that appears complete or not at all, before anything else is written. A retry after a later
+    # failure (metadata, explanation, a full disk) reads them back and does not score the model again.
+    scored = arm / "scored"
     if not scored.exists():
         pred = class_probabilities(model, X) if task == "severity" else model.predict(X)
         score, prediction = score_fold(rows, pt, 0, task, n_train, pred)
-        prediction.drop(columns="fold").to_parquet(arm / "predictions.parquet", index=False)
-        if arm_label == "weather":  # journey metadata and observed extremes, the same for every feature set
-            timetable = read_inputs(inputs_dir / "timetable_holdout.parquet", ("weather_branch",))
-            metadata = merge_inputs(holdout[[*ROW_KEY, TIME_COLUMN, "severity_class"]], timetable)
-            flags = extreme_weather(holdout).filter(regex=r"^weather_(heat|gust|snow|heavy_rain)$")
-            metadata.join(flags).drop(columns="predicted_at").to_parquet(arm / "metadata.parquet", index=False)
-        publish(scored, json.dumps(score))
-    # The score and the predictions are saved before the explanation: if the explanation fails, a retry reads
-    # them back and does not score the model again.
-    score = json.loads(scored.read_text())
+        temporary = arm / f"scored.{uuid.uuid4().hex}.tmp"
+        temporary.mkdir()
+        prediction.drop(columns="fold").to_parquet(temporary / "predictions.parquet", index=False)
+        (temporary / "score.json").write_text(json.dumps(score))
+        temporary.rename(scored)
+    score = json.loads((scored / "score.json").read_text())
+
+    def replace(name, write):
+        temporary = arm / f"{name}.tmp"
+        write(temporary)
+        temporary.replace(arm / name)
+    if arm_label == "weather":  # journey metadata and observed extremes, the same for every feature set
+        timetable = read_inputs(inputs_dir / "timetable_holdout.parquet", ("weather_branch",))
+        metadata = merge_inputs(holdout[[*ROW_KEY, TIME_COLUMN, "severity_class"]], timetable)
+        flags = extreme_weather(holdout).filter(regex=r"^weather_(heat|gust|snow|heavy_rain)$")
+        metadata = metadata.join(flags).drop(columns="predicted_at")
+        replace("metadata.parquet", lambda path: metadata.to_parquet(path, index=False))
     background = cv.loc[cv[TARGETS[task]].notna(), features]
     shap = explanation(model, X, background, task).assign(task=task, prediction_time=pt, arm=arm_label)
-    shap.to_parquet(arm / "shap.parquet", index=False)
-    (arm / "environment.json").write_text(json.dumps({
-        "interpreter": sys.executable, "runtime": runtime_versions()}, indent=2) + "\n")
-    temporary = arm / "score.tmp"
-    temporary.write_text(json.dumps(score))
-    temporary.replace(arm / "score.json")
+    replace("shap.parquet", lambda path: shap.to_parquet(path, index=False))
+    replace("predictions.parquet", lambda path: shutil.copyfile(scored / "predictions.parquet", path))
+    environment = {"interpreter": sys.executable, "runtime": runtime_versions()}
+    replace("environment.json", lambda path: path.write_text(json.dumps(environment, indent=2) + "\n"))
+    replace("score.json", lambda path: path.write_text(json.dumps(score)))  # last: marks the model as complete
 
 
 def evaluation_fingerprints(registration, inputs_dir, *, splits=("cv", "holdout")):
@@ -674,7 +683,8 @@ def previous_evaluation(results_dir, registration):
     scores = archive["scores"]
     for spec, (task, prediction_time, arm) in zip(finalists, keys):
         columns = spec.get("features")
-        if not isinstance(columns, dict) or not all(isinstance(names, list) for names in columns.values()):
+        if not isinstance(columns, dict) or not all(isinstance(columns.get(kind), list)
+                                                    for kind in ("numeric", "categorical")):
             raise PermissionError(f"the second evaluation does not list the columns of {task}, {prediction_time}, {arm}")
         rows = scores[scores["task"].eq(task) & scores["prediction_time"].eq(prediction_time)
                       & scores["arm"].eq(arm)]
@@ -738,6 +748,9 @@ def final_evaluation(registry, results_dir, inputs_dir, distribution_python=None
         raise PermissionError("evaluation code or inputs changed")
     if not provenance.exists() and (output / "_arms").exists():
         raise PermissionError("existing evaluation models have no provenance")
+    manifest = output / "registration.json"
+    if manifest.exists() and manifest.read_bytes() != registry_bytes:
+        raise PermissionError("evaluation directory has a different registration")
     check_holdout_inputs(fingerprints, inputs_dir, previous["provenance"])
     output.mkdir(parents=True, exist_ok=True)
     claim_evaluation(registry, output)
@@ -747,10 +760,10 @@ def final_evaluation(registry, results_dir, inputs_dir, distribution_python=None
     try:
         if (output / "completed.txt").exists():
             raise PermissionError("the registered hold-out evaluation is complete")
-        manifest = output / "registration.json"
-        if manifest.exists() and manifest.read_bytes() != registry_bytes:
+        if not manifest.exists():
+            publish(manifest, registry_bytes)
+        if manifest.read_bytes() != registry_bytes:
             raise PermissionError("evaluation directory has a different registration")
-        manifest.write_bytes(registry_bytes)
         if evaluation_fingerprints(registration, inputs_dir) != fingerprints:
             raise PermissionError("evaluation code or inputs changed during evaluation setup")
         temporary = output / "provenance.tmp"
