@@ -217,9 +217,9 @@ TODO. % Analyze the given datasets and thereby justify the feature engineering -
 % Group note: which features were selected? Do they differ for the models, and what is the achieved performance of each. This is where we make our tables and plots - tables should probably go into the appendix
 \subsection{Model and Feature Selection}
 \label{sec:selection}
-% Every number in this subsection is from cross-validation. The counts of comparisons between feature sets are a
-% preview computed with phase11_comparisons.py on 1 December 2026; replace them with the official tables of
-% modelling plan step 11.9 when they exist.
+% The CV counts of comparisons between feature sets agree with the tables of modelling plan step 11.9
+% (results/phase11_comparisons.csv, 2 December 2026). The single-feature numbers are from step 11.8
+% (results/feature_impact.csv), the hold-out numbers from step 11.11 (results/advanced_holdout/).
 
 Table~\ref{tab:cv} shows the CV scores of the main model variants at the first and the last prediction time.
 % APPENDIX: the scores of all 18 model variants per target at the prediction times they exist for, with the eight compared feature sets and the runs with all weather features.
@@ -256,10 +256,10 @@ LightGBM + selection & 0.9176 & 0.9178 & 0.9182 & 0.8205 & 0.8188 & 0.8189 \\
 \textit{Models:} With railway features only, all 36 model variants improve on their baselines, though modestly. The best of them, LightGBM with feature selection, lowers the RMSE by 1.1~min at 24~h and by 2.0~min at departure, and the log loss by 0.050 and 0.076. The log loss of the severity baseline itself falls towards departure, because journeys with a cancellation in force are not predicted. For LightGBM and XGBoost, the variant with feature selection beat the tuned variant with the basic railway features in 82 of 100 comparisons, and never the reverse; 40 of these pairs were run on different processor types. Among the other models, the MLP lost to tuned LightGBM in all 40 comparisons. TabM beat the MLP in 69 of 80 but stays behind LightGBM in Table~\ref{tab:cv}. The two-stage models beat LightGBM with the same reused configuration in none of 72 comparisons, and the ensembles beat their strongest member in 5 of 180.
 % APPENDIX: table of these comparisons between model variants, by target, with the count that also reaches 0.01 log loss (10 of the 34 severity wins among the 82).
 
-\textit{Railway features:} With railway features only, LightGBM selected all railway groups in all 25 selections for delay (five folds at five prediction times) and in 21 of 25 for severity. In an earlier screen, which added one group at a time to the basic features of the linear models and of LightGBM with a reused configuration, recent reliability reached the minimum gain most often, in 17 of 20 comparisons.
-% APPENDIX: how often each railway group was selected, by model and prediction time; after modelling plan step 11.8, the impact of every single feature (drop one, add one, permutation importance, SHAP).
+\textit{Railway features:} With railway features only, LightGBM selected all railway groups in all 25 selections for delay (five folds at five prediction times) and in 21 of 25 for severity. In an earlier screen, which added one group at a time to the basic features of the linear models and of LightGBM with a reused configuration, recent reliability reached the minimum gain most often, in 17 of 20 comparisons. We also removed every feature in turn from the full set of railway and weather features, for the linear models and for LightGBM with a reused configuration. Only railway features reached the minimum gain: the current delay whenever it is available, the weekday at two to five prediction times per model and, for the LightGBM severity model, two further features once each.
+% APPENDIX: how often each railway group was selected, by model and prediction time; the impact of every single feature (removed from the full set, added to the timetable features, permutation importance, SHAP).
 
-\textit{Weather features:} Adding observations, forecasts, or both to LightGBM with feature selection never reached the minimum gain. For the 32 variants with basic railway features, heat and extreme weather gave small but consistent improvements. Heat lowered the error in 154 of 158 comparisons, on average by 0.08~min and 0.0023 in log loss, and reached the minimum gain in 26. Extreme weather lowered it in 153, on average by 0.09~min and 0.0026, and reached the minimum gain in 60. Compared directly, extreme weather beat heat in 2 of 178 comparisons and lost in 1.
+\textit{Weather features:} Adding observations, forecasts, or both to LightGBM with feature selection never reached the minimum gain. For the 32 variants with basic railway features, heat and extreme weather gave small but consistent improvements. Heat lowered the error in 154 of 158 comparisons, on average by 0.08~min and 0.0023 in log loss, and reached the minimum gain in 26. Extreme weather lowered it in 153, on average by 0.09~min and 0.0026, and reached the minimum gain in 60. Compared directly, extreme weather beat heat in 2 of 178 comparisons and lost in 1. The two features carry little that the other features do not. Added to a model with timetable features only, they reached the minimum gain in 19 of 20 cases for the linear models, as most temperature features did. Removed together from the full feature set, they raised the error by at most 0.02~min and 0.0003.
 
 With feature selection, the picture changes. In LightGBM, neither feature reached the minimum gain for either target at any prediction time, and for delay the railway-only version beat the version with the feature in 3 of 10 comparisons. XGBoost reached the minimum gain for delay from 1~h before departure with either feature. There, however, its railway-only version selected only the basic railway features in 7 of 15 selections, and its versions with the feature never did. In both models the two versions thus also differ in their railway features, so these differences cannot be attributed to the weather feature alone.
 % APPENDIX: figure of all comparisons between feature sets (one mark per model variant and prediction time, with the minimum gain as a band), and the counts split by basic and selected railway features.
@@ -267,7 +267,35 @@ With feature selection, the picture changes. In LightGBM, neither feature reache
 \textit{Selected weather features:} When the selection step could drop the single weather feature, it kept heat in 67 of 100 selections and extreme weather in 71 (LightGBM and XGBoost, both targets). When all weather groups were available together, LightGBM kept all of them in 1 of 25 selections per target and none of them in 6 selections for delay and 10 for severity.
 % APPENDIX: table of what the selection step kept, by model, target and feature set.
 
-% TODO (modelling plan 11.11, not done yet): hold-out results of the registered models, with a table of the differences and their 95% intervals.
+\begin{table}[t]
+\caption{Hold-out scores of the baselines (B) and the registered railway-only models (R), and the change when the heat (+H) or the extreme-weather (+E) feature set is registered instead, with 95\% bootstrap intervals. ``='' marks a model that is identical to R because the selection step dropped the feature.}
+\label{tab:holdout}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.4pt}
+\begin{tabular}{@{}lrrll@{}}
+\toprule
+ & B & R & +H & +E \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Delay, RMSE (min)}} \\
+24~h & 26.41 & 25.11 & = & $+0.01$ [$-0.05$, $0.08$] \\
+6~h & 26.40 & 24.99 & = & = \\
+1~h & 26.39 & 24.56 & $+0.06$ [$-0.09$, $0.21$] & $+0.09$ [$-0.06$, $0.24$] \\
+20~min & 26.39 & 24.55 & $-0.00$ [$-0.14$, $0.13$] & $+0.00$ [$-0.13$, $0.13$] \\
+0~min & 26.39 & 24.47 & = & = \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Severity, log loss}} \\
+24~h & 0.9708 & 0.9137 & $+0.0007$ [$-0.0026$, $0.0044$] & = \\
+6~h & 0.9633 & 0.9049 & $-0.0005$ [$-0.0023$, $0.0009$] & = \\
+1~h & 0.9347 & 0.8616 & = & $+0.0011$ [$-0.0025$, $0.0052$] \\
+20~min & 0.9150 & 0.8412 & $-0.0017$ [$-0.0058$, $0.0024$] & $-0.0014$ [$-0.0061$, $0.0035$] \\
+0~min & 0.9046 & 0.8221 & = & = \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textit{Hold-out evaluation:} Table~\ref{tab:holdout} shows the registered models on the hold-out set. The railway-only models improve on their baselines by 1.3~min in RMSE at 24~h and 1.9~min at departure, and by 0.057 and 0.083 in log loss, which is close to the CV results. The selection step dropped all weather features from 49 of the 70 registered models with a weather feature set. It kept the heat feature in 5 of 10 cases and the extreme-weather feature in 5. Where it kept one of them, no difference to the railway-only model reached the minimum gain, and all ten intervals include zero. Of the 160 intervals, 92 are exactly zero because the two models are identical, and six exclude zero. Five of these six go back to one model: with observations, the delay model at 24~h is 0.14~min worse than the railway-only model (95\% interval 0.04 to 0.25). The sixth is a gain of 0.04~min for forecasts plus heat over forecasts alone, for delay at 6~h. The hold-out set thus gives no evidence that any of the weather feature sets improves the registered models.
+% APPENDIX: hold-out scores of all eight feature sets; the list of the six intervals that exclude zero; the 40 models with the four earlier feature sets reproduce their scores of 24 November exactly.
 
 \section{Discussion}
 TODO.
