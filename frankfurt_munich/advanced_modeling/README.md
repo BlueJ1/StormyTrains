@@ -745,7 +745,7 @@ How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log
 
 ### Hold-out evaluation
 
-The 23 hold-out weeks were scored on 6 November and on 24 November 2026, and are scored a third time in step 11.11 (decision D22). The heat and extreme-weather columns were built after the first two evaluations. The procedure of the third evaluation comes first, then the results of the three evaluations, the latest first.
+The 23 hold-out weeks were scored three times: on 6 November, on 24 November and on 2 December 2026 (decision D22). The heat and extreme-weather columns were built after the first two evaluations. The procedure of the third evaluation comes first, then the results of the three evaluations, the latest first.
 
 #### Procedure of the third hold-out evaluation (steps 11.10 and 11.11)
 
@@ -787,6 +787,60 @@ The registration stores checksums of the code, of the CV inputs it used, of the 
 - `reproduction.csv`: the scores of the four earlier feature sets next to those of the second evaluation.
 
 On a retry, `evaluate` reuses the models that are already scored when the committed finalist list and the checksums of both splits match. Each model saves its predictions and its score together, as one folder that appears in a single step, before anything else is written for it. A retry after a failure that happened later reads them back and does not score the model again. A model whose process stopped before that step is scored on the retry. After a forced stop, retry with the same finalist list once `evaluate` and its worker processes have exited and the stale `.evaluation.lock` in the results folder has been removed. If a distributional learner is registered, supply its pinned interpreter via `--distribution-python`.
+
+#### Third hold-out evaluation (2 December 2026)
+
+The finalist list ([finalists.json](finalists.json); modelling plan 11.10) fixed 80 models before the hold-out columns for heat and extreme weather were built: for both tasks at all five prediction times, LightGBM with nested tuning and automatically chosen feature groups, each with the eight feature sets. As in the second registration, it uses all railway feature groups, except for severity at 6 h, where recent reliability is the only added group. The weather selection step kept no weather column in 49 of the 70 models with a weather feature set. Those 49 have the same columns and settings as the railway-only model, so they are the same model and score identically: 8 of 10 with observed weather, 6 with forecasts, 9 with both, 5 with heat, 5 with extreme weather, 8 with forecasts plus heat and 8 with forecasts plus extreme weather. The heat column is in 6 registered models (heat: delay at 1 h and 20 min, severity at 24 h, 6 h and 20 min; forecasts plus heat: delay at 6 h) and the extreme-weather column in 6 (extreme weather: delay at 24 h, 1 h and 20 min, severity at 1 h and 20 min; forecasts plus extreme weather: delay at 20 min).
+
+Each model was refitted on the 95 CV weeks and scored once on the 23 hold-out weeks (`run_final.py evaluate`, 5 minutes on the laptop). In the hold-out rows the heat column is above zero in 9.9% and the extreme-weather column in 12.2%. The 95% intervals come from a bootstrap with 2,000 resamples that draws whole ISO weeks, the same weeks for both models of a comparison; each interval is computed on its own (pointwise). [scores](results/advanced_holdout/scores.csv), [baselines](results/advanced_holdout/references.csv)
+
+Delay RMSE (min). The training mean is the baseline. "= railway" marks a model that is identical to the railway-only model.
+
+| Prediction time | Rows | Railway | Observed weather | Forecasts | Both | Heat | Extreme weather | Forecasts + heat | Forecasts + extreme weather | Training mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 24 h | 4,089 | 25.106 | 25.249 | = railway | = railway | = railway | 25.119 | = railway | = railway | 26.409 |
+| 6 h | 4,086 | 24.995 | = railway | 25.025 | = railway | = railway | = railway | 24.984 | = railway | 26.398 |
+| 1 h | 4,084 | 24.562 | = railway | 24.557 | = railway | 24.620 | 24.647 | 24.557 | 24.557 | 26.390 |
+| 20 min | 4,084 | 24.553 | = railway | = railway | = railway | 24.550 | 24.556 | = railway | 24.532 | 26.390 |
+| 0 min | 4,084 | 24.468 | = railway | = railway | = railway | = railway | = railway | = railway | = railway | 26.390 |
+
+Severity log loss, with macro-F1 in parentheses. Class shares are the baseline.
+
+| Prediction time | Rows | Railway | Observed weather | Forecasts | Both | Heat | Extreme weather | Forecasts + heat | Forecasts + extreme weather | Class shares |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 24 h | 4,313 | 0.9137 (0.245) | 0.9170 (0.209) | 0.9120 (0.241) | 0.9156 (0.208) | 0.9145 (0.243) | = railway | = railway | = railway | 0.9708 (0.194) |
+| 6 h | 4,294 | 0.9049 (0.222) | = railway | 0.9041 (0.215) | = railway | 0.9044 (0.218) | = railway | = railway | = railway | 0.9633 (0.195) |
+| 1 h | 4,237 | 0.8616 (0.259) | = railway | = railway | = railway | = railway | 0.8627 (0.258) | = railway | = railway | 0.9347 (0.196) |
+| 20 min | 4,204 | 0.8412 (0.271) | = railway | = railway | = railway | 0.8394 (0.266) | 0.8398 (0.270) | = railway | = railway | 0.9150 (0.197) |
+| 0 min | 4,188 | 0.8221 (0.276) | = railway | = railway | = railway | = railway | = railway | = railway | = railway | 0.9046 (0.198) |
+
+Every registered model beats its baseline at every prediction time.
+
+The 40 models with the four earlier feature sets are the same models as in the second registration (same columns and settings), and each reproduces its score of 24 November exactly (largest difference 1e-16). [reproduction](results/advanced_holdout/reproduction.csv)
+
+There are 160 comparisons: 16 pairs of feature sets for each of the ten combinations of task and prediction time. 92 of them are exactly zero, because both models are the same. Six intervals exclude zero. At 95%, eight would be expected to do so among 160 independent comparisons without any real difference; here only 68 comparisons are not zero, and many of them share a model. By decision of a group member on 30 November 2026, no single interval that excludes zero is read as a finding on its own.
+
+- Five of the six show one fact, known from the second evaluation: at 24 h the registered delay model with observed weather is worse than the railway-only model, by 0.143 min (95% interval 0.039 to 0.246). The delay models with forecasts, with both and with heat at 24 h are the railway-only model, so their comparisons with observed weather show the same difference with the opposite sign. Extreme weather against observed weather at 24 h is 0.130 min lower (-0.238 to -0.012).
+- The sixth is forecasts plus heat against forecasts for delay at 6 h: 0.042 min lower (-0.068 to -0.012). That is less than the minimum gain (D12: 0.1 min RMSE), and against railway only the same model is 0.011 min lower with an interval from -0.190 to +0.188.
+
+Heat and extreme weather against railway only, the question of Phase 11: in 10 of the 20 comparisons the registered model is the railway-only model. The other 10 are below. No interval excludes zero, and no difference reaches the minimum gain (0.1 min RMSE, 0.003 log loss) in either direction. A negative difference means a lower error with the column.
+
+| Target | Feature set | Prediction time | Difference to railway only | 95% interval |
+|---|---|---|---|---|
+| Delay (min RMSE) | Heat | 1 h | +0.058 | -0.090 to +0.213 |
+| Delay (min RMSE) | Heat | 20 min | -0.003 | -0.138 to +0.129 |
+| Delay (min RMSE) | Extreme weather | 24 h | +0.013 | -0.051 to +0.077 |
+| Delay (min RMSE) | Extreme weather | 1 h | +0.085 | -0.061 to +0.241 |
+| Delay (min RMSE) | Extreme weather | 20 min | +0.003 | -0.132 to +0.132 |
+| Severity (log loss) | Heat | 24 h | +0.0007 | -0.0026 to +0.0044 |
+| Severity (log loss) | Heat | 6 h | -0.0005 | -0.0023 to +0.0009 |
+| Severity (log loss) | Heat | 20 min | -0.0017 | -0.0058 to +0.0024 |
+| Severity (log loss) | Extreme weather | 1 h | +0.0011 | -0.0025 to +0.0052 |
+| Severity (log loss) | Extreme weather | 20 min | -0.0014 | -0.0061 to +0.0035 |
+
+On the hold-out rows with heat (about 400 per prediction time), the delay models with the heat or the extreme-weather column had a higher RMSE than the railway-only model, by 0.13 to 0.32 min (24 h, 1 h and 20 min). These are errors by subgroup without intervals. [All comparisons](results/advanced_holdout/), [subgroup errors, heat against railway only](results/advanced_holdout/delay_heat_vs_railway_errors.csv)
+
+The hold-out weeks have now been scored three times. The heat and extreme-weather columns were designed after the first two evaluations, with thresholds and weights from the CV rows only, and the registration and its checksums were committed before their hold-out columns were built.
 
 #### Second hold-out evaluation (24 November 2026)
 
