@@ -28,6 +28,21 @@ def arm_features(arm, weather_columns=None):
     return {"numeric": [*RAILWAY["numeric"], *columns], "categorical": list(RAILWAY["categorical"])}
 
 
+def allow_registration(tmp_path, monkeypatch, results=None):
+    """What a registration waits for (step 11.10), in a test folder: the plan with the final round done, the
+    tables of steps 11.8 and 11.9, a committed tree and CV inputs that stay as they are."""
+    results = tmp_path / "results" if results is None else results
+    results.mkdir(parents=True, exist_ok=True)
+    (tmp_path / "PLAN.md").write_text("\n".join(
+        f"| {step} | **Step:** text | S | done |" for step in run_final.FINAL_ROUND))
+    for name in run_final.CV_TABLES:
+        (results / name).write_text("table")
+    monkeypatch.setattr(run_final, "HERE", tmp_path)
+    monkeypatch.setattr(run_final, "uncommitted_changes", lambda: "")
+    monkeypatch.setattr(run_final, "cv_input_fingerprints", lambda inputs: {})
+    return results
+
+
 def save_run(results, name, **config):
     out = results / f"advanced_0_8_{name}" / "20261124-000000"
     out.mkdir(parents=True)
@@ -228,8 +243,7 @@ def test_registry_allows_fewer_weather_columns_only_as_the_weather_stage_recorde
 
 
 def test_registration_runs_the_weather_stage_in_weather_arms_only(tmp_path, monkeypatch):
-    (tmp_path / "PLAN.md").write_text("All development steps are complete.")
-    monkeypatch.setattr(run_final, "HERE", tmp_path)
+    allow_registration(tmp_path, monkeypatch)
     monkeypatch.setattr(run_final, "extreme_weather_audit", lambda inputs: None)
     monkeypatch.setattr(run_final, "validate_registry", lambda registration: None)  # one slot only here
     monkeypatch.setattr(run_final, "git_commit", lambda: "test-revision")
@@ -317,7 +331,7 @@ def test_holdout_scoring_writes_sixteen_contrasts_and_the_baselines(tmp_path, mo
     assert len(pairs) == 32
     assert baselines == [(task, "railway") for task in SCORE]  # scored on the rows of the railway-only models
     assert pd.read_csv(tmp_path / "references.csv")["task"].tolist() == list(SCORE)
-    assert not (tmp_path / "reproduction.csv").exists()  # no second evaluation next to this folder
+    assert not (tmp_path / "reproduction.csv").exists()  # the scoring step alone; evaluate checks the archive
     for task in SCORE:
         assert (tmp_path / f"{task}_weather.csv").is_file()  # first-evaluation name kept
         assert (tmp_path / f"{task}_errors.csv").is_file()
@@ -335,21 +349,77 @@ def test_registration_waits_for_the_steps_of_the_final_round(tmp_path, monkeypat
     monkeypatch.setattr(run_final, "HERE", tmp_path)
     monkeypatch.setattr(run_final, "extreme_weather_audit", lambda inputs: (_ for _ in ()).throw(
         PermissionError("reached the audit of the inputs")))
-    rows = {"3.1": "done", "10.7": "todo", "11.8": "todo", "11.9": "running", "11.10": "todo", "11.11": "todo"}
+    changed = []
+    monkeypatch.setattr(run_final, "uncommitted_changes", lambda: "\n".join(changed))
+    rows = {"3.1": "done", "10.7": "todo", **dict.fromkeys(run_final.FINAL_ROUND, "done"),
+            "11.8": "todo", "11.9": "running", "11.10": "todo", "11.11": "todo"}
 
     def plan(**status):
         (tmp_path / "PLAN.md").write_text("\n".join(
-            f"| {step} | **Step:** text | S | {state} |" for step, state in {**rows, **status}.items()))
+            f"| {step} | **Step:** text | S | {state} |" for step, state in {**rows, **status}.items() if state))
+
+    def refused(message):
+        with pytest.raises(PermissionError, match=message):
+            run_final.register(tmp_path, tmp_path, tmp_path / "finalists.json")
     plan()
-    with pytest.raises(PermissionError, match="finish the CV plan before registering finalists: 11.8, 11.9"):
-        run_final.register(tmp_path, tmp_path, tmp_path / "finalists.json")
+    refused("finish the CV plan before registering finalists: 11.8, 11.9")
     plan(**{"3.1": "todo", "11.8": "done", "11.9": "done"})
-    with pytest.raises(PermissionError, match="finish the CV plan before registering finalists: 3.1$"):
-        run_final.register(tmp_path, tmp_path, tmp_path / "finalists.json")
+    refused("finish the CV plan before registering finalists: 3.1$")
+    # a step of the final round that the plan does not list, or lists as dropped, is not done
+    plan(**{"11.5": "", "11.8": "done", "11.9": "done"})
+    refused("finish the CV plan before registering finalists: 11.5$")
+    plan(**{"11.6": "dropped", "11.8": "done", "11.9": "done"})
+    refused("finish the CV plan before registering finalists: 11.6$")
     # 10.7 (analysis on the predictions), 11.10 and 11.11 come after the registration and do not block it
     plan(**{"11.8": "done", "11.9": "done"})
-    with pytest.raises(PermissionError, match="reached the audit of the inputs"):
-        run_final.register(tmp_path, tmp_path, tmp_path / "finalists.json")
+    refused("write the tables of steps 11.8 and 11.9 first: feature_impact.csv, phase11_comparisons.csv")
+    for name in run_final.CV_TABLES:
+        (tmp_path / name).write_text("table")
+    changed.append(" M advanced_modeling/run_final.py")
+    refused("commit the code, the plan and the CV results before registering:\n M advanced_modeling/run_final.py")
+    changed.clear()
+    refused("reached the audit of the inputs")
+
+
+def test_uncommitted_changes_lists_what_git_lists():
+    # the real repository: a string of git's short status lines, empty when everything is committed
+    listed = run_final.uncommitted_changes()
+    assert isinstance(listed, str) and all(len(line) > 3 for line in listed.splitlines())
+
+
+def test_registration_refuses_cv_inputs_that_change_while_it_runs(tmp_path, monkeypatch):
+    results = allow_registration(tmp_path, monkeypatch)
+    monkeypatch.setattr(run_final, "extreme_weather_audit", lambda inputs: None)
+    monkeypatch.setattr(run_final, "validate_registry", lambda registration: None)
+    monkeypatch.setattr(run_final, "git_commit", lambda: "test-revision")
+    monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "test"})
+    monkeypatch.setattr(run_final, "tune_finalist", lambda spec, config, inputs: {
+        "params": {}, "tuning_policy": {"method": "test CV"}})
+    pair = {}
+    for arm in run_final.ARMS:
+        config = {"model": "lightgbm", "task": "delay", **run_final.arm_flags(arm), "step": "0.8",
+                  "features": {"24h": arm_features(arm)}}
+        scores = pd.DataFrame({"rmse_mean": [1.0]}, index=pd.Index(["24h"], name="prediction_time"))
+        pair[arm] = (results / arm, config, scores)
+    monkeypatch.setattr(run_final, "choose_finalists", lambda path: iter([("delay", "24h", pair)]))
+    name = "advanced/reliability_cv.parquet"
+
+    def register(before, after, registered):
+        states = iter([before, after])
+        monkeypatch.setattr(run_final, "cv_input_fingerprints", lambda inputs: {name: next(states)})
+        monkeypatch.setattr(run_final, "evaluation_fingerprints", lambda *args, **kwargs: {name: registered})
+        run_final.register(results, tmp_path, tmp_path / "finalists.json")
+    # replaced while the selection ran: some choices read the earlier file
+    with pytest.raises(PermissionError, match="changed during registration"):
+        register("first", "second", "second")
+    # replaced and put back: the checksum taken after the selection is not the one from before it
+    with pytest.raises(PermissionError, match="changed during registration"):
+        register("first", "first", "second")
+    assert not (tmp_path / "finalists.json").exists()
+    register("first", "first", "first")
+    registered = json.loads((tmp_path / "finalists.json").read_text())
+    assert registered["development_fingerprints"] == {name: "first"}
+    assert set(registered["result_fingerprints"]) == {f"results/{table}" for table in run_final.CV_TABLES}
 
 
 def test_registration_needs_the_cv_columns_built_with_the_committed_weights(tmp_path, monkeypatch):
@@ -412,9 +482,186 @@ def test_reproduction_check_compares_the_four_earlier_feature_sets():
     for spec in before["finalists"]:  # the second registration has no heat keys
         del spec["heat"], spec["extreme_weather"]
     now = listed({"forecast": {"n": 2}}, run_final.ARMS)
+    now["finalists"][1]["features"]["numeric"].reverse()  # the same columns in another order: the same model
     table = run_final.reproduction_check(
         now, scores(dict.fromkeys(run_final.ARMS, 25.0) | {"weather": 25.5}), before,
         scores(dict.fromkeys(earlier, 25.0)))
     assert table["arm"].tolist() == earlier
     assert table["same_model"].tolist() == [True, True, False, True]
     assert table["difference"].tolist() == pytest.approx([0.0, 0.5, 0.0, 0.0])
+
+
+def second_evaluation(results, arms=None, **changed):
+    """A second evaluation's archive in a test folder: registration, scores and input checksums."""
+    arms = list(run_final.ARMS)[:4] if arms is None else arms
+    archive = results / run_final.PREVIOUS_EVALUATION
+    archive.mkdir(parents=True)
+    finalists = [spec for spec in registration()["finalists"] if run_final.arm_name(spec) in arms]
+    (archive / "registration.json").write_text(json.dumps({"finalists": finalists}))
+    scores = pd.DataFrame([{"task": spec["task"], "prediction_time": spec["prediction_time"],
+                            "arm": run_final.arm_name(spec), run_final.SCORE[spec["task"]]: 1.0}
+                           for spec in finalists])
+    scores.to_csv(archive / "scores.csv", index=False)
+    (archive / "provenance.json").write_text(json.dumps({"data/journeys_holdout.parquet": "rows", **changed}))
+    return archive
+
+
+def test_the_second_evaluation_is_checked_before_any_model_is_scored(tmp_path):
+    with pytest.raises(PermissionError, match="the files of the second evaluation are missing"):
+        run_final.previous_evaluation(tmp_path, registration())
+    archive = second_evaluation(tmp_path)
+    previous = run_final.previous_evaluation(tmp_path, registration())
+    assert len(previous["registration"]["finalists"]) == len(previous["scores"]) == 40
+    assert previous["provenance"] == {"data/journeys_holdout.parquet": "rows"}
+    scores = pd.read_csv(archive / "scores.csv")
+    scores.iloc[1:].to_csv(archive / "scores.csv", index=False)  # one model has no score
+    with pytest.raises(PermissionError, match="no single score for delay, 24h, railway"):
+        run_final.previous_evaluation(tmp_path, registration())
+    scores.assign(rmse=scores["rmse"].where(scores.index != 3)).to_csv(archive / "scores.csv", index=False)
+    with pytest.raises(PermissionError, match="no single score for delay, 24h, weather_forecast"):
+        run_final.previous_evaluation(tmp_path, registration())
+    (archive / "provenance.json").unlink()
+    with pytest.raises(PermissionError, match="the files of the second evaluation are missing"):
+        run_final.previous_evaluation(tmp_path, registration())
+
+
+def test_holdout_inputs_must_be_those_of_the_second_evaluation_and_of_the_build_audit(tmp_path, monkeypatch):
+    weights = tmp_path / "extreme_weather_weights.json"
+    weights.write_text("weights")
+    monkeypatch.setattr(run_final, "EXTREME_WEIGHTS", weights)
+    previous = {"data/journeys_holdout.parquet": "rows", "advanced/weather_holdout.parquet": "weather",
+                "source/advanced_modeling/run_final.py": "old code"}
+    now = {**previous, "source/advanced_modeling/run_final.py": "new code", "advanced/weather_cv.parquet": "cv"}
+    run_final.check_holdout_inputs(now, tmp_path, previous)  # code may differ, the hold-out inputs may not
+    with pytest.raises(PermissionError, match="differ from the second evaluation: advanced/weather_holdout.parquet"):
+        run_final.check_holdout_inputs({**now, "advanced/weather_holdout.parquet": "rebuilt"}, tmp_path, previous)
+    # the heat and extreme-weather columns are new: they must be the file that their own build audit names
+    now["advanced/extreme_weather_holdout.parquet"] = "columns"
+    with pytest.raises(PermissionError, match="build the heat and extreme-weather hold-out inputs first"):
+        run_final.check_holdout_inputs(now, tmp_path, previous)
+    columns = tmp_path / "extreme_weather_holdout.parquet"
+    columns.write_bytes(b"columns")
+    audit = {"weights_sha256": run_final.checksum(b"weights"), "output_sha256": run_final.checksum(b"columns")}
+    (tmp_path / "extreme_weather_holdout_audit.json").write_text(json.dumps(audit))
+    run_final.check_holdout_inputs(now, tmp_path, previous)
+    columns.write_bytes(b"columns of an earlier build")  # same rows and names, other weights
+    with pytest.raises(PermissionError, match="is not the column file"):
+        run_final.check_holdout_inputs(now, tmp_path, previous)
+    columns.write_bytes(b"columns")
+    weights.write_text("other weights")
+    with pytest.raises(PermissionError, match="is not the weights file"):
+        run_final.check_holdout_inputs(now, tmp_path, previous)
+
+
+def test_a_registration_is_evaluated_in_one_folder_only(tmp_path):
+    registry = tmp_path / "finalists.json"
+    first, other = tmp_path / "results" / "advanced_holdout", tmp_path / "elsewhere" / "advanced_holdout"
+    assert run_final.evaluation_folder(registry) is None
+    run_final.claim_evaluation(registry, first)
+    assert run_final.evaluation_record(registry).read_text() == "results/advanced_holdout\n"  # no absolute path
+    assert run_final.evaluation_folder(registry) == first.resolve()
+    run_final.claim_evaluation(registry, first)  # a retry in the same folder
+    with pytest.raises(PermissionError, match="not scored a second time in another folder"):
+        run_final.claim_evaluation(registry, other)
+    assert run_final.evaluation_folder(registry) == first.resolve()
+
+
+def test_evaluation_refuses_other_packages_other_folders_and_wrong_inputs_before_scoring(tmp_path, monkeypatch):
+    development = {"source/advanced_modeling/run_final.py": "code", "data/journeys_cv.parquet": "cv rows"}
+    listed = {**registration(), "runtime": {"python": "registered"}, "development_fingerprints": development}
+    registry = tmp_path / "finalists.json"
+    registry.write_text(json.dumps(listed))
+    holdout = {"data/journeys_holdout.parquet": "rows"}
+    monkeypatch.setattr(run_final, "committed_registry", lambda path: listed)
+    monkeypatch.setattr(run_final, "evaluation_fingerprints", lambda *args, splits=("cv", "holdout"):
+                        dict(development if splits == ("cv",) else development | holdout))
+    scored = []
+    monkeypatch.setattr(run_final, "run_final_arms", lambda *args: scored.append(args[3]))
+    results = tmp_path / "results"
+
+    def refused(message, folder=results):
+        with pytest.raises(PermissionError, match=message):
+            run_final.final_evaluation(registry, folder, tmp_path)
+        assert not scored
+    monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "upgraded"})
+    refused("the installed packages differ from those of the registration")
+    monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "registered"})
+    refused("the files of the second evaluation are missing")
+    assert not (results / "advanced_holdout").exists()
+    archive = second_evaluation(results)
+    holdout["data/journeys_holdout.parquet"] = "other rows"
+    refused("hold-out inputs differ from the second evaluation: data/journeys_holdout.parquet")
+    assert not (results / "advanced_holdout" / "provenance.json").exists()
+    holdout["data/journeys_holdout.parquet"] = "rows"
+    run_final.final_evaluation(registry, results, tmp_path)
+    assert scored == [results / "advanced_holdout"]
+    scored.clear()
+    # the same registration with another --results-dir: the completion marker there is missing, the record is not
+    other = tmp_path / "other"
+    second_evaluation(other)
+    refused("not scored a second time in another folder", other)
+    assert archive.is_dir() and not (other / "advanced_holdout" / "provenance.json").exists()
+
+
+def test_scoring_step_runs_unmocked_on_real_cv_rows(tmp_path):
+    """Everything after the fits of the third evaluation, with nothing replaced: the 32 interval files, the
+    error tables, calibration, plots, the baselines and the comparison with the real second evaluation. The rows
+    are CV rows with made-up predictions; no hold-out file is read (review of 2 December 2026: a failure here
+    during the real evaluation could not be fixed without changing the registered code)."""
+    import shutil
+
+    from advanced_data import ADVANCED, ADVANCED_RESULTS, load_advanced_rows, read_inputs
+    from cv import TARGETS, score_fold
+    from data import ROW_KEY, merge_inputs
+    from representations import extreme_weather
+
+    archive = ADVANCED_RESULTS / run_final.PREVIOUS_EVALUATION
+    if not (ADVANCED / "timetable_cv.parquet").is_file() or not (archive / "scores.csv").is_file():
+        pytest.skip("needs the CV inputs and the files of the second evaluation")
+    output = tmp_path / "advanced_holdout"
+    (tmp_path / run_final.PREVIOUS_EVALUATION).mkdir()
+    for name in ("registration.json", "scores.csv", "provenance.json"):
+        shutil.copy(archive / name, tmp_path / run_final.PREVIOUS_EVALUATION / name)
+    listed = registration()
+    previous = run_final.previous_evaluation(tmp_path, listed)
+    rng = np.random.default_rng(0)
+    rows = {}
+    for prediction_time in PREDICTION_TIMES:
+        frame = load_advanced_rows(prediction_time, weather=True)
+        rows[prediction_time] = frame[frame[TIME_COLUMN] >= frame[TIME_COLUMN].quantile(0.8)]  # about 19 weeks
+    timetable = read_inputs(ADVANCED / "timetable_cv.parquet", ("weather_branch",))
+    for index, spec in enumerate(listed["finalists"]):
+        task, prediction_time, arm = spec["task"], spec["prediction_time"], run_final.arm_name(spec)
+        folder = output / "_arms" / str(index)
+        folder.mkdir(parents=True)
+        frame = rows[prediction_time]
+        labelled = frame[frame[TARGETS[task]].notna()]
+        made_up = (rng.dirichlet(np.ones(4), size=len(labelled)) if task == "severity"
+                   else rng.normal(20, 5, len(labelled)))
+        score, prediction = score_fold(labelled, prediction_time, 0, task, 100, made_up)
+        prediction.drop(columns="fold").to_parquet(folder / "predictions.parquet", index=False)
+        pd.DataFrame({"feature": ["a"], "mean_abs_shap": [1.0]}).assign(
+            task=task, prediction_time=prediction_time, arm=arm).to_parquet(folder / "shap.parquet", index=False)
+        if arm == "weather":  # as score_registered_arm writes it, from all rows of the prediction time
+            metadata = merge_inputs(frame[[*ROW_KEY, TIME_COLUMN, "severity_class"]], timetable)
+            flags = extreme_weather(frame).filter(regex=r"^weather_(heat|gust|snow|heavy_rain)$")
+            metadata.join(flags).drop(columns="predicted_at").to_parquet(folder / "metadata.parquet", index=False)
+        (folder / "environment.json").write_text(json.dumps({"interpreter": "test"}))
+        (folder / "score.json").write_text(json.dumps(score))
+    run_final.run_final_arms(listed, tmp_path / "finalists.json", ADVANCED, output, None)
+
+    assert (output / "completed.txt").is_file() and not (output / "_arms").exists()
+    for task in SCORE:
+        for candidate, reference in run_final.CONTRASTS:
+            name = "weather" if (candidate, reference) == ("weather", "railway") else f"{candidate}_vs_{reference}"
+            intervals = pd.read_csv(output / f"{task}_{name}.csv")
+            assert sorted(intervals["prediction_time"]) == sorted(PREDICTION_TIMES)
+            assert (intervals["ci_lower"] <= intervals["ci_upper"]).all() and intervals["n_weeks"].gt(10).all()
+    assert len(pd.read_csv(output / "scores.csv")) == 80
+    references = pd.read_csv(output / "references.csv")
+    assert references["model"].tolist() == ["training_mean"] * 5 + ["class_shares"] * 5
+    assert references[["rmse", "log_loss"]].notna().sum(axis=1).eq(1).all()
+    reproduction = pd.read_csv(output / "reproduction.csv")
+    assert len(reproduction) == len(previous["scores"]) == 40
+    assert set(reproduction["arm"]) == set(list(run_final.ARMS)[:4])
+    assert reproduction["second_evaluation"].notna().all() and reproduction["third_evaluation"].notna().all()

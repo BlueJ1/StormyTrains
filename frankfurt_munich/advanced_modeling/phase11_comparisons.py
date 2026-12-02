@@ -200,23 +200,27 @@ def summary(table):
 
 BEGIN, END = "<!-- BEGIN PHASE 11 COMPARISONS -->", "<!-- END PHASE 11 COMPARISONS -->"
 QUESTIONS = {
-    "heat_vs_railway": "heat against railway only: does the heat column help",
-    "extreme_weather_vs_railway": "extreme weather against railway only: does the extreme-weather column help",
-    "extreme_weather_vs_heat": "extreme weather against heat: do rain and gusts add anything to heat",
-    "heat_vs_weather": "heat against observed weather: does one column do what 14 did not",
-    "extreme_weather_vs_weather": "extreme weather against observed weather: does one column do what 14 did not",
-    "forecast_heat_vs_forecast": "forecasts plus heat against forecasts: does heat add to the forecasts",
+    "heat_vs_railway": "heat against railway only: does the heat column help?",
+    "extreme_weather_vs_railway": "extreme weather against railway only: does the extreme-weather column help?",
+    "extreme_weather_vs_heat": "extreme weather against heat: do rain and gusts add anything to heat?",
+    "heat_vs_weather":
+        "heat against observed weather: does one column do what the 14 observed-weather columns did not?",
+    "extreme_weather_vs_weather":
+        "extreme weather against observed weather: does one column do what the 14 observed-weather columns did not?",
+    "forecast_heat_vs_forecast": "forecasts plus heat against forecasts: does heat add to the forecasts?",
     "forecast_extreme_weather_vs_forecast":
-        "forecasts plus extreme weather against forecasts: does extreme weather add to the forecasts",
-    "forecast_heat_vs_heat": "forecasts plus heat against heat: do the forecasts add to heat",
+        "forecasts plus extreme weather against forecasts: does extreme weather add to the forecasts?",
+    "forecast_heat_vs_heat": "forecasts plus heat against heat: do the forecasts add to heat?",
     "forecast_extreme_weather_vs_extreme_weather":
-        "forecasts plus extreme weather against extreme weather: do the forecasts add to extreme weather",
-    "forecast_heat_vs_railway": "forecasts plus heat against railway only",
-    "forecast_extreme_weather_vs_railway": "forecasts plus extreme weather against railway only",
+        "forecasts plus extreme weather against extreme weather: do the forecasts add to extreme weather?",
+    "forecast_heat_vs_railway": "forecasts plus heat against railway only: does the combination help?",
+    "forecast_extreme_weather_vs_railway":
+        "forecasts plus extreme weather against railway only: does the combination help?",
 }
+CHOSEN = "nested tuning with chosen feature groups"
 FAMILIES = ("Linear and logistic regression", "LightGBM, fixed configuration", "XGBoost, fixed configuration",
             "LightGBM, nested tuning", "XGBoost, nested tuning", "Random forest, nested tuning",
-            "SVR, nested tuning", "LightGBM, chosen feature groups", "XGBoost, chosen feature groups",
+            "SVR, nested tuning", f"LightGBM, {CHOSEN}", f"XGBoost, {CHOSEN}",
             "MLP", "Multi-task MLP", "TabM", "Two-stage models", "Plain averages", "Weighted ensemble", "Stacking")
 
 
@@ -238,11 +242,17 @@ def model_family(row):
         raise ValueError(f"no model family for {model} in step {step}")
     if step == "0.7":
         return f"{name}, fixed configuration"
-    return f"{name}, chosen feature groups" if variant == "auto_groups" else f"{name}, nested tuning"
+    return f"{name}, {CHOSEN}" if variant == "auto_groups" else f"{name}, nested tuning"
+
+
+LIBRARIES = {"lightgbm": "LightGBM", "xgboost": "XGBoost"}
+LINEAR_SETTINGS = "fixed settings for the linear model"
 
 
 def short_configuration(text):
-    """A configuration origin without time stamps and task suffixes, so that both tasks share one description."""
+    """A configuration origin in plain words, without time stamps and task suffixes, so that both tasks share
+    one description. A flat search was made with railway features only or with observed weather (the folder
+    name ends in _weather); it chose one configuration with all five folds."""
     for old, new in (("_classifier", ""), ("logistic_regression", "the linear model"),
                      ("linear_regression", "the linear model")):
         text = text.replace(old, new)
@@ -250,7 +260,11 @@ def short_configuration(text):
     for part in text.split("; "):
         if part.startswith("flat search "):
             names = sorted({name.split("/")[0] for name in part.removeprefix("flat search ").split(", ")})
-            part = "flat search of " + " and ".join(names)
+            inputs = {name.endswith("_weather") for name in names}
+            if len(inputs) != 1:
+                raise ValueError(f"flat searches with different inputs in one configuration: {names}")
+            models = " and ".join(LIBRARIES[name.removesuffix("_weather")] for name in names)
+            part = f"flat search of {models} with {'observed weather' if inputs.pop() else 'railway features only'}"
         parts.append(part)
     return "; ".join(parts)
 
@@ -265,10 +279,15 @@ def configurations(rows):
             described.append(f"each run tuned on its own ({'; '.join(candidate)})")
         elif kind == "same configuration":
             described.append(f"same configuration in both runs ({'; '.join(candidate)})")
-        elif kind == "different flat configuration":
-            described.append(f"**pipeline comparison**: {'; '.join(candidate)} against {'; '.join(reference)}")
         else:
-            described.append(f"{kind}: {'; '.join(candidate)} against {'; '.join(reference)}")
+            # what both sides share is said once, after the two that differ
+            shared = [text.removesuffix(f"; {LINEAR_SETTINGS}") for text in (*candidate, *reference)]
+            both = f"; {LINEAR_SETTINGS} in both" if all(
+                text.endswith(LINEAR_SETTINGS) for text in (*candidate, *reference)) else ""
+            if both:
+                candidate, reference = shared[:len(candidate)], shared[len(candidate):]
+            label = "**pipeline comparison**" if kind == "different flat configuration" else kind
+            described.append(f"{label}: {'; '.join(candidate)} against {'; '.join(reference)}{both}")
     return ". ".join(described)
 
 
@@ -286,22 +305,40 @@ def counted(rows, task):
 
 
 def cells(rows):
-    delay, severity = counted(rows, "delay"), counted(rows, "severity")
-
+    """The number cells of one table row (NUMBERS). A task without comparisons leaves its cells empty."""
     def mean(value, digits):
-        return "" if pd.isna(value) else f"{value:+.{digits}f}"
-    return [delay["n"], delay["better"], delay["worse"], delay["lower"], mean(delay["mean"], 3),
-            severity["n"], severity["better"], severity["worse"], severity["better_strict"],
-            severity["worse_strict"], severity["lower"], mean(severity["mean"], 4)]
+        text = f"{value:+.{digits}f}"
+        return text[1:] if float(text) == 0 else text  # a mean that rounds to zero has no sign
+
+    def task_cells(task, digits, strict):
+        numbers = counted(rows, task)
+        if not numbers["n"]:
+            return [""] * (4 if strict else 3)
+        reached = [f"{numbers['better']} / {numbers['worse']}"]
+        if strict:
+            reached.append(f"{numbers['better_strict']} / {numbers['worse_strict']}")
+        return [*reached, f"{numbers['lower']} of {numbers['n']}", mean(numbers["mean"], digits)]
+    return [*task_cells("delay", 3, False), *task_cells("severity", 4, True)]
 
 
-NUMBERS = ["Delay: n", "better by 0.1 min", "worse by 0.1 min", "lower", "mean (min)",
-           "Severity: n", "better by 0.003", "worse by 0.003", "better by 0.01", "worse by 0.01", "lower", "mean"]
+NUMBERS = ["Delay: reaches 0.1 min (for / against)", "Delay: lower", "Delay: mean difference (min RMSE)",
+           "Severity: reaches 0.003 log loss (for / against)", "Severity: reaches 0.01 log loss (for / against)",
+           "Severity: lower", "Severity: mean difference (log loss)"]
 
 
 def markdown_table(header, rows):
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     return "\n".join([*lines, *("| " + " | ".join(str(cell) for cell in row) + " |" for row in rows)])
+
+
+def crossed_hardware(part, different):
+    """Which pairs of runs of one table row were made on different hardware, by task."""
+    notes = []
+    for task, rows in part.drop_duplicates(["candidate", "reference"]).groupby("task", sort=False):
+        crossed = int(different[rows.index].sum())
+        if crossed:
+            notes.append(task if crossed == len(rows) else f"{task} ({crossed} of {len(rows)} pairs of runs)")
+    return ", ".join(notes)
 
 
 def readme_tables(table):
@@ -314,36 +351,49 @@ def readme_tables(table):
     output = [
         "#### The eleven comparisons of Phase 11 (step 11.9)",
         "",
-        f"From `phase11_comparisons.py`: {len(pairs)} pairs of runs, {len(table):,} comparisons (one pair at one "
-        "prediction time), every one on the same rows and folds and every one exploratory (rule 4 of the plan). "
-        "\"Better\" and \"worse\" count the comparisons whose mean of the five paired fold differences favors the "
-        "first-named feature set, or the second-named one, by at least the minimum gain (D12: 0.1 min RMSE, 0.003 "
-        "log loss) or by its sensitivity check (0.01 log loss; RMSE unchanged). \"Lower\" counts the comparisons in "
-        "which the first-named feature set has the lower mean score, however small the difference. \"Mean\" is the "
-        "mean difference over the comparisons, first-named minus second-named, so negative favors the first-named "
-        "feature set. Every pair, with its fold differences, the configuration, package versions, hardware and "
-        "commit of both runs, is in [results/phase11_comparisons.csv](results/phase11_comparisons.csv).",
+        f"Written by `phase11_comparisons.py` from {len(pairs)} pairs of runs. A pair is the same model variant "
+        "with two feature sets, on the same rows and folds. One pair at one prediction time is a comparison, and "
+        f"there are {len(table):,} of them. Every one is exploratory (rule 4 of the plan). The result of a "
+        "comparison is the mean of its five paired fold differences in error, the first-named feature set minus "
+        "the second-named one, so a negative mean favors the first-named feature set.",
+        "",
+        "- \"Reaches ... (for / against)\" counts the comparisons whose mean favors the first-named feature set "
+        "by at least the given gain, and after the slash those that favor the second-named one. The gains are "
+        "the minimum gain of D12 (0.1 min RMSE, 0.003 log loss) and its stricter check for the log loss (0.01).",
+        "- \"Lower\" counts the comparisons in which the first-named feature set has the lower mean error, "
+        "however small the difference, out of all comparisons of the row. The totals differ between the targets "
+        "because SVR predicts the delay only and because the two-stage models and the plain averages have "
+        "different numbers of variants per target.",
+        "- \"Mean difference\" is the mean over the comparisons of the row.",
+        "",
+        "Every pair, with its fold differences and the configuration, package versions, hardware and commit of "
+        "both runs, is in [results/phase11_comparisons.csv](results/phase11_comparisons.csv). Its column "
+        "`contrast` names the comparison (`heat_vs_railway` and so on).",
         "",
         markdown_table(["Comparison", *NUMBERS],
                        [[QUESTIONS[contrast], *cells(rows)] for contrast, rows in table.groupby("contrast", sort=False)]),
         "",
-        f"Hardware: {int(different[pairs.index].sum())} of the {len(pairs)} pairs compare runs made on different "
-        "hardware (an arm64 laptop run with an x86 run, or TabM runs on two GPU types), so those comparisons include "
-        "the hardware (D21). A row marked **pipeline comparison** pairs two fixed configurations that come from "
-        "different flat searches, so it compares two pipelines and not the inputs alone (D21).",
+        "The tables below split each comparison by model family. Two columns say what else differs between the "
+        "two runs of a pair, besides the feature set (D21):",
+        "",
+        "- \"Configurations of the two runs\". A nested search tunes each run on its own, inside the CV. A flat "
+        "search is an earlier search that chose one configuration with all five folds; runs with a fixed "
+        "configuration reuse it. A row marked **pipeline comparison** pairs two fixed configurations from "
+        "different flat searches, so it compares two pipelines and not the feature sets alone.",
+        f"- \"Runs on different hardware\". {int(different[pairs.index].sum())} of the {len(pairs)} pairs compare "
+        "runs made on different hardware (a run on an arm64 laptop with a run on an x86 server, or TabM runs on two "
+        "GPU types), so their differences can contain an effect of the hardware. The column names the target "
+        "whose pairs are affected.",
     ]
     for contrast, rows in table.groupby("contrast", sort=False):
         body = []
         for family in FAMILIES:
             part = rows[rows["family"].eq(family)]
-            if part.empty:
-                continue
-            part_pairs = part.drop_duplicates(["candidate", "reference"])
-            crossed = int(different[part_pairs.index].sum())
-            body.append([family, *cells(part), configurations(part),
-                         f"{crossed} of {len(part_pairs)} pairs" if crossed else ""])
-        output += ["", f"**{QUESTIONS[contrast][0].upper()}{QUESTIONS[contrast][1:]}** (`{contrast}`)", "",
-                   markdown_table(["Models", *NUMBERS, "Configurations of the two runs", "Different hardware"], body)]
+            if not part.empty:
+                body.append([family, *cells(part), configurations(part), crossed_hardware(part, different)])
+        output += ["", f"**{QUESTIONS[contrast][0].upper()}{QUESTIONS[contrast][1:]}**", "",
+                   markdown_table(["Models", *NUMBERS, "Configurations of the two runs",
+                                   "Runs on different hardware"], body)]
     return "\n".join(output)
 
 

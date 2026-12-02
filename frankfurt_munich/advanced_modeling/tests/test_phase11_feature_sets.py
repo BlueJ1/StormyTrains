@@ -976,7 +976,7 @@ def test_every_phase11_pair_has_a_model_family():
     families = rows.apply(phase11_comparisons.model_family, axis=1)
     assert set(families) == set(phase11_comparisons.FAMILIES)
     by_family = rows.assign(family=families).drop_duplicates().groupby("family")
-    assert by_family["model"].agg(set)["LightGBM, chosen feature groups"] == set(LIGHTGBM)
+    assert by_family["model"].agg(set)["LightGBM, nested tuning with chosen feature groups"] == set(LIGHTGBM)
     assert by_family["model"].agg(set)["SVR, nested tuning"] == set(SVR)
     assert by_family["step"].agg(set)["Two-stage models"] == set(DECOMPOSED)
     assert set(phase11_comparisons.QUESTIONS) == set(phase11_comparisons.CONTRASTS)
@@ -994,15 +994,21 @@ def test_comparison_tables_count_both_directions_and_both_gains():
     # -0.012 reaches both gains for heat; +0.004 reaches 0.003 for railway only, not 0.01
     assert (severity["better"], severity["worse"], severity["better_strict"], severity["worse_strict"]) == (1, 1, 1, 0)
     text = phase11_comparisons.readme_tables(table)
-    assert "3 pairs of runs, 6 comparisons" in text
+    assert "from 3 pairs of runs" in text and "there are 6 of them" in text
     assert "1 of the 3 pairs compare runs made on different hardware" in text
-    assert ("| heat against railway only: does the heat column help | 2 | 1 | 0 | 2 | -0.125 | 2 | 1 | 1 | 1 | 0 | 1 | "
-            "-0.0040 |") in text
-    assert ("| LightGBM, nested tuning | 2 | 1 | 0 | 2 | -0.125 | 2 | 1 | 1 | 1 | 0 | 1 | -0.0040 | each run tuned on "
-            "its own (nested search, 20 candidates) | 1 of 2 pairs |") in text
-    # a mean of exactly the minimum gain counts, and the row says that two pipelines are compared
-    assert ("| XGBoost, fixed configuration | 0 | 0 | 0 | 0 |  | 2 | 1 | 0 | 0 | 0 | 1 | -0.0015 | **pipeline "
-            "comparison**: flat search of xgboost against flat search of xgboost_weather |  |") in text
+    # reaches the gain for / against the first-named feature set; lower as k of n; the mean difference
+    assert ("| heat against railway only: does the heat column help? | 1 / 0 | 2 of 2 | -0.125 | 1 / 1 | 1 / 0 | "
+            "1 of 2 | -0.0040 |") in text
+    assert ("| LightGBM, nested tuning | 1 / 0 | 2 of 2 | -0.125 | 1 / 1 | 1 / 0 | 1 of 2 | -0.0040 | each run tuned "
+            "on its own (nested search, 20 candidates) | delay |") in text
+    # a mean of exactly the minimum gain counts, a target without comparisons leaves its cells empty, and the
+    # row says that two pipelines are compared
+    assert ("| XGBoost, fixed configuration |  |  |  | 1 / 0 | 0 / 0 | 1 of 2 | -0.0015 | **pipeline comparison**: "
+            "flat search of XGBoost with railway features only against flat search of XGBoost with observed "
+            "weather |  |") in text
+    # a mean that rounds to zero has no sign
+    zero = table[table["contrast"].eq("heat_vs_weather")].assign(mean=[-0.00002, 0.00001])
+    assert phase11_comparisons.cells(zero)[-2:] == ["1 of 2", "0.0000"]
 
 
 def test_configuration_origins_are_shortened_for_the_tables():
@@ -1011,7 +1017,19 @@ def test_configuration_origins_are_shortened_for_the_tables():
     assert short("nested search, 8 candidates") == "nested search, 8 candidates"
     assert short("flat search lightgbm_classifier_weather/20261031-122533/config.json, "
                  "xgboost_classifier_weather/20261031-125613/config.json; fixed settings for logistic_regression") == (
-        "flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model")
+        "flat search of LightGBM and XGBoost with observed weather; fixed settings for the linear model")
+    assert short("flat search lightgbm/20261031-122533/config.json") == (
+        "flat search of LightGBM with railway features only")
+    # what both runs of a pipeline comparison share is said once
+    rows = pd.DataFrame({"configuration": ["different flat configuration"],
+                         "candidate_configuration": ["flat search lightgbm/1/config.json, xgboost/2/config.json; "
+                                                     "fixed settings for linear_regression"],
+                         "reference_configuration": ["flat search lightgbm_weather/3/config.json, "
+                                                     "xgboost_weather/4/config.json; fixed settings for "
+                                                     "linear_regression"]})
+    assert phase11_comparisons.configurations(rows) == (
+        "**pipeline comparison**: flat search of LightGBM and XGBoost with railway features only against flat "
+        "search of LightGBM and XGBoost with observed weather; fixed settings for the linear model in both")
 
 
 def test_hardware_of_a_run_names_the_processor_and_the_gpu(tmp_path):

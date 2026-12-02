@@ -186,6 +186,9 @@ def test_worker_rejects_missing_lock_or_mismatched_manifest(tmp_path, monkeypatc
         run_final.score_registered_arm(registry, tmp_path, output, 0)
 
     (output / ".evaluation.lock").touch()
+    with pytest.raises(PermissionError, match="evaluated in another folder"):
+        run_final.score_registered_arm(registry, tmp_path, output, 0)
+    run_final.claim_evaluation(registry, output)
     (output / "registration.json").write_text('{"finalists":[{"different":true}]}')
     with pytest.raises(PermissionError, match="different registration"):
         run_final.score_registered_arm(registry, tmp_path, output, 0)
@@ -195,10 +198,13 @@ def test_failed_final_evaluation_rejects_changed_provenance_on_resume(tmp_path, 
     import run_final
 
     development = {"source/modeling/run_final.py": "original"}
-    registration = {"finalists": [{"model": "lightgbm"}], "development_fingerprints": development}
+    registration = {"finalists": [{"model": "lightgbm"}], "development_fingerprints": development,
+                    "runtime": {"python": "test"}}
     registry = tmp_path / "finalists.json"
     registry.write_text(json.dumps(registration))
     monkeypatch.setattr(run_final, "committed_registry", lambda path: registration)
+    monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "test"})
+    monkeypatch.setattr(run_final, "previous_evaluation", lambda results, registration: {"provenance": {}})
     fingerprint = {**development, "advanced/weather_holdout.parquet": "original"}
     monkeypatch.setattr(run_final, "evaluation_fingerprints",
                         lambda *args, splits=("cv", "holdout"): dict(development if splits == ("cv",) else fingerprint))
@@ -299,14 +305,20 @@ def test_evaluation_fingerprints_cover_source_and_both_data_splits(tmp_path, mon
 def test_parallel_registration_preserves_arm_order_and_serial_result(tmp_path, monkeypatch):
     import run_final
 
-    (tmp_path / "PLAN.md").write_text("All development steps are complete.")
+    results = tmp_path / "results"
+    results.mkdir()
+    (tmp_path / "PLAN.md").write_text("\n".join(
+        f"| {step} | **Step:** text | S | done |" for step in run_final.FINAL_ROUND))
+    for name in run_final.CV_TABLES:
+        (results / name).write_text("table")
     monkeypatch.setattr(run_final, "HERE", tmp_path)
+    monkeypatch.setattr(run_final, "uncommitted_changes", lambda: "")
+    monkeypatch.setattr(run_final, "cv_input_fingerprints", lambda inputs: {})
     monkeypatch.setattr(run_final, "git_commit", lambda: "test-revision")
     monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "test"})
     monkeypatch.setattr(run_final, "evaluation_fingerprints", lambda *args, **kwargs: {"cv": "frozen"})
     monkeypatch.setattr(run_final, "extreme_weather_audit", lambda inputs: None)
     monkeypatch.setattr(run_final, "validate_registry", lambda registration: None)  # two slots only here
-    results = tmp_path / "results"
     pairs = []
     for task, model, metric in (("delay", "lightgbm", "rmse_mean"),
                                  ("severity", "lightgbm_classifier", "log_loss_mean")):

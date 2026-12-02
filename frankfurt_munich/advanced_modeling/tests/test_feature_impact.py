@@ -238,19 +238,21 @@ def write_results(results_dir, model, differences, permutation):
         (out / "config.json").write_text(json.dumps({"git_commit": "abcdef0123"}))
         if variant in ("full", "timetable"):
             continue
+        base = Run("11.8", model, variant="timetable" if variant.startswith("add_") else "full", **ALL_WEATHER)
         rows = []
         for prediction_time in PREDICTION_TIMES:
             if feature_impact.variant_columns(variant, prediction_time) is None:
                 continue
             folds = differences.get(variant, [0.0] * 5) if prediction_time == "1h" else [0.0] * 5
-            rows.append({"prediction_time": prediction_time, **{f"fold_{i + 1}": value for i, value in enumerate(folds)},
+            rows.append({"reference": f"{base.name}/20261202-000000", "prediction_time": prediction_time,
+                         **{f"fold_{i + 1}": value for i, value in enumerate(folds)},
                          "mean": float(np.mean(folds)), "folds_improved": int(sum(value < 0 for value in folds))})
         pd.DataFrame(rows).to_csv(out / "paired_vs_base.csv", index=False)
     full = results_dir / Run("11.8", model, variant="full", **ALL_WEATHER).name / "20261202-000000"
     rows = [{"prediction_time": prediction_time, "fold": fold, "repeat": repeat, "unit": unit,
              "score_increase": permutation.get(unit, 0.0) if prediction_time == "1h" else 0.0}
             for prediction_time in PREDICTION_TIMES for unit in feature_impact.permutation_units(prediction_time)
-            for fold in (1, 2) for repeat in (0, 1)]
+            for fold in range(1, 6) for repeat in range(5)]
     pd.DataFrame(rows).to_csv(full / "permutation.csv", index=False)
     return full
 
@@ -265,37 +267,77 @@ def test_impact_table_reads_gains_in_favor_of_the_column(monkeypatch, tmp_path):
         "drop_group_heat_extreme_weather": [0.1, 0.1, 0.1, 0.1, 0.1],
     }
     full = write_results(tmp_path, "lightgbm", differences, {"current_delay": 2.0, "group:wind": 0.25})
-    pd.DataFrame({"prediction_time": "1h", "fold": [1, 2], "feature": "current_delay",
-                  "mean_abs_shap": [3.0, 5.0]}).to_csv(full / "shap.csv", index=False)
+    shap = pd.DataFrame([{"prediction_time": prediction_time, "fold": fold, "feature": unit,
+                          "mean_abs_shap": 3.0 + (fold > 3) * 2.5 if unit == "current_delay" else 0.0}
+                         for prediction_time in PREDICTION_TIMES for fold in range(1, 6)
+                         for unit in feature_impact.permutation_units(prediction_time)
+                         if not unit.startswith("group:")])
+    shap.to_csv(full / "shap.csv", index=False)
     table = feature_impact.impact_table(tmp_path)
     assert set(table["model"]) == {"lightgbm"} and set(table["task"]) == {"delay"}
     assert len(table) == 2 * (48 + 8) + 3 * (51 + 8)
-    at_1h = table[table["prediction_time"].eq("1h")].set_index("unit")
+    at_1h = table[table["prediction_time"].eq("1h")].set_index("feature_or_group")
+    assert set(table["metric"]) == {"rmse"}
     delay = at_1h.loc["current_delay"]
     assert (delay["kind"], delay["group"]) == ("column", "delay")
-    assert delay["drop_mean"] == pytest.approx(0.4) and delay["drop_folds_better_with"] == 4
+    # in every measure, positive says that the model is better with the column
+    assert delay["drop_gain"] == pytest.approx(0.4) and delay["drop_folds_better_with"] == 4
     assert delay["drop_reaches_minimum_gain"] and delay["add_reaches_minimum_gain"]
-    assert delay["add_mean"] == pytest.approx(-0.46) and delay["add_folds_better_with"] == 4
-    assert delay["permutation"] == 2.0 and delay["shap"] == 4.0
+    assert delay["add_gain"] == pytest.approx(0.46) and delay["add_folds_better_with"] == 4
+    assert delay["permutation_importance"] == 2.0 and delay["mean_abs_shap"] == 4.0
     hour = at_1h.loc["hour"]
-    assert hour["drop_mean"] == pytest.approx(-0.2) and hour["drop_folds_better_with"] == 0
+    assert hour["drop_gain"] == pytest.approx(-0.2) and hour["drop_folds_better_with"] == 0
+    assert hour["add_gain"] == pytest.approx(-0.05)
     assert not hour["drop_reaches_minimum_gain"] and not hour["add_reaches_minimum_gain"]
     assert hour["add_folds_better_with"] == 0
     joint = at_1h.loc["heat_extreme_weather"]
-    assert joint["kind"] == "group" and joint["drop_reaches_minimum_gain"] and pd.isna(joint["add_mean"])
-    assert at_1h.loc["wind", "permutation"] == 0.25 and at_1h.loc["wind", "kind"] == "group"
-    assert pd.isna(at_1h.loc["train_type", "add_mean"])  # a timetable column is in the timetable-only set already
-    assert "current_delay" not in table[table["prediction_time"].eq("24h")]["unit"].tolist()
+    assert joint["kind"] == "group" and joint["drop_reaches_minimum_gain"] and pd.isna(joint["add_gain"])
+    assert pd.isna(joint["mean_abs_shap"])  # SHAP values are saved by column
+    assert at_1h.loc["wind", "permutation_importance"] == 0.25 and at_1h.loc["wind", "kind"] == "group"
+    assert pd.isna(at_1h.loc["train_type", "add_gain"])  # a timetable column is in the timetable-only set already
+    assert "current_delay" not in table[table["prediction_time"].eq("24h")]["feature_or_group"].tolist()
     # the README part: the refits that reach the minimum gain are counted and named
     text = feature_impact.counts(table)
-    assert "delay, lightgbm, dropped from the full set: the column reaches the minimum gain in 1 of 249" in text
-    assert "delay, lightgbm, added to timetable-only: the column reaches the minimum gain in 1 of 234" in text
+    assert ("- Delay, LightGBM, a column dropped from the full set: the column reaches the minimum gain in 1 of "
+            "249 refits: `current_delay` (1h).") in text
+    assert ("- Delay, LightGBM, a column added to the timetable-only set: the column reaches the minimum gain in "
+            "1 of 234 refits") in text
     assert "`current_delay` (1h)" in text and "`hour`" not in text
-    rendered = feature_impact.wide(feature_impact.ordered(table), "drop_mean", "rmse",
+    rendered = feature_impact.wide(feature_impact.ordered(table), "drop_gain", "rmse",
                                    mark="drop_reaches_minimum_gain")
     assert "| `current_delay` | delay |  |  | **+0.400** | +0.000 | +0.000 |" in rendered
-    assert "| all of heat extreme weather |  | +0.000 | +0.000 | **+0.100** | +0.000 | +0.000 |" in rendered
-    assert rendered.index("`current_delay`") < rendered.index("all of temperature")
+    assert "| heat and extreme weather together |  | +0.000 | +0.000 | **+0.100** | +0.000 | +0.000 |" in rendered
+    assert "| all forecast wind columns |  |" in rendered
+    assert rendered.index("`current_delay`") < rendered.index("all observed temperature columns")
+
+
+def test_impact_table_refuses_results_that_do_not_belong_together(monkeypatch, tmp_path):
+    monkeypatch.setattr(feature_impact, "MODELS", ("lightgbm",))
+    full = write_results(tmp_path, "lightgbm", {}, {})
+    # a LightGBM run without SHAP values, or with a column or a fold missing, gives no blank cells
+    with pytest.raises(FileNotFoundError):
+        feature_impact.impact_table(tmp_path)
+    columns = [(prediction_time, fold, unit) for prediction_time in PREDICTION_TIMES for fold in range(1, 6)
+               for unit in feature_impact.permutation_units(prediction_time) if not unit.startswith("group:")]
+    shap = pd.DataFrame(columns, columns=["prediction_time", "fold", "feature"]).assign(mean_abs_shap=1.0)
+    shap.iloc[1:].to_csv(full / "shap.csv", index=False)
+    with pytest.raises(ValueError, match="shap.csv does not hold 5 folds for every column"):
+        feature_impact.impact_table(tmp_path)
+    shap.to_csv(full / "shap.csv", index=False)
+    feature_impact.impact_table(tmp_path)
+    # the permutation table needs five repeats in five folds for every column and group
+    permutation = pd.read_csv(full / "permutation.csv")
+    permutation[permutation["repeat"].lt(4)].to_csv(full / "permutation.csv", index=False)
+    with pytest.raises(ValueError, match="permutation.csv does not hold 5 repeats in 5 folds"):
+        feature_impact.impact_table(tmp_path)
+    permutation.to_csv(full / "permutation.csv", index=False)
+    # the full run made again: the saved comparisons of the dropped columns still name the earlier full run
+    again = full.with_name("20261203-000000")
+    again.mkdir()
+    for name in ("config.json", "permutation.csv", "shap.csv"):
+        (again / name).write_bytes((full / name).read_bytes())
+    with pytest.raises(ValueError, match="was compared with .*20261202-000000.*, not with .*20261203-000000"):
+        feature_impact.impact_table(tmp_path)
 
 
 @needs_inputs

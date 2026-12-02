@@ -119,9 +119,9 @@ The transfer from other corridors (step 8.3) uses railway inputs from the three 
 
 ### Heat and extreme weather (Phase 11)
 
-Phase 11 of the plan (decisions D20–D23) adds two columns, each a feature set of its own: `heat_degree_hours_24h_log` (heat) and `extreme_weather_24h_log` (extreme weather: heat, rain and gusts combined). Its 164 CV runs are the final ones of the project; they were made on 30 November and 1 December 2026 from commit `4b6018e` and passed the output audit (steps 11.4 to 11.7). Below: how the runs are named and made, the outcome shares on heat, rain and gust days (11.2), the eleven comparisons of the new feature sets (11.9) and the impact of every feature (11.8). The finalists registered from these runs and their scores on the hold-out weeks are under "Holdout evaluation".
+Phase 11 of the plan (decisions D20–D23) adds two columns, each a weather group of one column: `heat_degree_hours_24h_log` (heat) and `extreme_weather_24h_log` (extreme weather: heat, rain and gusts combined). Its 164 CV runs are the final ones of the project; they were made on 30 November and 1 December 2026 from commit `4b6018e` and passed the output audit (steps 11.4 to 11.7). Below: how the runs are named and made, the outcome shares on heat, rain and gust days (11.2), the eleven comparisons of the new feature sets (11.9) and the impact of every feature (11.8). How the finalists are registered from these runs and scored on the hold-out weeks is described under "Hold-out evaluation".
 
-A run has four switches: observed weather, forecasts, heat and extreme weather. Its name ends with the sources it uses, in that order: `advanced_0_7_lightgbm_heat`, `advanced_0_8_xgboost_forecast_extreme_weather_auto_groups`, and `weather_forecast_heat_extreme_weather` for all weather. The four new feature sets are heat, extreme weather, forecasts plus heat, and forecasts plus extreme weather. All weather has every weather column (48 at 24 h and 6 h, 51 from 1 h on) and exists only for the boosters with nested tuning and automatically chosen feature groups.
+A run can use four weather sources: observed weather, forecasts, heat and extreme weather. The name of its folder ends with the sources it uses, in that order: `advanced_0_7_lightgbm_heat`, `advanced_0_8_xgboost_forecast_extreme_weather_auto_groups`, and `weather_forecast_heat_extreme_weather` for all weather. The four new feature sets add heat, extreme weather, forecasts plus heat, or forecasts plus extreme weather to the railway features. All weather adds every weather source. It exists only for LightGBM and XGBoost with nested tuning and automatically chosen feature groups (step 11.5) and for the impact of every feature (step 11.8), where the full feature set has 48 columns at 24 h and 6 h and 51 from 1 h on.
 
 The 164 runs are listed in `experiment_specs.phase11_runs`, apart from the runs of the earlier phases, whose names and inputs are unchanged. `--phase11` runs them by the step whose design they repeat:
 
@@ -135,14 +135,14 @@ The 164 runs are listed in `experiment_specs.phase11_runs`, apart from the runs 
 | Step given with `--phase11` | Runs | What they are |
 | --- | ---: | --- |
 | 0.7 | 24 | Linear and logistic regression, LightGBM and XGBoost with fixed configurations, in the four new feature sets (plan step 11.4) |
-| 0.8 | 56 | LightGBM, XGBoost, random forest and SVR with nested tuning in the four new feature sets; the boosters with automatically chosen feature groups in the four new feature sets and with all weather; XGBoost with nested tuning with forecasts and with observations plus forecasts, which did not exist yet (11.5) |
+| 0.8 | 56 | LightGBM, XGBoost, random forest and SVR with nested tuning in the four new feature sets (28 runs); LightGBM and XGBoost with automatically chosen feature groups in the four new feature sets and with all weather (20); XGBoost with forecasts and with observations plus forecasts, with nested tuning alone and with chosen feature groups, which did not exist yet (8) (11.5) |
 | 7.1, 7.2, 7.4 | 32 | MLP and multi-task MLP in the four new feature sets; TabM with a search in the four earlier and the four new feature sets (11.6) |
 | 4.1, 4.3, 4.4, 4.5 | 16 | The two-stage models in the four new feature sets (11.7) |
 | 5.1, 5.3, 5.4 | 36 | The averages, the greedy weighted ensemble and stacking in the four new feature sets (11.7). The averages (5.1) combine the saved predictions of the step 0.7 runs of the same feature set. The weighted ensemble (5.3) and stacking (5.4) fit their members again and are then compared with those 0.7 runs. So the 0.7 runs come first |
 
-For the runs of Phase 11 the audit also checks that each saved `config.json` is that of the planned run. Name, step, task, model, variant and feature set must be recorded and right. A nested search must have the planned number of candidates and selection steps, and chosen settings for exactly the planned prediction times and outer folds 1 to 5, each the planned candidate with its number; a TabM run also saves its five candidates, which must be those of step 11.6. A fixed configuration must come from exactly the planned flat search, with that search's settings saved at each planned prediction time. An average's members must be the step 0.7 runs of the same feature set, and the weighted ensemble and stacking must name the models they fit and the flat search of each. The audit prints `FAIL` with the reasons for each run that does not pass. Its exit code is 0 when every selected run passes, 1 when a run fails and 2 when no run matches the selection.
+For the runs of Phase 11 the audit also checks that each saved `config.json` is that of the planned run. Name, step, task, model, variant and feature set must be recorded and right. A nested search must have the planned number of candidates and selection steps, and chosen settings for exactly the planned prediction times and outer folds 1 to 5. Each chosen setting must be the candidate of the planned search with the same number. A TabM run also saves its five candidates, which must be those of step 11.6. A fixed configuration must come from exactly the planned flat search, with that search's settings saved at each planned prediction time. An average's members must be the step 0.7 runs of the same feature set, and the weighted ensemble and stacking must name the models they fit and the flat search of each. The audit prints `FAIL` with the reasons for each run that does not pass. Its exit code is 0 when every selected run passes, 1 when a run fails and 2 when no run matches the selection.
 
-The runs are spread over several machines (finishing plan H3), all from the same commit. `--model`, `--variant` and `--weather-arm` choose a part of a step's runs, and `--variant ""` the runs without a variant:
+The runs are spread over several machines (finishing plan H3), all from the same commit. Three options choose a part of a step's runs: `--model` the models, `--variant` a variant such as `auto_groups` (`--variant ""` the runs without a variant), and `--weather-arm` the feature sets:
 
 ```bash
 # LightGBM and XGBoost with nested tuning and no group selection (20 runs)
@@ -155,19 +155,19 @@ The runs are spread over several machines (finishing plan H3), all from the same
 CUDA_VISIBLE_DEVICES=0 .venv/bin/python frankfurt_munich/advanced_modeling/run_advanced.py 7.4 --phase11 --device cuda --model tabm --weather-arm railway heat extreme_weather
 ```
 
-After a run the runner compares it with the run of its design that it builds on (for a run with chosen groups, the same model with nested tuning alone), and prints "comparison pending" when that run, or its saved predictions (which are not in git), is on another machine. The ensembles of 5.1, 5.3 and 5.4 do the same when their step 0.7 runs are not there. Once all result folders are gathered in `results/`, the same command with `--compare-only` writes those comparisons without fitting anything.
+After a run the runner compares it with the run it builds on (for a run with chosen groups, the same model with nested tuning alone), and prints "comparison pending" when that run, or its saved predictions (which are not in git), is on another machine. The ensembles of 5.1, 5.3 and 5.4 do the same when their step 0.7 runs are not there. Once all result folders are gathered in `results/`, the same command with `--compare-only` writes those comparisons without fitting anything.
 
 Fixed-configuration boosters use the flat search of the observed-weather models when the run has observed weather or forecasts, and the railway one otherwise. Heat and extreme weather alone therefore run with the railway configuration. The weather selection step of `auto_groups` applies to every run with a weather source. With heat or extreme weather alone the run has one weather group, and the step compares keeping it with dropping it. With all weather it has ten groups (four observed, four forecast, heat, extreme weather).
 
-TabM (step 7.4) now searches five settings inside each outer training set: the library default and four drawn from `tuning.SPACES["tabm"]` (decision D21, step 11.6). By group decision of 30 November 2026 these runs keep the names of the earlier TabM runs (`advanced_7_4_tabm` and so on). Reports read the latest run in each folder, so once the new runs exist they replace the runs with the default settings in the tables below. By decision of the same day the TabM runs execute on T4 GPUs, on Kaggle (12 hours) and on Google Colab: `run_advanced.py 7.4 --phase11 --device cuda` sends the fits of step 7.4 to the named device (default `cpu`; with several GPUs, choose one per process with `CUDA_VISIBLE_DEVICES`), and `config.json` saves it under `device`. A run saved without that entry was fitted on the CPU. A fit on a GPU need not give exactly the numbers of the same fit on a CPU.
+TabM (step 7.4) now searches five settings inside each outer training set: the library default and four drawn from `tuning.SPACES["tabm"]` (decision D21, step 11.6). By group decision of 30 November 2026 these runs keep the names of the earlier TabM runs (`advanced_7_4_tabm` and so on). Reports read the latest run in each folder, so once the new runs exist they replace the runs with the default settings in the tables below. By decision of the same day the TabM runs were made on GPUs: on T4 GPUs on Kaggle (12 hours) and on Google Colab, and four of them on an L4 GPU on Colab (step 11.6): `run_advanced.py 7.4 --phase11 --device cuda` sends the fits of step 7.4 to the named device (default `cpu`; with several GPUs, choose one per process with `CUDA_VISIBLE_DEVICES`), and `config.json` saves it under `device`. A run saved without that entry was fitted on the CPU. A fit on a GPU need not give exactly the numbers of the same fit on a CPU.
 
-`phase11_comparisons.py` pairs the runs for the eleven comparisons of D21 (36 designs, 396 pairs) and writes the fold-by-fold differences to `results/phase11_comparisons.csv`. Every pair is labelled exploratory (rule 4 of the plan). Each row also names where the configurations of its two runs come from (the nested search, or the flat searches of a fixed configuration, for an average and for the weighted ensemble and stacking those of every member), their package versions and their commits. The script writes nothing unless every run of the pairs exists and its newest saved run passes the check of the audit; otherwise it lists the runs concerned and stops with an error. This guards the TabM folders: until a feature set has its TabM run with the search, the newest run there is the one with the default settings, and a comparison with it would not be between runs tuned the same way. `forecast_comparisons.py` labels such a pair "search in one run only". `run_final.py` knows the eight registered feature sets since step 11.10 (see "Holdout evaluation").
+`phase11_comparisons.py` pairs the runs for the eleven comparisons of D21 (36 model variants, 18 per target, so 396 pairs of runs) and writes the fold-by-fold differences to `results/phase11_comparisons.csv`. Every pair is labelled exploratory (rule 4 of the plan). Each row also names where the configurations of its two runs come from (the nested search, or the flat searches of a fixed configuration, for an average and for the weighted ensemble and stacking those of every member), their package versions and their commits. The script writes nothing unless every run of the pairs exists and its newest saved run passes the check of the audit; otherwise it lists the runs concerned and stops with an error. This guards the TabM folders: until a feature set has its TabM run with the search, the newest run there is the one with the default settings, and a comparison with it would not be between runs tuned the same way. `forecast_comparisons.py` labels such a pair "search in one run only".
 
 #### Outcome shares on heat, rain and gust days (step 11.2)
 
-`extreme_weather_outcomes.py` splits the CV prediction rows by whether a station of the planned route was beyond the onset in the 24 hours up to the cutoff: a temperature above 30 °C, more than 30 mm of rain, or a gust above 22 m/s. It writes every number, also fold by fold and for the rows without the condition, to [results/extreme_weather_outcomes.csv](results/extreme_weather_outcomes.csv). The table is descriptive: no model is fitted, no hold-out row is read and nothing is chosen with it. "Folds higher with" counts the folds in which the value is higher with the condition than without. The mean delay is the arrival delay of the journeys that completed.
+`extreme_weather_outcomes.py` splits the CV prediction rows by whether a station of the planned route was beyond the onset in the 24 hours up to the cutoff: a temperature above 30 °C, more than 30 mm of rain, or a gust above 22 m/s. It writes every number, also fold by fold and for the rows without the condition, to [results/extreme_weather_outcomes.csv](results/extreme_weather_outcomes.csv). The table is descriptive: no model is fitted, no hold-out row is read and nothing is chosen with it. "Rows with" and "Days with" count the prediction rows and the days with the condition. "Folds higher with" counts the folds in which the value is higher with the condition than without. The mean delay is the arrival delay of the journeys that completed.
 
-| Condition | Prediction time | Rows with | Days with | 60+ min or cancelled: with | without | Folds higher with | Mean delay (min): with | without | Folds higher with |
+| Condition | Prediction time | Rows with | Days with | 60+ min or cancelled: with | 60+ min or cancelled: without | 60+ min or cancelled: folds higher with | Mean delay (min): with | Mean delay (min): without | Mean delay: folds higher with |
 |---|---|---|---|---|---|---|---|---|---|
 | heat | 24h | 2,448 | 115 | 17.1% | 10.5% | 5 of 5 | 23.7 | 17.5 | 5 of 5 |
 | heat | 6h | 2,307 | 109 | 16.4% | 10.2% | 5 of 5 | 22.9 | 17.7 | 4 of 5 |
@@ -191,254 +191,263 @@ At every prediction time, journeys after heat were more often 60+ min late or ca
 
 #### The eleven comparisons of Phase 11 (step 11.9)
 
-From `phase11_comparisons.py`: 396 pairs of runs, 1,958 comparisons (one pair at one prediction time), every one on the same rows and folds and every one exploratory (rule 4 of the plan). "Better" and "worse" count the comparisons whose mean of the five paired fold differences favors the first-named feature set, or the second-named one, by at least the minimum gain (D12: 0.1 min RMSE, 0.003 log loss) or by its sensitivity check (0.01 log loss; RMSE unchanged). "Lower" counts the comparisons in which the first-named feature set has the lower mean score, however small the difference. "Mean" is the mean difference over the comparisons, first-named minus second-named, so negative favors the first-named feature set. Every pair, with its fold differences, the configuration, package versions, hardware and commit of both runs, is in [results/phase11_comparisons.csv](results/phase11_comparisons.csv).
+Written by `phase11_comparisons.py` from 396 pairs of runs. A pair is the same model variant with two feature sets, on the same rows and folds. One pair at one prediction time is a comparison, and there are 1,958 of them. Every one is exploratory (rule 4 of the plan). The result of a comparison is the mean of its five paired fold differences in error, the first-named feature set minus the second-named one, so a negative mean favors the first-named feature set.
 
-| Comparison | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| heat against railway only: does the heat column help | 88 | 16 | 1 | 81 | -0.073 | 90 | 13 | 0 | 1 | 0 | 83 | -0.0021 |
-| extreme weather against railway only: does the extreme-weather column help | 88 | 41 | 2 | 81 | -0.084 | 90 | 22 | 0 | 1 | 0 | 83 | -0.0023 |
-| extreme weather against heat: do rain and gusts add anything to heat | 88 | 1 | 0 | 56 | -0.012 | 90 | 1 | 1 | 0 | 0 | 57 | -0.0002 |
-| heat against observed weather: does one column do what 14 did not | 88 | 42 | 2 | 83 | -0.143 | 90 | 61 | 6 | 10 | 1 | 83 | -0.0048 |
-| extreme weather against observed weather: does one column do what 14 did not | 88 | 48 | 1 | 83 | -0.155 | 90 | 60 | 6 | 10 | 1 | 82 | -0.0050 |
-| forecasts plus heat against forecasts: does heat add to the forecasts | 88 | 2 | 3 | 35 | +0.006 | 90 | 2 | 6 | 0 | 0 | 30 | +0.0004 |
-| forecasts plus extreme weather against forecasts: does extreme weather add to the forecasts | 88 | 3 | 1 | 68 | -0.018 | 90 | 5 | 5 | 0 | 0 | 61 | -0.0003 |
-| forecasts plus heat against heat: do the forecasts add to heat | 88 | 2 | 22 | 19 | +0.078 | 90 | 5 | 48 | 1 | 9 | 12 | +0.0037 |
-| forecasts plus extreme weather against extreme weather: do the forecasts add to extreme weather | 88 | 3 | 23 | 17 | +0.066 | 90 | 4 | 46 | 1 | 5 | 17 | +0.0033 |
-| forecasts plus heat against railway only | 88 | 8 | 9 | 46 | +0.005 | 90 | 6 | 37 | 2 | 3 | 34 | +0.0016 |
-| forecasts plus extreme weather against railway only | 88 | 11 | 9 | 59 | -0.019 | 90 | 10 | 25 | 1 | 2 | 35 | +0.0010 |
+- "Reaches ... (for / against)" counts the comparisons whose mean favors the first-named feature set by at least the given gain, and after the slash those that favor the second-named one. The gains are the minimum gain of D12 (0.1 min RMSE, 0.003 log loss) and its stricter check for the log loss (0.01).
+- "Lower" counts the comparisons in which the first-named feature set has the lower mean error, however small the difference, out of all comparisons of the row. The totals differ between the targets because SVR predicts the delay only and because the two-stage models and the plain averages have different numbers of variants per target.
+- "Mean difference" is the mean over the comparisons of the row.
 
-Hardware: 90 of the 396 pairs compare runs made on different hardware (an arm64 laptop run with an x86 run, or TabM runs on two GPU types), so those comparisons include the hardware (D21). A row marked **pipeline comparison** pairs two fixed configurations that come from different flat searches, so it compares two pipelines and not the inputs alone (D21).
+Every pair, with its fold differences and the configuration, package versions, hardware and commit of both runs, is in [results/phase11_comparisons.csv](results/phase11_comparisons.csv). Its column `contrast` names the comparison (`heat_vs_railway` and so on).
 
-**Heat against railway only: does the heat column help** (`heat_vs_railway`)
+| Comparison | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) |
+|---|---|---|---|---|---|---|---|
+| heat against railway only: does the heat column help? | 16 / 1 | 81 of 88 | -0.073 | 13 / 0 | 1 / 0 | 83 of 90 | -0.0021 |
+| extreme weather against railway only: does the extreme-weather column help? | 41 / 2 | 81 of 88 | -0.084 | 22 / 0 | 1 / 0 | 83 of 90 | -0.0023 |
+| extreme weather against heat: do rain and gusts add anything to heat? | 1 / 0 | 56 of 88 | -0.012 | 1 / 1 | 0 / 0 | 57 of 90 | -0.0002 |
+| heat against observed weather: does one column do what the 14 observed-weather columns did not? | 42 / 2 | 83 of 88 | -0.143 | 61 / 6 | 10 / 1 | 83 of 90 | -0.0048 |
+| extreme weather against observed weather: does one column do what the 14 observed-weather columns did not? | 48 / 1 | 83 of 88 | -0.155 | 60 / 6 | 10 / 1 | 82 of 90 | -0.0050 |
+| forecasts plus heat against forecasts: does heat add to the forecasts? | 2 / 3 | 35 of 88 | +0.006 | 2 / 6 | 0 / 0 | 30 of 90 | +0.0004 |
+| forecasts plus extreme weather against forecasts: does extreme weather add to the forecasts? | 3 / 1 | 68 of 88 | -0.018 | 5 / 5 | 0 / 0 | 61 of 90 | -0.0003 |
+| forecasts plus heat against heat: do the forecasts add to heat? | 2 / 22 | 19 of 88 | +0.078 | 5 / 48 | 1 / 9 | 12 of 90 | +0.0037 |
+| forecasts plus extreme weather against extreme weather: do the forecasts add to extreme weather? | 3 / 23 | 17 of 88 | +0.066 | 4 / 46 | 1 / 5 | 17 of 90 | +0.0033 |
+| forecasts plus heat against railway only: does the combination help? | 8 / 9 | 46 of 88 | +0.005 | 6 / 37 | 2 / 3 | 34 of 90 | +0.0016 |
+| forecasts plus extreme weather against railway only: does the combination help? | 11 / 9 | 59 of 88 | -0.019 | 10 / 25 | 1 / 2 | 35 of 90 | +0.0010 |
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 0 | 0 | 5 | -0.059 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0018 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 0 | 0 | 5 | -0.054 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0013 | same configuration in both runs (flat search of lightgbm) |  |
-| XGBoost, fixed configuration | 5 | 1 | 0 | 5 | -0.069 | 5 | 0 | 0 | 0 | 0 | 4 | -0.0015 | same configuration in both runs (flat search of xgboost) |  |
-| LightGBM, nested tuning | 5 | 1 | 0 | 5 | -0.070 | 5 | 2 | 0 | 0 | 0 | 5 | -0.0028 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, nested tuning | 5 | 2 | 0 | 5 | -0.099 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0023 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| Random forest, nested tuning | 5 | 2 | 0 | 5 | -0.092 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0009 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 0 | 0 | 5 | -0.076 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 0 | 1 | 3 | +0.030 | 5 | 0 | 0 | 0 | 0 | 2 | -0.0004 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, chosen feature groups | 5 | 3 | 0 | 3 | -0.116 | 5 | 0 | 0 | 0 | 0 | 2 | -0.0001 | each run tuned on its own (nested search, 20 candidates) | 1 of 2 pairs |
-| MLP | 5 | 0 | 0 | 3 | -0.027 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0041 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| Multi-task MLP | 5 | 4 | 0 | 4 | -0.150 | 5 | 2 | 0 | 0 | 0 | 5 | -0.0044 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| TabM | 5 | 3 | 0 | 5 | -0.098 | 5 | 3 | 0 | 1 | 0 | 5 | -0.0047 | each run tuned on its own (nested search, 5 candidates) |  |
-| Two-stage models | 8 | 0 | 0 | 8 | -0.063 | 10 | 0 | 0 | 0 | 0 | 10 | -0.0014 | same configuration in both runs (flat search of lightgbm) |  |
-| Plain averages | 10 | 0 | 0 | 10 | -0.073 | 15 | 1 | 0 | 0 | 0 | 15 | -0.0020 | same configuration in both runs (flat search of lightgbm and xgboost) |  |
-| Weighted ensemble | 5 | 0 | 0 | 5 | -0.073 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0021 | same configuration in both runs (flat search of lightgbm and xgboost; fixed settings for the linear model) |  |
-| Stacking | 5 | 0 | 0 | 5 | -0.077 | 5 | 1 | 0 | 0 | 0 | 5 | -0.0020 | same configuration in both runs (flat search of lightgbm and xgboost; fixed settings for the linear model) |  |
+The tables below split each comparison by model family. Two columns say what else differs between the two runs of a pair, besides the feature set (D21):
 
-**Extreme weather against railway only: does the extreme-weather column help** (`extreme_weather_vs_railway`)
+- "Configurations of the two runs". A nested search tunes each run on its own, inside the CV. A flat search is an earlier search that chose one configuration with all five folds; runs with a fixed configuration reuse it. A row marked **pipeline comparison** pairs two fixed configurations from different flat searches, so it compares two pipelines and not the feature sets alone.
+- "Runs on different hardware". 90 of the 396 pairs compare runs made on different hardware (a run on an arm64 laptop with a run on an x86 server, or TabM runs on two GPU types), so their differences can contain an effect of the hardware. The column names the target whose pairs are affected.
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 0 | 0 | 5 | -0.063 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0019 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 3 | 0 | 5 | -0.081 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0014 | same configuration in both runs (flat search of lightgbm) |  |
-| XGBoost, fixed configuration | 5 | 2 | 0 | 5 | -0.089 | 5 | 1 | 0 | 0 | 0 | 5 | -0.0021 | same configuration in both runs (flat search of xgboost) |  |
-| LightGBM, nested tuning | 5 | 4 | 0 | 5 | -0.101 | 5 | 2 | 0 | 0 | 0 | 5 | -0.0036 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, nested tuning | 5 | 4 | 0 | 5 | -0.115 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0029 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| Random forest, nested tuning | 5 | 3 | 0 | 5 | -0.106 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0019 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 0 | 0 | 5 | -0.077 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 0 | 2 | 2 | +0.035 | 5 | 0 | 0 | 0 | 0 | 1 | +0.0007 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, chosen feature groups | 5 | 3 | 0 | 4 | -0.132 | 5 | 0 | 0 | 0 | 0 | 4 | -0.0006 | each run tuned on its own (nested search, 20 candidates) | 1 of 2 pairs |
-| MLP | 5 | 0 | 0 | 4 | -0.013 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0035 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| Multi-task MLP | 5 | 4 | 0 | 4 | -0.119 | 5 | 3 | 0 | 0 | 0 | 4 | -0.0039 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| TabM | 5 | 3 | 0 | 4 | -0.092 | 5 | 3 | 0 | 1 | 0 | 4 | -0.0050 | each run tuned on its own (nested search, 5 candidates) | 1 of 2 pairs |
-| Two-stage models | 8 | 5 | 0 | 8 | -0.091 | 10 | 1 | 0 | 0 | 0 | 10 | -0.0014 | same configuration in both runs (flat search of lightgbm) |  |
-| Plain averages | 10 | 4 | 0 | 10 | -0.094 | 15 | 3 | 0 | 0 | 0 | 15 | -0.0024 | same configuration in both runs (flat search of lightgbm and xgboost) |  |
-| Weighted ensemble | 5 | 3 | 0 | 5 | -0.096 | 5 | 1 | 0 | 0 | 0 | 5 | -0.0023 | same configuration in both runs (flat search of lightgbm and xgboost; fixed settings for the linear model) |  |
-| Stacking | 5 | 3 | 0 | 5 | -0.099 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0025 | same configuration in both runs (flat search of lightgbm and xgboost; fixed settings for the linear model) |  |
+**Heat against railway only: does the heat column help?**
 
-**Extreme weather against heat: do rain and gusts add anything to heat** (`extreme_weather_vs_heat`)
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 0 / 0 | 5 of 5 | -0.059 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0018 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 0 / 0 | 5 of 5 | -0.054 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0013 | same configuration in both runs (flat search of LightGBM with railway features only) |  |
+| XGBoost, fixed configuration | 1 / 0 | 5 of 5 | -0.069 | 0 / 0 | 0 / 0 | 4 of 5 | -0.0015 | same configuration in both runs (flat search of XGBoost with railway features only) |  |
+| LightGBM, nested tuning | 1 / 0 | 5 of 5 | -0.070 | 2 / 0 | 0 / 0 | 5 of 5 | -0.0028 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning | 2 / 0 | 5 of 5 | -0.099 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0023 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| Random forest, nested tuning | 2 / 0 | 5 of 5 | -0.092 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0009 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 0 / 0 | 5 of 5 | -0.076 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 0 / 1 | 3 of 5 | +0.030 | 0 / 0 | 0 / 0 | 2 of 5 | -0.0004 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning with chosen feature groups | 3 / 0 | 3 of 5 | -0.116 | 0 / 0 | 0 / 0 | 2 of 5 | -0.0001 | each run tuned on its own (nested search, 20 candidates) | delay |
+| MLP | 0 / 0 | 3 of 5 | -0.027 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0041 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| Multi-task MLP | 4 / 0 | 4 of 5 | -0.150 | 2 / 0 | 0 / 0 | 5 of 5 | -0.0044 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| TabM | 3 / 0 | 5 of 5 | -0.098 | 3 / 0 | 1 / 0 | 5 of 5 | -0.0047 | each run tuned on its own (nested search, 5 candidates) |  |
+| Two-stage models | 0 / 0 | 8 of 8 | -0.063 | 0 / 0 | 0 / 0 | 10 of 10 | -0.0014 | same configuration in both runs (flat search of LightGBM with railway features only) |  |
+| Plain averages | 0 / 0 | 10 of 10 | -0.073 | 1 / 0 | 0 / 0 | 15 of 15 | -0.0020 | same configuration in both runs (flat search of LightGBM and XGBoost with railway features only) |  |
+| Weighted ensemble | 0 / 0 | 5 of 5 | -0.073 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0021 | same configuration in both runs (flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model) |  |
+| Stacking | 0 / 0 | 5 of 5 | -0.077 | 1 / 0 | 0 / 0 | 5 of 5 | -0.0020 | same configuration in both runs (flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model) |  |
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 0 | 0 | 3 | -0.004 | 5 | 0 | 0 | 0 | 0 | 3 | -0.0001 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 0 | 0 | 3 | -0.027 | 5 | 0 | 0 | 0 | 0 | 3 | -0.0001 | same configuration in both runs (flat search of lightgbm) |  |
-| XGBoost, fixed configuration | 5 | 0 | 0 | 4 | -0.020 | 5 | 0 | 0 | 0 | 0 | 4 | -0.0006 | same configuration in both runs (flat search of xgboost) |  |
-| LightGBM, nested tuning | 5 | 0 | 0 | 3 | -0.031 | 5 | 1 | 0 | 0 | 0 | 3 | -0.0008 | each run tuned on its own (nested search, 20 candidates) |  |
-| XGBoost, nested tuning | 5 | 0 | 0 | 4 | -0.016 | 5 | 0 | 0 | 0 | 0 | 4 | -0.0006 | each run tuned on its own (nested search, 20 candidates) |  |
-| Random forest, nested tuning | 5 | 0 | 0 | 3 | -0.015 | 5 | 0 | 0 | 0 | 0 | 4 | -0.0010 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 0 | 0 | 3 | -0.002 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 0 | 0 | 3 | +0.005 | 5 | 0 | 1 | 0 | 0 | 1 | +0.0011 | each run tuned on its own (nested search, 20 candidates) |  |
-| XGBoost, chosen feature groups | 5 | 1 | 0 | 3 | -0.016 | 5 | 0 | 0 | 0 | 0 | 4 | -0.0005 | each run tuned on its own (nested search, 20 candidates) |  |
-| MLP | 5 | 0 | 0 | 2 | +0.014 | 5 | 0 | 0 | 0 | 0 | 1 | +0.0006 | each run tuned on its own (nested search, 8 candidates) |  |
-| Multi-task MLP | 5 | 0 | 0 | 1 | +0.031 | 5 | 0 | 0 | 0 | 0 | 2 | +0.0005 | each run tuned on its own (nested search, 8 candidates) |  |
-| TabM | 5 | 0 | 0 | 3 | +0.006 | 5 | 0 | 0 | 0 | 0 | 3 | -0.0003 | each run tuned on its own (nested search, 5 candidates) | 1 of 2 pairs |
-| Two-stage models | 8 | 0 | 0 | 6 | -0.028 | 10 | 0 | 0 | 0 | 0 | 6 | -0.0000 | same configuration in both runs (flat search of lightgbm) |  |
-| Plain averages | 10 | 0 | 0 | 7 | -0.021 | 15 | 0 | 0 | 0 | 0 | 12 | -0.0004 | same configuration in both runs (flat search of lightgbm and xgboost) |  |
-| Weighted ensemble | 5 | 0 | 0 | 4 | -0.023 | 5 | 0 | 0 | 0 | 0 | 3 | -0.0003 | same configuration in both runs (flat search of lightgbm and xgboost; fixed settings for the linear model) |  |
-| Stacking | 5 | 0 | 0 | 4 | -0.021 | 5 | 0 | 0 | 0 | 0 | 4 | -0.0006 | same configuration in both runs (flat search of lightgbm and xgboost; fixed settings for the linear model) |  |
+**Extreme weather against railway only: does the extreme-weather column help?**
 
-**Heat against observed weather: does one column do what 14 did not** (`heat_vs_weather`)
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 0 / 0 | 5 of 5 | -0.063 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0019 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 3 / 0 | 5 of 5 | -0.081 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0014 | same configuration in both runs (flat search of LightGBM with railway features only) |  |
+| XGBoost, fixed configuration | 2 / 0 | 5 of 5 | -0.089 | 1 / 0 | 0 / 0 | 5 of 5 | -0.0021 | same configuration in both runs (flat search of XGBoost with railway features only) |  |
+| LightGBM, nested tuning | 4 / 0 | 5 of 5 | -0.101 | 2 / 0 | 0 / 0 | 5 of 5 | -0.0036 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning | 4 / 0 | 5 of 5 | -0.115 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0029 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| Random forest, nested tuning | 3 / 0 | 5 of 5 | -0.106 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0019 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 0 / 0 | 5 of 5 | -0.077 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 0 / 2 | 2 of 5 | +0.035 | 0 / 0 | 0 / 0 | 1 of 5 | +0.0007 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning with chosen feature groups | 3 / 0 | 4 of 5 | -0.132 | 0 / 0 | 0 / 0 | 4 of 5 | -0.0006 | each run tuned on its own (nested search, 20 candidates) | delay |
+| MLP | 0 / 0 | 4 of 5 | -0.013 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0035 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| Multi-task MLP | 4 / 0 | 4 of 5 | -0.119 | 3 / 0 | 0 / 0 | 4 of 5 | -0.0039 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| TabM | 3 / 0 | 4 of 5 | -0.092 | 3 / 0 | 1 / 0 | 4 of 5 | -0.0050 | each run tuned on its own (nested search, 5 candidates) | severity |
+| Two-stage models | 5 / 0 | 8 of 8 | -0.091 | 1 / 0 | 0 / 0 | 10 of 10 | -0.0014 | same configuration in both runs (flat search of LightGBM with railway features only) |  |
+| Plain averages | 4 / 0 | 10 of 10 | -0.094 | 3 / 0 | 0 / 0 | 15 of 15 | -0.0024 | same configuration in both runs (flat search of LightGBM and XGBoost with railway features only) |  |
+| Weighted ensemble | 3 / 0 | 5 of 5 | -0.096 | 1 / 0 | 0 / 0 | 5 of 5 | -0.0023 | same configuration in both runs (flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model) |  |
+| Stacking | 3 / 0 | 5 of 5 | -0.099 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0025 | same configuration in both runs (flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model) |  |
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 0 | 0 | 5 | -0.065 | 5 | 3 | 0 | 0 | 0 | 5 | -0.0034 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 3 | 0 | 5 | -0.101 | 5 | 5 | 0 | 0 | 0 | 5 | -0.0054 | **pipeline comparison**: flat search of lightgbm against flat search of lightgbm_weather |  |
-| XGBoost, fixed configuration | 5 | 2 | 0 | 5 | -0.113 | 5 | 2 | 0 | 0 | 0 | 5 | -0.0031 | **pipeline comparison**: flat search of xgboost against flat search of xgboost_weather |  |
-| LightGBM, nested tuning | 5 | 2 | 0 | 5 | -0.100 | 5 | 2 | 0 | 0 | 0 | 5 | -0.0035 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, nested tuning | 5 | 3 | 0 | 5 | -0.111 | 5 | 1 | 0 | 0 | 0 | 5 | -0.0021 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| Random forest, nested tuning | 5 | 5 | 0 | 5 | -0.235 | 5 | 5 | 0 | 0 | 0 | 5 | -0.0070 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 1 | 0 | 5 | -0.033 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 1 | 1 | 3 | +0.019 | 5 | 1 | 0 | 0 | 0 | 5 | -0.0016 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, chosen feature groups | 5 | 0 | 1 | 3 | -0.003 | 5 | 0 | 5 | 0 | 1 | 0 | +0.0071 | each run tuned on its own (nested search, 20 candidates) | 1 of 2 pairs |
-| MLP | 5 | 5 | 0 | 5 | -0.548 | 5 | 5 | 0 | 5 | 0 | 5 | -0.0170 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| Multi-task MLP | 5 | 5 | 0 | 5 | -0.613 | 5 | 5 | 0 | 5 | 0 | 5 | -0.0197 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| TabM | 5 | 1 | 0 | 4 | -0.064 | 5 | 2 | 1 | 0 | 0 | 3 | -0.0007 | each run tuned on its own (nested search, 5 candidates) |  |
-| Two-stage models | 8 | 6 | 0 | 8 | -0.127 | 10 | 10 | 0 | 0 | 0 | 10 | -0.0050 | **pipeline comparison**: flat search of lightgbm against flat search of lightgbm_weather |  |
-| Plain averages | 10 | 4 | 0 | 10 | -0.098 | 15 | 12 | 0 | 0 | 0 | 15 | -0.0041 | **pipeline comparison**: flat search of lightgbm and xgboost against flat search of lightgbm_weather and xgboost_weather |  |
-| Weighted ensemble | 5 | 2 | 0 | 5 | -0.076 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0037 | **pipeline comparison**: flat search of lightgbm and xgboost; fixed settings for the linear model against flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model |  |
-| Stacking | 5 | 2 | 0 | 5 | -0.075 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0040 | **pipeline comparison**: flat search of lightgbm and xgboost; fixed settings for the linear model against flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model |  |
+**Extreme weather against heat: do rain and gusts add anything to heat?**
 
-**Extreme weather against observed weather: does one column do what 14 did not** (`extreme_weather_vs_weather`)
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 0 / 0 | 3 of 5 | -0.004 | 0 / 0 | 0 / 0 | 3 of 5 | -0.0001 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 0 / 0 | 3 of 5 | -0.027 | 0 / 0 | 0 / 0 | 3 of 5 | -0.0001 | same configuration in both runs (flat search of LightGBM with railway features only) |  |
+| XGBoost, fixed configuration | 0 / 0 | 4 of 5 | -0.020 | 0 / 0 | 0 / 0 | 4 of 5 | -0.0006 | same configuration in both runs (flat search of XGBoost with railway features only) |  |
+| LightGBM, nested tuning | 0 / 0 | 3 of 5 | -0.031 | 1 / 0 | 0 / 0 | 3 of 5 | -0.0008 | each run tuned on its own (nested search, 20 candidates) |  |
+| XGBoost, nested tuning | 0 / 0 | 4 of 5 | -0.016 | 0 / 0 | 0 / 0 | 4 of 5 | -0.0006 | each run tuned on its own (nested search, 20 candidates) |  |
+| Random forest, nested tuning | 0 / 0 | 3 of 5 | -0.015 | 0 / 0 | 0 / 0 | 4 of 5 | -0.0010 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 0 / 0 | 3 of 5 | -0.002 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 0 / 0 | 3 of 5 | +0.005 | 0 / 1 | 0 / 0 | 1 of 5 | +0.0011 | each run tuned on its own (nested search, 20 candidates) |  |
+| XGBoost, nested tuning with chosen feature groups | 1 / 0 | 3 of 5 | -0.016 | 0 / 0 | 0 / 0 | 4 of 5 | -0.0005 | each run tuned on its own (nested search, 20 candidates) |  |
+| MLP | 0 / 0 | 2 of 5 | +0.014 | 0 / 0 | 0 / 0 | 1 of 5 | +0.0006 | each run tuned on its own (nested search, 8 candidates) |  |
+| Multi-task MLP | 0 / 0 | 1 of 5 | +0.031 | 0 / 0 | 0 / 0 | 2 of 5 | +0.0005 | each run tuned on its own (nested search, 8 candidates) |  |
+| TabM | 0 / 0 | 3 of 5 | +0.006 | 0 / 0 | 0 / 0 | 3 of 5 | -0.0003 | each run tuned on its own (nested search, 5 candidates) | severity |
+| Two-stage models | 0 / 0 | 6 of 8 | -0.028 | 0 / 0 | 0 / 0 | 6 of 10 | 0.0000 | same configuration in both runs (flat search of LightGBM with railway features only) |  |
+| Plain averages | 0 / 0 | 7 of 10 | -0.021 | 0 / 0 | 0 / 0 | 12 of 15 | -0.0004 | same configuration in both runs (flat search of LightGBM and XGBoost with railway features only) |  |
+| Weighted ensemble | 0 / 0 | 4 of 5 | -0.023 | 0 / 0 | 0 / 0 | 3 of 5 | -0.0003 | same configuration in both runs (flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model) |  |
+| Stacking | 0 / 0 | 4 of 5 | -0.021 | 0 / 0 | 0 / 0 | 4 of 5 | -0.0006 | same configuration in both runs (flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model) |  |
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 0 | 0 | 5 | -0.069 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0035 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 3 | 0 | 5 | -0.128 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0055 | **pipeline comparison**: flat search of lightgbm against flat search of lightgbm_weather |  |
-| XGBoost, fixed configuration | 5 | 3 | 0 | 5 | -0.133 | 5 | 3 | 0 | 0 | 0 | 5 | -0.0037 | **pipeline comparison**: flat search of xgboost against flat search of xgboost_weather |  |
-| LightGBM, nested tuning | 5 | 4 | 0 | 5 | -0.131 | 5 | 3 | 0 | 0 | 0 | 5 | -0.0043 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, nested tuning | 5 | 3 | 0 | 5 | -0.127 | 5 | 1 | 0 | 0 | 0 | 5 | -0.0027 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| Random forest, nested tuning | 5 | 5 | 0 | 5 | -0.249 | 5 | 5 | 0 | 0 | 0 | 5 | -0.0081 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 0 | 0 | 4 | -0.035 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 0 | 1 | 3 | +0.024 | 5 | 0 | 0 | 0 | 0 | 3 | -0.0005 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, chosen feature groups | 5 | 0 | 0 | 4 | -0.019 | 5 | 0 | 5 | 0 | 1 | 0 | +0.0066 | each run tuned on its own (nested search, 20 candidates) | 1 of 2 pairs |
-| MLP | 5 | 5 | 0 | 5 | -0.534 | 5 | 5 | 0 | 5 | 0 | 5 | -0.0164 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| Multi-task MLP | 5 | 5 | 0 | 5 | -0.582 | 5 | 5 | 0 | 5 | 0 | 5 | -0.0192 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| TabM | 5 | 2 | 0 | 4 | -0.058 | 5 | 1 | 1 | 0 | 0 | 4 | -0.0011 | each run tuned on its own (nested search, 5 candidates) | 1 of 2 pairs |
-| Two-stage models | 8 | 6 | 0 | 8 | -0.155 | 10 | 9 | 0 | 0 | 0 | 10 | -0.0050 | **pipeline comparison**: flat search of lightgbm against flat search of lightgbm_weather |  |
-| Plain averages | 10 | 6 | 0 | 10 | -0.119 | 15 | 12 | 0 | 0 | 0 | 15 | -0.0045 | **pipeline comparison**: flat search of lightgbm and xgboost against flat search of lightgbm_weather and xgboost_weather |  |
-| Weighted ensemble | 5 | 3 | 0 | 5 | -0.099 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0040 | **pipeline comparison**: flat search of lightgbm and xgboost; fixed settings for the linear model against flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model |  |
-| Stacking | 5 | 3 | 0 | 5 | -0.096 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0046 | **pipeline comparison**: flat search of lightgbm and xgboost; fixed settings for the linear model against flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model |  |
+**Heat against observed weather: does one column do what the 14 observed-weather columns did not?**
 
-**Forecasts plus heat against forecasts: does heat add to the forecasts** (`forecast_heat_vs_forecast`)
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 0 / 0 | 5 of 5 | -0.065 | 3 / 0 | 0 / 0 | 5 of 5 | -0.0034 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 3 / 0 | 5 of 5 | -0.101 | 5 / 0 | 0 / 0 | 5 of 5 | -0.0054 | **pipeline comparison**: flat search of LightGBM with railway features only against flat search of LightGBM with observed weather |  |
+| XGBoost, fixed configuration | 2 / 0 | 5 of 5 | -0.113 | 2 / 0 | 0 / 0 | 5 of 5 | -0.0031 | **pipeline comparison**: flat search of XGBoost with railway features only against flat search of XGBoost with observed weather |  |
+| LightGBM, nested tuning | 2 / 0 | 5 of 5 | -0.100 | 2 / 0 | 0 / 0 | 5 of 5 | -0.0035 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning | 3 / 0 | 5 of 5 | -0.111 | 1 / 0 | 0 / 0 | 5 of 5 | -0.0021 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| Random forest, nested tuning | 5 / 0 | 5 of 5 | -0.235 | 5 / 0 | 0 / 0 | 5 of 5 | -0.0070 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 1 / 0 | 5 of 5 | -0.033 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 1 / 1 | 3 of 5 | +0.019 | 1 / 0 | 0 / 0 | 5 of 5 | -0.0016 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning with chosen feature groups | 0 / 1 | 3 of 5 | -0.003 | 0 / 5 | 0 / 1 | 0 of 5 | +0.0071 | each run tuned on its own (nested search, 20 candidates) | delay |
+| MLP | 5 / 0 | 5 of 5 | -0.548 | 5 / 0 | 5 / 0 | 5 of 5 | -0.0170 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| Multi-task MLP | 5 / 0 | 5 of 5 | -0.613 | 5 / 0 | 5 / 0 | 5 of 5 | -0.0197 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| TabM | 1 / 0 | 4 of 5 | -0.064 | 2 / 1 | 0 / 0 | 3 of 5 | -0.0007 | each run tuned on its own (nested search, 5 candidates) |  |
+| Two-stage models | 6 / 0 | 8 of 8 | -0.127 | 10 / 0 | 0 / 0 | 10 of 10 | -0.0050 | **pipeline comparison**: flat search of LightGBM with railway features only against flat search of LightGBM with observed weather |  |
+| Plain averages | 4 / 0 | 10 of 10 | -0.098 | 12 / 0 | 0 / 0 | 15 of 15 | -0.0041 | **pipeline comparison**: flat search of LightGBM and XGBoost with railway features only against flat search of LightGBM and XGBoost with observed weather |  |
+| Weighted ensemble | 2 / 0 | 5 of 5 | -0.076 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0037 | **pipeline comparison**: flat search of LightGBM and XGBoost with railway features only against flat search of LightGBM and XGBoost with observed weather; fixed settings for the linear model in both |  |
+| Stacking | 2 / 0 | 5 of 5 | -0.075 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0040 | **pipeline comparison**: flat search of LightGBM and XGBoost with railway features only against flat search of LightGBM and XGBoost with observed weather; fixed settings for the linear model in both |  |
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 0 | 0 | 5 | -0.023 | 5 | 0 | 0 | 0 | 0 | 4 | -0.0004 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 0 | 0 | 0 | +0.012 | 5 | 0 | 0 | 0 | 0 | 1 | +0.0005 | same configuration in both runs (flat search of lightgbm_weather) |  |
-| XGBoost, fixed configuration | 5 | 0 | 0 | 2 | +0.003 | 5 | 0 | 0 | 0 | 0 | 2 | +0.0002 | same configuration in both runs (flat search of xgboost_weather) |  |
-| LightGBM, nested tuning | 5 | 0 | 0 | 0 | +0.042 | 5 | 0 | 0 | 0 | 0 | 1 | -0.0000 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, nested tuning | 5 | 0 | 0 | 3 | -0.012 | 5 | 0 | 0 | 0 | 0 | 2 | +0.0001 | each run tuned on its own (nested search, 20 candidates) |  |
-| Random forest, nested tuning | 5 | 0 | 0 | 2 | -0.005 | 5 | 0 | 0 | 0 | 0 | 0 | +0.0005 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 0 | 0 | 5 | -0.016 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 0 | 0 | 1 | +0.029 | 5 | 0 | 1 | 0 | 0 | 1 | +0.0009 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, chosen feature groups | 5 | 0 | 0 | 0 | +0.028 | 5 | 1 | 1 | 0 | 0 | 2 | -0.0001 | each run tuned on its own (nested search, 20 candidates) | 1 of 2 pairs |
-| MLP | 5 | 0 | 1 | 2 | +0.023 | 5 | 0 | 2 | 0 | 0 | 0 | +0.0025 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| Multi-task MLP | 5 | 2 | 2 | 3 | +0.018 | 5 | 0 | 2 | 0 | 0 | 2 | +0.0016 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| TabM | 5 | 0 | 0 | 3 | -0.003 | 5 | 1 | 0 | 0 | 0 | 3 | -0.0012 | each run tuned on its own (nested search, 5 candidates) | 1 of 2 pairs |
-| Two-stage models | 8 | 0 | 0 | 1 | +0.007 | 10 | 0 | 0 | 0 | 0 | 2 | +0.0004 | same configuration in both runs (flat search of lightgbm_weather) |  |
-| Plain averages | 10 | 0 | 0 | 2 | +0.007 | 15 | 0 | 0 | 0 | 0 | 6 | +0.0003 | same configuration in both runs (flat search of lightgbm_weather and xgboost_weather) |  |
-| Weighted ensemble | 5 | 0 | 0 | 3 | -0.002 | 5 | 0 | 0 | 0 | 0 | 2 | +0.0001 | same configuration in both runs (flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model) |  |
-| Stacking | 5 | 0 | 0 | 3 | -0.012 | 5 | 0 | 0 | 0 | 0 | 2 | +0.0001 | same configuration in both runs (flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model) |  |
+**Extreme weather against observed weather: does one column do what the 14 observed-weather columns did not?**
 
-**Forecasts plus extreme weather against forecasts: does extreme weather add to the forecasts** (`forecast_extreme_weather_vs_forecast`)
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 0 / 0 | 5 of 5 | -0.069 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0035 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 3 / 0 | 5 of 5 | -0.128 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0055 | **pipeline comparison**: flat search of LightGBM with railway features only against flat search of LightGBM with observed weather |  |
+| XGBoost, fixed configuration | 3 / 0 | 5 of 5 | -0.133 | 3 / 0 | 0 / 0 | 5 of 5 | -0.0037 | **pipeline comparison**: flat search of XGBoost with railway features only against flat search of XGBoost with observed weather |  |
+| LightGBM, nested tuning | 4 / 0 | 5 of 5 | -0.131 | 3 / 0 | 0 / 0 | 5 of 5 | -0.0043 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning | 3 / 0 | 5 of 5 | -0.127 | 1 / 0 | 0 / 0 | 5 of 5 | -0.0027 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| Random forest, nested tuning | 5 / 0 | 5 of 5 | -0.249 | 5 / 0 | 0 / 0 | 5 of 5 | -0.0081 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 0 / 0 | 4 of 5 | -0.035 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 0 / 1 | 3 of 5 | +0.024 | 0 / 0 | 0 / 0 | 3 of 5 | -0.0005 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning with chosen feature groups | 0 / 0 | 4 of 5 | -0.019 | 0 / 5 | 0 / 1 | 0 of 5 | +0.0066 | each run tuned on its own (nested search, 20 candidates) | delay |
+| MLP | 5 / 0 | 5 of 5 | -0.534 | 5 / 0 | 5 / 0 | 5 of 5 | -0.0164 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| Multi-task MLP | 5 / 0 | 5 of 5 | -0.582 | 5 / 0 | 5 / 0 | 5 of 5 | -0.0192 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| TabM | 2 / 0 | 4 of 5 | -0.058 | 1 / 1 | 0 / 0 | 4 of 5 | -0.0011 | each run tuned on its own (nested search, 5 candidates) | severity |
+| Two-stage models | 6 / 0 | 8 of 8 | -0.155 | 9 / 0 | 0 / 0 | 10 of 10 | -0.0050 | **pipeline comparison**: flat search of LightGBM with railway features only against flat search of LightGBM with observed weather |  |
+| Plain averages | 6 / 0 | 10 of 10 | -0.119 | 12 / 0 | 0 / 0 | 15 of 15 | -0.0045 | **pipeline comparison**: flat search of LightGBM and XGBoost with railway features only against flat search of LightGBM and XGBoost with observed weather |  |
+| Weighted ensemble | 3 / 0 | 5 of 5 | -0.099 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0040 | **pipeline comparison**: flat search of LightGBM and XGBoost with railway features only against flat search of LightGBM and XGBoost with observed weather; fixed settings for the linear model in both |  |
+| Stacking | 3 / 0 | 5 of 5 | -0.096 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0046 | **pipeline comparison**: flat search of LightGBM and XGBoost with railway features only against flat search of LightGBM and XGBoost with observed weather; fixed settings for the linear model in both |  |
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 0 | 0 | 5 | -0.032 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0009 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 0 | 0 | 3 | -0.011 | 5 | 0 | 0 | 0 | 0 | 2 | -0.0002 | same configuration in both runs (flat search of lightgbm_weather) |  |
-| XGBoost, fixed configuration | 5 | 0 | 0 | 4 | -0.021 | 5 | 0 | 0 | 0 | 0 | 4 | -0.0004 | same configuration in both runs (flat search of xgboost_weather) |  |
-| LightGBM, nested tuning | 5 | 0 | 0 | 2 | +0.012 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0005 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, nested tuning | 5 | 0 | 0 | 5 | -0.026 | 5 | 0 | 0 | 0 | 0 | 4 | -0.0004 | each run tuned on its own (nested search, 20 candidates) |  |
-| Random forest, nested tuning | 5 | 0 | 0 | 5 | -0.015 | 5 | 0 | 0 | 0 | 0 | 3 | -0.0000 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 0 | 0 | 5 | -0.040 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 0 | 0 | 2 | +0.037 | 5 | 0 | 1 | 0 | 0 | 1 | +0.0010 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, chosen feature groups | 5 | 0 | 0 | 2 | +0.015 | 5 | 2 | 0 | 0 | 0 | 3 | -0.0009 | each run tuned on its own (nested search, 20 candidates) | 1 of 2 pairs |
-| MLP | 5 | 0 | 0 | 5 | -0.061 | 5 | 0 | 2 | 0 | 0 | 2 | +0.0011 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| Multi-task MLP | 5 | 3 | 1 | 3 | -0.042 | 5 | 2 | 2 | 0 | 0 | 3 | -0.0006 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| TabM | 5 | 0 | 0 | 3 | -0.014 | 5 | 1 | 0 | 0 | 0 | 2 | -0.0011 | each run tuned on its own (nested search, 5 candidates) | 1 of 2 pairs |
-| Two-stage models | 8 | 0 | 0 | 7 | -0.019 | 10 | 0 | 0 | 0 | 0 | 6 | -0.0001 | same configuration in both runs (flat search of lightgbm_weather) |  |
-| Plain averages | 10 | 0 | 0 | 8 | -0.015 | 15 | 0 | 0 | 0 | 0 | 11 | -0.0004 | same configuration in both runs (flat search of lightgbm_weather and xgboost_weather) |  |
-| Weighted ensemble | 5 | 0 | 0 | 4 | -0.023 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0005 | same configuration in both runs (flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model) |  |
-| Stacking | 5 | 0 | 0 | 5 | -0.030 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0005 | same configuration in both runs (flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model) |  |
+**Forecasts plus heat against forecasts: does heat add to the forecasts?**
 
-**Forecasts plus heat against heat: do the forecasts add to heat** (`forecast_heat_vs_heat`)
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 0 / 0 | 5 of 5 | -0.023 | 0 / 0 | 0 / 0 | 4 of 5 | -0.0004 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 0 / 0 | 0 of 5 | +0.012 | 0 / 0 | 0 / 0 | 1 of 5 | +0.0005 | same configuration in both runs (flat search of LightGBM with observed weather) |  |
+| XGBoost, fixed configuration | 0 / 0 | 2 of 5 | +0.003 | 0 / 0 | 0 / 0 | 2 of 5 | +0.0002 | same configuration in both runs (flat search of XGBoost with observed weather) |  |
+| LightGBM, nested tuning | 0 / 0 | 0 of 5 | +0.042 | 0 / 0 | 0 / 0 | 1 of 5 | 0.0000 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning | 0 / 0 | 3 of 5 | -0.012 | 0 / 0 | 0 / 0 | 2 of 5 | +0.0001 | each run tuned on its own (nested search, 20 candidates) |  |
+| Random forest, nested tuning | 0 / 0 | 2 of 5 | -0.005 | 0 / 0 | 0 / 0 | 0 of 5 | +0.0005 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 0 / 0 | 5 of 5 | -0.016 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 0 / 0 | 1 of 5 | +0.029 | 0 / 1 | 0 / 0 | 1 of 5 | +0.0009 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning with chosen feature groups | 0 / 0 | 0 of 5 | +0.028 | 1 / 1 | 0 / 0 | 2 of 5 | -0.0001 | each run tuned on its own (nested search, 20 candidates) | severity |
+| MLP | 0 / 1 | 2 of 5 | +0.023 | 0 / 2 | 0 / 0 | 0 of 5 | +0.0025 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| Multi-task MLP | 2 / 2 | 3 of 5 | +0.018 | 0 / 2 | 0 / 0 | 2 of 5 | +0.0016 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| TabM | 0 / 0 | 3 of 5 | -0.003 | 1 / 0 | 0 / 0 | 3 of 5 | -0.0012 | each run tuned on its own (nested search, 5 candidates) | severity |
+| Two-stage models | 0 / 0 | 1 of 8 | +0.007 | 0 / 0 | 0 / 0 | 2 of 10 | +0.0004 | same configuration in both runs (flat search of LightGBM with observed weather) |  |
+| Plain averages | 0 / 0 | 2 of 10 | +0.007 | 0 / 0 | 0 / 0 | 6 of 15 | +0.0003 | same configuration in both runs (flat search of LightGBM and XGBoost with observed weather) |  |
+| Weighted ensemble | 0 / 0 | 3 of 5 | -0.002 | 0 / 0 | 0 / 0 | 2 of 5 | +0.0001 | same configuration in both runs (flat search of LightGBM and XGBoost with observed weather; fixed settings for the linear model) |  |
+| Stacking | 0 / 0 | 3 of 5 | -0.012 | 0 / 0 | 0 / 0 | 2 of 5 | +0.0001 | same configuration in both runs (flat search of LightGBM and XGBoost with observed weather; fixed settings for the linear model) |  |
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 0 | 0 | 2 | -0.010 | 5 | 0 | 0 | 0 | 0 | 0 | +0.0007 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 0 | 1 | 1 | +0.064 | 5 | 0 | 4 | 0 | 0 | 0 | +0.0059 | **pipeline comparison**: flat search of lightgbm_weather against flat search of lightgbm |  |
-| XGBoost, fixed configuration | 5 | 0 | 1 | 1 | +0.058 | 5 | 0 | 1 | 0 | 0 | 1 | +0.0019 | **pipeline comparison**: flat search of xgboost_weather against flat search of xgboost |  |
-| LightGBM, nested tuning | 5 | 0 | 3 | 0 | +0.109 | 5 | 0 | 1 | 0 | 0 | 0 | +0.0022 | each run tuned on its own (nested search, 20 candidates) |  |
-| XGBoost, nested tuning | 5 | 0 | 0 | 1 | +0.051 | 5 | 0 | 0 | 0 | 0 | 1 | +0.0009 | each run tuned on its own (nested search, 20 candidates) |  |
-| Random forest, nested tuning | 5 | 0 | 3 | 0 | +0.145 | 5 | 0 | 5 | 0 | 0 | 0 | +0.0058 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 0 | 0 | 3 | -0.014 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 1 | 1 | 2 | +0.001 | 5 | 0 | 1 | 0 | 0 | 1 | +0.0011 | each run tuned on its own (nested search, 20 candidates) |  |
-| XGBoost, chosen feature groups | 5 | 1 | 0 | 2 | -0.009 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0047 | each run tuned on its own (nested search, 20 candidates) | 1 of 2 pairs |
-| MLP | 5 | 0 | 5 | 0 | +0.351 | 5 | 0 | 5 | 0 | 5 | 0 | +0.0134 | each run tuned on its own (nested search, 8 candidates) |  |
-| Multi-task MLP | 5 | 0 | 4 | 0 | +0.310 | 5 | 0 | 5 | 0 | 4 | 0 | +0.0133 | each run tuned on its own (nested search, 8 candidates) |  |
-| TabM | 5 | 0 | 0 | 3 | +0.010 | 5 | 1 | 0 | 1 | 0 | 3 | -0.0019 | each run tuned on its own (nested search, 5 candidates) |  |
-| Two-stage models | 8 | 0 | 1 | 0 | +0.072 | 10 | 0 | 8 | 0 | 0 | 0 | +0.0054 | **pipeline comparison**: flat search of lightgbm_weather against flat search of lightgbm |  |
-| Plain averages | 10 | 0 | 1 | 1 | +0.057 | 15 | 0 | 11 | 0 | 0 | 0 | +0.0037 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather against flat search of lightgbm and xgboost |  |
-| Weighted ensemble | 5 | 0 | 1 | 1 | +0.041 | 5 | 0 | 3 | 0 | 0 | 0 | +0.0030 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model against flat search of lightgbm and xgboost; fixed settings for the linear model |  |
-| Stacking | 5 | 0 | 1 | 2 | +0.032 | 5 | 0 | 4 | 0 | 0 | 1 | +0.0033 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model against flat search of lightgbm and xgboost; fixed settings for the linear model |  |
+**Forecasts plus extreme weather against forecasts: does extreme weather add to the forecasts?**
 
-**Forecasts plus extreme weather against extreme weather: do the forecasts add to extreme weather** (`forecast_extreme_weather_vs_extreme_weather`)
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 0 / 0 | 5 of 5 | -0.032 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0009 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 0 / 0 | 3 of 5 | -0.011 | 0 / 0 | 0 / 0 | 2 of 5 | -0.0002 | same configuration in both runs (flat search of LightGBM with observed weather) |  |
+| XGBoost, fixed configuration | 0 / 0 | 4 of 5 | -0.021 | 0 / 0 | 0 / 0 | 4 of 5 | -0.0004 | same configuration in both runs (flat search of XGBoost with observed weather) |  |
+| LightGBM, nested tuning | 0 / 0 | 2 of 5 | +0.012 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0005 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning | 0 / 0 | 5 of 5 | -0.026 | 0 / 0 | 0 / 0 | 4 of 5 | -0.0004 | each run tuned on its own (nested search, 20 candidates) |  |
+| Random forest, nested tuning | 0 / 0 | 5 of 5 | -0.015 | 0 / 0 | 0 / 0 | 3 of 5 | 0.0000 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 0 / 0 | 5 of 5 | -0.040 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 0 / 0 | 2 of 5 | +0.037 | 0 / 1 | 0 / 0 | 1 of 5 | +0.0010 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning with chosen feature groups | 0 / 0 | 2 of 5 | +0.015 | 2 / 0 | 0 / 0 | 3 of 5 | -0.0009 | each run tuned on its own (nested search, 20 candidates) | severity |
+| MLP | 0 / 0 | 5 of 5 | -0.061 | 0 / 2 | 0 / 0 | 2 of 5 | +0.0011 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| Multi-task MLP | 3 / 1 | 3 of 5 | -0.042 | 2 / 2 | 0 / 0 | 3 of 5 | -0.0006 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| TabM | 0 / 0 | 3 of 5 | -0.014 | 1 / 0 | 0 / 0 | 2 of 5 | -0.0011 | each run tuned on its own (nested search, 5 candidates) | severity |
+| Two-stage models | 0 / 0 | 7 of 8 | -0.019 | 0 / 0 | 0 / 0 | 6 of 10 | -0.0001 | same configuration in both runs (flat search of LightGBM with observed weather) |  |
+| Plain averages | 0 / 0 | 8 of 10 | -0.015 | 0 / 0 | 0 / 0 | 11 of 15 | -0.0004 | same configuration in both runs (flat search of LightGBM and XGBoost with observed weather) |  |
+| Weighted ensemble | 0 / 0 | 4 of 5 | -0.023 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0005 | same configuration in both runs (flat search of LightGBM and XGBoost with observed weather; fixed settings for the linear model) |  |
+| Stacking | 0 / 0 | 5 of 5 | -0.030 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0005 | same configuration in both runs (flat search of LightGBM and XGBoost with observed weather; fixed settings for the linear model) |  |
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 0 | 0 | 2 | -0.015 | 5 | 0 | 0 | 0 | 0 | 2 | +0.0003 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 0 | 1 | 1 | +0.068 | 5 | 0 | 4 | 0 | 0 | 0 | +0.0053 | **pipeline comparison**: flat search of lightgbm_weather against flat search of lightgbm |  |
-| XGBoost, fixed configuration | 5 | 0 | 1 | 0 | +0.054 | 5 | 0 | 1 | 0 | 0 | 1 | +0.0018 | **pipeline comparison**: flat search of xgboost_weather against flat search of xgboost |  |
-| LightGBM, nested tuning | 5 | 0 | 3 | 0 | +0.110 | 5 | 0 | 2 | 0 | 0 | 1 | +0.0026 | each run tuned on its own (nested search, 20 candidates) |  |
-| XGBoost, nested tuning | 5 | 0 | 1 | 0 | +0.053 | 5 | 0 | 0 | 0 | 0 | 1 | +0.0010 | each run tuned on its own (nested search, 20 candidates) |  |
-| Random forest, nested tuning | 5 | 0 | 3 | 0 | +0.150 | 5 | 0 | 5 | 0 | 0 | 0 | +0.0063 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 2 | 0 | 3 | -0.036 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 0 | 0 | 2 | +0.004 | 5 | 0 | 0 | 0 | 0 | 3 | +0.0001 | each run tuned on its own (nested search, 20 candidates) |  |
-| XGBoost, chosen feature groups | 5 | 0 | 0 | 3 | -0.006 | 5 | 3 | 0 | 0 | 0 | 5 | -0.0051 | each run tuned on its own (nested search, 20 candidates) | 1 of 2 pairs |
-| MLP | 5 | 0 | 5 | 0 | +0.253 | 5 | 0 | 5 | 0 | 3 | 0 | +0.0113 | each run tuned on its own (nested search, 8 candidates) |  |
-| Multi-task MLP | 5 | 0 | 4 | 0 | +0.219 | 5 | 0 | 5 | 0 | 2 | 0 | +0.0106 | each run tuned on its own (nested search, 8 candidates) |  |
-| TabM | 5 | 1 | 0 | 2 | -0.007 | 5 | 1 | 0 | 1 | 0 | 2 | -0.0015 | each run tuned on its own (nested search, 5 candidates) | 1 of 2 pairs |
-| Two-stage models | 8 | 0 | 2 | 0 | +0.074 | 10 | 0 | 8 | 0 | 0 | 0 | +0.0048 | **pipeline comparison**: flat search of lightgbm_weather against flat search of lightgbm |  |
-| Plain averages | 10 | 0 | 1 | 1 | +0.055 | 15 | 0 | 10 | 0 | 0 | 0 | +0.0034 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather against flat search of lightgbm and xgboost |  |
-| Weighted ensemble | 5 | 0 | 1 | 1 | +0.043 | 5 | 0 | 3 | 0 | 0 | 1 | +0.0026 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model against flat search of lightgbm and xgboost; fixed settings for the linear model |  |
-| Stacking | 5 | 0 | 1 | 2 | +0.036 | 5 | 0 | 3 | 0 | 0 | 1 | +0.0032 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model against flat search of lightgbm and xgboost; fixed settings for the linear model |  |
+**Forecasts plus heat against heat: do the forecasts add to heat?**
 
-**Forecasts plus heat against railway only** (`forecast_heat_vs_railway`)
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 0 / 0 | 2 of 5 | -0.010 | 0 / 0 | 0 / 0 | 0 of 5 | +0.0007 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 0 / 1 | 1 of 5 | +0.064 | 0 / 4 | 0 / 0 | 0 of 5 | +0.0059 | **pipeline comparison**: flat search of LightGBM with observed weather against flat search of LightGBM with railway features only |  |
+| XGBoost, fixed configuration | 0 / 1 | 1 of 5 | +0.058 | 0 / 1 | 0 / 0 | 1 of 5 | +0.0019 | **pipeline comparison**: flat search of XGBoost with observed weather against flat search of XGBoost with railway features only |  |
+| LightGBM, nested tuning | 0 / 3 | 0 of 5 | +0.109 | 0 / 1 | 0 / 0 | 0 of 5 | +0.0022 | each run tuned on its own (nested search, 20 candidates) |  |
+| XGBoost, nested tuning | 0 / 0 | 1 of 5 | +0.051 | 0 / 0 | 0 / 0 | 1 of 5 | +0.0009 | each run tuned on its own (nested search, 20 candidates) |  |
+| Random forest, nested tuning | 0 / 3 | 0 of 5 | +0.145 | 0 / 5 | 0 / 0 | 0 of 5 | +0.0058 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 0 / 0 | 3 of 5 | -0.014 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 1 / 1 | 2 of 5 | +0.001 | 0 / 1 | 0 / 0 | 1 of 5 | +0.0011 | each run tuned on its own (nested search, 20 candidates) |  |
+| XGBoost, nested tuning with chosen feature groups | 1 / 0 | 2 of 5 | -0.009 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0047 | each run tuned on its own (nested search, 20 candidates) | delay |
+| MLP | 0 / 5 | 0 of 5 | +0.351 | 0 / 5 | 0 / 5 | 0 of 5 | +0.0134 | each run tuned on its own (nested search, 8 candidates) |  |
+| Multi-task MLP | 0 / 4 | 0 of 5 | +0.310 | 0 / 5 | 0 / 4 | 0 of 5 | +0.0133 | each run tuned on its own (nested search, 8 candidates) |  |
+| TabM | 0 / 0 | 3 of 5 | +0.010 | 1 / 0 | 1 / 0 | 3 of 5 | -0.0019 | each run tuned on its own (nested search, 5 candidates) |  |
+| Two-stage models | 0 / 1 | 0 of 8 | +0.072 | 0 / 8 | 0 / 0 | 0 of 10 | +0.0054 | **pipeline comparison**: flat search of LightGBM with observed weather against flat search of LightGBM with railway features only |  |
+| Plain averages | 0 / 1 | 1 of 10 | +0.057 | 0 / 11 | 0 / 0 | 0 of 15 | +0.0037 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only |  |
+| Weighted ensemble | 0 / 1 | 1 of 5 | +0.041 | 0 / 3 | 0 / 0 | 0 of 5 | +0.0030 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model in both |  |
+| Stacking | 0 / 1 | 2 of 5 | +0.032 | 0 / 4 | 0 / 0 | 1 of 5 | +0.0033 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model in both |  |
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 1 | 0 | 5 | -0.069 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0012 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 0 | 0 | 2 | +0.010 | 5 | 0 | 4 | 0 | 0 | 0 | +0.0046 | **pipeline comparison**: flat search of lightgbm_weather against flat search of lightgbm |  |
-| XGBoost, fixed configuration | 5 | 0 | 0 | 3 | -0.011 | 5 | 0 | 0 | 0 | 0 | 2 | +0.0004 | **pipeline comparison**: flat search of xgboost_weather against flat search of xgboost |  |
-| LightGBM, nested tuning | 5 | 0 | 0 | 0 | +0.039 | 5 | 0 | 1 | 0 | 0 | 4 | -0.0006 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, nested tuning | 5 | 0 | 0 | 4 | -0.048 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0014 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| Random forest, nested tuning | 5 | 0 | 1 | 1 | +0.053 | 5 | 0 | 5 | 0 | 0 | 0 | +0.0049 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 2 | 0 | 5 | -0.090 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 0 | 0 | 1 | +0.031 | 5 | 0 | 0 | 0 | 0 | 1 | +0.0007 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, chosen feature groups | 5 | 3 | 0 | 4 | -0.125 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0048 | each run tuned on its own (nested search, 20 candidates) |  |
-| MLP | 5 | 0 | 5 | 0 | +0.324 | 5 | 0 | 5 | 0 | 1 | 0 | +0.0093 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| Multi-task MLP | 5 | 0 | 3 | 0 | +0.160 | 5 | 0 | 5 | 0 | 2 | 0 | +0.0089 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| TabM | 5 | 2 | 0 | 4 | -0.089 | 5 | 2 | 0 | 2 | 0 | 5 | -0.0066 | each run tuned on its own (nested search, 5 candidates) |  |
-| Two-stage models | 8 | 0 | 0 | 3 | +0.009 | 10 | 0 | 8 | 0 | 0 | 0 | +0.0040 | **pipeline comparison**: flat search of lightgbm_weather against flat search of lightgbm |  |
-| Plain averages | 10 | 0 | 0 | 6 | -0.016 | 15 | 0 | 6 | 0 | 0 | 4 | +0.0017 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather against flat search of lightgbm and xgboost |  |
-| Weighted ensemble | 5 | 0 | 0 | 4 | -0.032 | 5 | 0 | 1 | 0 | 0 | 2 | +0.0010 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model against flat search of lightgbm and xgboost; fixed settings for the linear model |  |
-| Stacking | 5 | 0 | 0 | 4 | -0.045 | 5 | 0 | 2 | 0 | 0 | 1 | +0.0014 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model against flat search of lightgbm and xgboost; fixed settings for the linear model |  |
+**Forecasts plus extreme weather against extreme weather: do the forecasts add to extreme weather?**
 
-**Forecasts plus extreme weather against railway only** (`forecast_extreme_weather_vs_railway`)
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 0 / 0 | 2 of 5 | -0.015 | 0 / 0 | 0 / 0 | 2 of 5 | +0.0003 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 0 / 1 | 1 of 5 | +0.068 | 0 / 4 | 0 / 0 | 0 of 5 | +0.0053 | **pipeline comparison**: flat search of LightGBM with observed weather against flat search of LightGBM with railway features only |  |
+| XGBoost, fixed configuration | 0 / 1 | 0 of 5 | +0.054 | 0 / 1 | 0 / 0 | 1 of 5 | +0.0018 | **pipeline comparison**: flat search of XGBoost with observed weather against flat search of XGBoost with railway features only |  |
+| LightGBM, nested tuning | 0 / 3 | 0 of 5 | +0.110 | 0 / 2 | 0 / 0 | 1 of 5 | +0.0026 | each run tuned on its own (nested search, 20 candidates) |  |
+| XGBoost, nested tuning | 0 / 1 | 0 of 5 | +0.053 | 0 / 0 | 0 / 0 | 1 of 5 | +0.0010 | each run tuned on its own (nested search, 20 candidates) |  |
+| Random forest, nested tuning | 0 / 3 | 0 of 5 | +0.150 | 0 / 5 | 0 / 0 | 0 of 5 | +0.0063 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 2 / 0 | 3 of 5 | -0.036 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 0 / 0 | 2 of 5 | +0.004 | 0 / 0 | 0 / 0 | 3 of 5 | +0.0001 | each run tuned on its own (nested search, 20 candidates) |  |
+| XGBoost, nested tuning with chosen feature groups | 0 / 0 | 3 of 5 | -0.006 | 3 / 0 | 0 / 0 | 5 of 5 | -0.0051 | each run tuned on its own (nested search, 20 candidates) | delay |
+| MLP | 0 / 5 | 0 of 5 | +0.253 | 0 / 5 | 0 / 3 | 0 of 5 | +0.0113 | each run tuned on its own (nested search, 8 candidates) |  |
+| Multi-task MLP | 0 / 4 | 0 of 5 | +0.219 | 0 / 5 | 0 / 2 | 0 of 5 | +0.0106 | each run tuned on its own (nested search, 8 candidates) |  |
+| TabM | 1 / 0 | 2 of 5 | -0.007 | 1 / 0 | 1 / 0 | 2 of 5 | -0.0015 | each run tuned on its own (nested search, 5 candidates) | severity |
+| Two-stage models | 0 / 2 | 0 of 8 | +0.074 | 0 / 8 | 0 / 0 | 0 of 10 | +0.0048 | **pipeline comparison**: flat search of LightGBM with observed weather against flat search of LightGBM with railway features only |  |
+| Plain averages | 0 / 1 | 1 of 10 | +0.055 | 0 / 10 | 0 / 0 | 0 of 15 | +0.0034 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only |  |
+| Weighted ensemble | 0 / 1 | 1 of 5 | +0.043 | 0 / 3 | 0 / 0 | 1 of 5 | +0.0026 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model in both |  |
+| Stacking | 0 / 1 | 2 of 5 | +0.036 | 0 / 3 | 0 / 0 | 1 of 5 | +0.0032 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model in both |  |
 
-| Models | Delay: n | better by 0.1 min | worse by 0.1 min | lower | mean (min) | Severity: n | better by 0.003 | worse by 0.003 | better by 0.01 | worse by 0.01 | lower | mean | Configurations of the two runs | Different hardware |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Linear and logistic regression | 5 | 1 | 0 | 5 | -0.078 | 5 | 0 | 0 | 0 | 0 | 5 | -0.0016 | same configuration in both runs (fixed settings, no search) |  |
-| LightGBM, fixed configuration | 5 | 0 | 1 | 4 | -0.013 | 5 | 0 | 3 | 0 | 0 | 0 | +0.0040 | **pipeline comparison**: flat search of lightgbm_weather against flat search of lightgbm |  |
-| XGBoost, fixed configuration | 5 | 0 | 0 | 5 | -0.035 | 5 | 0 | 0 | 0 | 0 | 3 | -0.0003 | **pipeline comparison**: flat search of xgboost_weather against flat search of xgboost |  |
-| LightGBM, nested tuning | 5 | 0 | 0 | 1 | +0.009 | 5 | 1 | 0 | 0 | 0 | 4 | -0.0010 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, nested tuning | 5 | 1 | 0 | 5 | -0.062 | 5 | 1 | 0 | 0 | 0 | 5 | -0.0019 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| Random forest, nested tuning | 5 | 0 | 0 | 1 | +0.044 | 5 | 0 | 5 | 0 | 0 | 0 | +0.0044 | each run tuned on its own (nested search, 20 candidates) |  |
-| SVR, nested tuning | 5 | 3 | 0 | 5 | -0.114 | 0 | 0 | 0 | 0 | 0 | 0 |  | each run tuned on its own (nested search, 20 candidates) |  |
-| LightGBM, chosen feature groups | 5 | 0 | 0 | 0 | +0.039 | 5 | 0 | 0 | 0 | 0 | 1 | +0.0008 | each run tuned on its own (nested search, 20 candidates) | 2 of 2 pairs |
-| XGBoost, chosen feature groups | 5 | 3 | 0 | 5 | -0.138 | 5 | 4 | 0 | 0 | 0 | 5 | -0.0057 | each run tuned on its own (nested search, 20 candidates) |  |
-| MLP | 5 | 0 | 5 | 0 | +0.239 | 5 | 0 | 5 | 0 | 1 | 0 | +0.0078 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| Multi-task MLP | 5 | 0 | 3 | 0 | +0.101 | 5 | 0 | 5 | 0 | 1 | 0 | +0.0067 | each run tuned on its own (nested search, 8 candidates) | 2 of 2 pairs |
-| TabM | 5 | 3 | 0 | 5 | -0.099 | 5 | 3 | 0 | 1 | 0 | 5 | -0.0065 | each run tuned on its own (nested search, 5 candidates) |  |
-| Two-stage models | 8 | 0 | 0 | 7 | -0.016 | 10 | 0 | 7 | 0 | 0 | 0 | +0.0035 | **pipeline comparison**: flat search of lightgbm_weather against flat search of lightgbm |  |
-| Plain averages | 10 | 0 | 0 | 8 | -0.039 | 15 | 0 | 0 | 0 | 0 | 4 | +0.0010 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather against flat search of lightgbm and xgboost |  |
-| Weighted ensemble | 5 | 0 | 0 | 4 | -0.053 | 5 | 0 | 0 | 0 | 0 | 2 | +0.0003 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model against flat search of lightgbm and xgboost; fixed settings for the linear model |  |
-| Stacking | 5 | 0 | 0 | 4 | -0.063 | 5 | 1 | 0 | 0 | 0 | 1 | +0.0007 | **pipeline comparison**: flat search of lightgbm_weather and xgboost_weather; fixed settings for the linear model against flat search of lightgbm and xgboost; fixed settings for the linear model |  |
+**Forecasts plus heat against railway only: does the combination help?**
+
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 1 / 0 | 5 of 5 | -0.069 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0012 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 0 / 0 | 2 of 5 | +0.010 | 0 / 4 | 0 / 0 | 0 of 5 | +0.0046 | **pipeline comparison**: flat search of LightGBM with observed weather against flat search of LightGBM with railway features only |  |
+| XGBoost, fixed configuration | 0 / 0 | 3 of 5 | -0.011 | 0 / 0 | 0 / 0 | 2 of 5 | +0.0004 | **pipeline comparison**: flat search of XGBoost with observed weather against flat search of XGBoost with railway features only |  |
+| LightGBM, nested tuning | 0 / 0 | 0 of 5 | +0.039 | 0 / 1 | 0 / 0 | 4 of 5 | -0.0006 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning | 0 / 0 | 4 of 5 | -0.048 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0014 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| Random forest, nested tuning | 0 / 1 | 1 of 5 | +0.053 | 0 / 5 | 0 / 0 | 0 of 5 | +0.0049 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 2 / 0 | 5 of 5 | -0.090 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 0 / 0 | 1 of 5 | +0.031 | 0 / 0 | 0 / 0 | 1 of 5 | +0.0007 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning with chosen feature groups | 3 / 0 | 4 of 5 | -0.125 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0048 | each run tuned on its own (nested search, 20 candidates) |  |
+| MLP | 0 / 5 | 0 of 5 | +0.324 | 0 / 5 | 0 / 1 | 0 of 5 | +0.0093 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| Multi-task MLP | 0 / 3 | 0 of 5 | +0.160 | 0 / 5 | 0 / 2 | 0 of 5 | +0.0089 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| TabM | 2 / 0 | 4 of 5 | -0.089 | 2 / 0 | 2 / 0 | 5 of 5 | -0.0066 | each run tuned on its own (nested search, 5 candidates) |  |
+| Two-stage models | 0 / 0 | 3 of 8 | +0.009 | 0 / 8 | 0 / 0 | 0 of 10 | +0.0040 | **pipeline comparison**: flat search of LightGBM with observed weather against flat search of LightGBM with railway features only |  |
+| Plain averages | 0 / 0 | 6 of 10 | -0.016 | 0 / 6 | 0 / 0 | 4 of 15 | +0.0017 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only |  |
+| Weighted ensemble | 0 / 0 | 4 of 5 | -0.032 | 0 / 1 | 0 / 0 | 2 of 5 | +0.0010 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model in both |  |
+| Stacking | 0 / 0 | 4 of 5 | -0.045 | 0 / 2 | 0 / 0 | 1 of 5 | +0.0014 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model in both |  |
+
+**Forecasts plus extreme weather against railway only: does the combination help?**
+
+| Models | Delay: reaches 0.1 min (for / against) | Delay: lower | Delay: mean difference (min RMSE) | Severity: reaches 0.003 log loss (for / against) | Severity: reaches 0.01 log loss (for / against) | Severity: lower | Severity: mean difference (log loss) | Configurations of the two runs | Runs on different hardware |
+|---|---|---|---|---|---|---|---|---|---|
+| Linear and logistic regression | 1 / 0 | 5 of 5 | -0.078 | 0 / 0 | 0 / 0 | 5 of 5 | -0.0016 | same configuration in both runs (fixed settings, no search) |  |
+| LightGBM, fixed configuration | 0 / 1 | 4 of 5 | -0.013 | 0 / 3 | 0 / 0 | 0 of 5 | +0.0040 | **pipeline comparison**: flat search of LightGBM with observed weather against flat search of LightGBM with railway features only |  |
+| XGBoost, fixed configuration | 0 / 0 | 5 of 5 | -0.035 | 0 / 0 | 0 / 0 | 3 of 5 | -0.0003 | **pipeline comparison**: flat search of XGBoost with observed weather against flat search of XGBoost with railway features only |  |
+| LightGBM, nested tuning | 0 / 0 | 1 of 5 | +0.009 | 1 / 0 | 0 / 0 | 4 of 5 | -0.0010 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning | 1 / 0 | 5 of 5 | -0.062 | 1 / 0 | 0 / 0 | 5 of 5 | -0.0019 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| Random forest, nested tuning | 0 / 0 | 1 of 5 | +0.044 | 0 / 5 | 0 / 0 | 0 of 5 | +0.0044 | each run tuned on its own (nested search, 20 candidates) |  |
+| SVR, nested tuning | 3 / 0 | 5 of 5 | -0.114 |  |  |  |  | each run tuned on its own (nested search, 20 candidates) |  |
+| LightGBM, nested tuning with chosen feature groups | 0 / 0 | 0 of 5 | +0.039 | 0 / 0 | 0 / 0 | 1 of 5 | +0.0008 | each run tuned on its own (nested search, 20 candidates) | delay, severity |
+| XGBoost, nested tuning with chosen feature groups | 3 / 0 | 5 of 5 | -0.138 | 4 / 0 | 0 / 0 | 5 of 5 | -0.0057 | each run tuned on its own (nested search, 20 candidates) |  |
+| MLP | 0 / 5 | 0 of 5 | +0.239 | 0 / 5 | 0 / 1 | 0 of 5 | +0.0078 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| Multi-task MLP | 0 / 3 | 0 of 5 | +0.101 | 0 / 5 | 0 / 1 | 0 of 5 | +0.0067 | each run tuned on its own (nested search, 8 candidates) | delay, severity |
+| TabM | 3 / 0 | 5 of 5 | -0.099 | 3 / 0 | 1 / 0 | 5 of 5 | -0.0065 | each run tuned on its own (nested search, 5 candidates) |  |
+| Two-stage models | 0 / 0 | 7 of 8 | -0.016 | 0 / 7 | 0 / 0 | 0 of 10 | +0.0035 | **pipeline comparison**: flat search of LightGBM with observed weather against flat search of LightGBM with railway features only |  |
+| Plain averages | 0 / 0 | 8 of 10 | -0.039 | 0 / 0 | 0 / 0 | 4 of 15 | +0.0010 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only |  |
+| Weighted ensemble | 0 / 0 | 4 of 5 | -0.053 | 0 / 0 | 0 / 0 | 2 of 5 | +0.0003 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model in both |  |
+| Stacking | 0 / 0 | 4 of 5 | -0.063 | 1 / 0 | 0 / 0 | 1 of 5 | +0.0007 | **pipeline comparison**: flat search of LightGBM and XGBoost with observed weather against flat search of LightGBM and XGBoost with railway features only; fixed settings for the linear model in both |  |
 
 <!-- END PHASE 11 COMPARISONS -->
 
@@ -446,15 +455,22 @@ Hardware: 90 of the 396 pairs compare runs made on different hardware (an arm64 
 
 <!-- END FEATURE IMPACT -->
 
-### Holdout evaluation
+### Hold-out evaluation
 
-`results/advanced_holdout_first/` keeps the finalist list and results of the first hold-out evaluation, run at commit `065b077`; they moved there on 24 November 2026 to make room for the second evaluation. The source has changed since registration (the review fixes, then the move into this folder on 8 November 2026), so the hold-out builders, which check the code against the checksums in the finalist list, refuse to run with this list. The PR review changed the development pipeline after that evaluation. The scores below belong to the original inputs and source, and the review reruns use CV only. The original hold-out inputs predate the review fixes. Two of those fixes could change the scores: the recent-reliability features (2.1) of the hold-out rows drew past journeys from both splits, while the CV rows used CV journeys only; and before a replacement was announced, `current_delay` and the delay dynamics (2.4) of a train that was later replaced were set to missing. For the original protocol and the checksums of its code, use commit `065b077` and its recorded inputs. The original feature inputs are archived locally in `../data/advanced_original_065b077/`, and the corrected CV inputs are in `../data/advanced/`. The evaluator refuses to overwrite the completed results.
+The 23 hold-out weeks were scored three times: on 6 November, on 24 November and on 2 December 2026 (decision D22). The heat and extreme-weather columns were built after the first two evaluations. The procedure of the third evaluation comes first, then the results of the three evaluations, the latest first.
 
-The registration can re-tune the feature sets in parallel after the shared feature selection. It records the tuning environment and stores checksums of the code and of the selected CV inputs. The hold-out builders check the code against these checksums. The evaluation checks the registered CV inputs before scoring and records each model’s interpreter and package versions. On a retry, the scorer reuses completed models when the committed finalist list and the checksums of both splits match.
+#### Procedure of the third hold-out evaluation (steps 11.10 and 11.11)
 
-After a forced stop, resume with the same finalist list once the scorer and its worker processes have exited and the stale `.evaluation.lock` has been cleared.
+`run_final.py` registers eight feature sets: railway only, observed weather, forecasts, observations plus forecasts, heat, extreme weather, forecasts plus heat, and forecasts plus extreme weather (decision D22). `register` ranks the pipelines that have CV results for all eight feature sets by their railway-only CV score. For each task and prediction time it writes the top-ranked pipeline, with all eight feature sets, to `finalists.json`: 2 tasks × 5 prediction times × 8 feature sets = 80 models. The railway feature groups are chosen on the railway-only feature set and reused in the other seven. In a pipeline that chooses its feature groups automatically (step 0.8), each feature set with weather then chooses on the CV weeks whether to keep all, none or all but one of its weather groups. With heat or extreme weather alone it keeps the column or drops it. TabM is not a candidate, because its library cannot refit it on all CV weeks without holding weeks back for validation. All weather together (step 11.5) is not registered.
 
-Since modelling plan step 11.10 (2 December 2026) `run_final.py` registers eight feature sets: railway only, observed weather, forecasts, observations plus forecasts, heat, extreme weather, forecasts plus heat, and forecasts plus extreme weather (decision D22). `register` ranks the pipelines that have CV results for all eight by their railway-only CV score and writes the top-ranked one for each task and horizon, with all eight feature sets, to `finalists.json` (80 models). The railway feature groups are chosen on the railway-only version and reused in every feature set; each weather version then chooses on the CV weeks whether to keep all, none or all but one of its weather groups (with heat or extreme weather alone: keep the column or drop it). TabM is not a candidate, because its library cannot refit it on all CV weeks without a validation part, and all weather together (step 11.5) is not registered. `register` refuses while PLAN.md lists a step of Phases 0 to 8 or of 11.2 to 11.9 as todo or running, and unless the audit of the CV build of the heat and extreme-weather columns (`extreme_weather_cv_audit.json`) names the weights file and the column file as they are. It will not overwrite an existing `finalists.json`; the lists of the earlier evaluations are in `results/advanced_holdout_second/` and `results/advanced_holdout_first/`. Commit the new file, together with the plan entry that records the registration, before any hold-out input is built.
+`register` reads no hold-out file. It refuses unless all of the following hold:
+
+- PLAN.md lists no step of Phases 0 to 8 as todo or running, and lists each of the steps 11.2 to 11.9 as done.
+- The tables of steps 11.8 and 11.9 exist (`results/feature_impact.csv`, `results/phase11_comparisons.csv`).
+- Everything under `frankfurt_munich/` is committed. The registration then names one commit that holds the code, the plan and the CV results it was made from.
+- The audit of the CV build of the heat and extreme-weather columns (`extreme_weather_cv_audit.json`) holds the checksums of the weights file and of the column file as they are now.
+
+The registration stores checksums of the code, of the CV inputs it used, of the weights file and of the CV runs it ranked, and the package versions. The checksums of all CV inputs are taken before the selection and checked again at the end. `--jobs` runs the selection and the tuning in parallel. `register` does not overwrite an existing `finalists.json`; the lists of the earlier evaluations are in `results/advanced_holdout_second/` and `results/advanced_holdout_first/`. Commit the new file, together with the plan entry that records the registration, before any hold-out input is built.
 
 ```bash
 .venv/bin/python frankfurt_munich/advanced_modeling/run_final.py register --jobs 8
@@ -463,9 +479,30 @@ Since modelling plan step 11.10 (2 December 2026) `run_final.py` registers eight
 .venv/bin/python frankfurt_munich/advanced_modeling/run_final.py evaluate
 ```
 
-`build_extreme_weather.py --split holdout` uses the weights stored from the CV rows and refuses any weights file but the one whose checksum the committed registration holds. The other hold-out inputs (timetable, delay history, recent reliability, observed weather, forecasts) were built for the second evaluation on 24 November 2026 and are used as they are: the builders have changed only in comments since, and the evaluation records the checksum of every input file (`provenance.json`). `evaluate` refits each registered model on the 95 CV weeks and scores it once on the 23 hold-out weeks. It writes to `results/advanced_holdout/`: the scores (`scores.csv`), the two baselines on the same rows (`references.csv`: class shares for severity, the training mean for delay), bootstrap intervals over whole ISO weeks and subgroup errors for 16 comparisons (`{task}_weather.csv` and `{task}_errors.csv` for observed weather against railway only, `{task}_<candidate>_vs_<reference>.csv` and `..._errors.csv` for the others), calibration, risk trajectories, SHAP summaries, and `reproduction.csv`, which sets the scores of the four earlier feature sets next to those of the second evaluation.
+`build_extreme_weather.py --split holdout` uses the weights stored from the CV rows and refuses any weights file but the one whose checksum the committed registration holds. The other hold-out inputs (timetable, delay history, recent reliability, observed weather, forecasts) were built for the second evaluation on 24 November 2026 and are used as they are. Their builders have changed only in comments since.
 
-Historical, for the second evaluation (24 November 2026; its files moved to `results/advanced_holdout_second/` on 2 December 2026): after the CV steps were complete, `run_final.py register` ranked the pipelines that have CV results for all four feature sets (railway only, observed weather, forecasts, observations plus forecasts) by their railway-only CV score. It writes the top-ranked pipeline for each task and horizon, with all four feature sets, to `finalists.json` (finishing plan B6, group decisions of 24 November 2026). The railway feature groups are chosen on the railway-only version and reused in every feature set. In the pipelines that choose feature groups automatically (step 0.8), each weather version then chooses on its own CV weeks whether to keep all, none or all but one of its weather groups; the weather versions of nested group selection (step 3.3) keep all their weather groups. With the CV results of 24 November, LightGBM with nested tuning and automatically chosen feature groups was chosen for all ten tasks and horizons. The hold-out inputs were then built with:
+`evaluate` refuses, before it scores any model, unless all of the following hold:
+
+- `finalists.json` is committed exactly as it is, and the code and the CV inputs have the checksums stored at registration.
+- The installed packages are those of the registration.
+- The files of the second evaluation are in `results/advanced_holdout_second/`, with one score for each of its 40 models.
+- Every hold-out input that the second evaluation used has the same checksum as then. The heat and extreme-weather hold-out columns are the file that their build audit names, built with the registered weights.
+- The registration has not been evaluated in another folder. The file `finalists.json.evaluation` names the folder of the evaluation, so that another `--results-dir` cannot score the hold-out weeks again.
+- The evaluation in that folder is not complete.
+
+`evaluate` then refits each registered model on the 95 CV weeks and scores it once on the 23 hold-out weeks, each model in its own process. It records the checksum of every input file (`provenance.json`) and the interpreter and package versions of each model. It writes to `results/advanced_holdout/`:
+
+- `scores.csv`: the scores of the 80 models.
+- `references.csv`: the two baselines on the same rows (class shares for severity, the training mean for delay), fitted on the CV weeks.
+- 95% bootstrap intervals over whole ISO weeks and errors by subgroup for 16 comparisons: the five of the second evaluation and the eleven of Phase 11. The files are `{task}_weather.csv` and `{task}_errors.csv` for observed weather against railway only, and `{task}_<candidate>_vs_<reference>.csv` and `..._errors.csv` for the other 15.
+- Calibration, risk trajectories and SHAP summaries.
+- `reproduction.csv`: the scores of the four earlier feature sets next to those of the second evaluation.
+
+On a retry, `evaluate` reuses the models that are already scored when the committed finalist list and the checksums of both splits match. After a forced stop, retry with the same finalist list once `evaluate` and its worker processes have exited and the stale `.evaluation.lock` in the results folder has been removed. If a distributional learner is registered, supply its pinned interpreter via `--distribution-python`.
+
+#### Second hold-out evaluation (24 November 2026)
+
+How it was registered (the files moved to `results/advanced_holdout_second/` on 2 December 2026): after the CV steps were complete, `run_final.py register` ranked the pipelines that have CV results for all four feature sets (railway only, observed weather, forecasts, observations plus forecasts) by their railway-only CV score. It writes the top-ranked pipeline for each task and horizon, with all four feature sets, to `finalists.json` (finishing plan B6, group decisions of 24 November 2026). The railway feature groups are chosen on the railway-only version and reused in every feature set. In the pipelines that choose feature groups automatically (step 0.8), each weather version then chooses on its own CV weeks whether to keep all, none or all but one of its weather groups; the weather versions of nested group selection (step 3.3) keep all their weather groups. With the CV results of 24 November, LightGBM with nested tuning and automatically chosen feature groups was chosen for all ten tasks and horizons. The hold-out inputs were then built with:
 
 ```bash
 .venv/bin/python frankfurt_munich/advanced_modeling/scheduled_timetable.py --split holdout
@@ -474,9 +511,7 @@ Historical, for the second evaluation (24 November 2026; its files moved to `res
 .venv/bin/python frankfurt_munich/advanced_modeling/build_forecast_weather.py --split holdout
 ```
 
-Build any additional inputs named by the finalists with `--split holdout`. Use `history_features.py --feature reliability` for recent reliability and `sequence_inputs.py` for upstream sequences. If a distributional learner is registered, supply its pinned interpreter to `run_final.py evaluate` via `--distribution-python`. The second evaluation compared five pairs of feature sets (observed weather against railway only; forecasts against railway only and against observations; observations plus forecasts against observations and against forecasts).
-
-#### Second hold-out evaluation (24 November 2026)
+Build any additional inputs named by the finalists with `--split holdout`. Use `history_features.py --feature reliability` for recent reliability and `sequence_inputs.py` for upstream sequences. The second evaluation compared five pairs of feature sets (observed weather against railway only; forecasts against railway only and against observations; observations plus forecasts against observations and against forecasts).
 
 The finalist list ([results/advanced_holdout_second/finalists.json](results/advanced_holdout_second/finalists.json); finishing plan B6, modelling plan 10.5) fixed 40 models before any hold-out input was built: for both tasks at all five horizons, LightGBM with nested tuning and automatically chosen feature groups, each with four feature sets (railway only, observed weather, forecasts, both). It uses all railway feature groups, except for severity at 6 h, where recent reliability is the only added group. A second step chose, on all 95 CV weeks, whether each weather version keeps all, none or all but one of its weather groups. It kept weather in only 7 of the 30 weather versions. The other 23 have the same columns and settings as the railway-only model, so they are the same model and score identically. The group chose to score the finalists as registered. Each model was refitted on the 95 CV weeks and scored once on the 23 hold-out weeks. The 95% intervals come from a bootstrap with 2,000 resamples that draws whole ISO weeks, the same weeks for both models of a comparison; each interval is computed on its own (pointwise). [scores](results/advanced_holdout_second/scores.csv)
 
@@ -505,6 +540,8 @@ There are 50 comparisons: five pairs of feature sets for each of the ten task–
 `run_final.py` did not include the two baselines, so they were scored after the main run, on the same training and hold-out rows, with [score_references.py](results/advanced_holdout_second/score_references.py) ([baseline scores](results/advanced_holdout_second/references.csv)). The group decided to report them on the hold-out set (finishing plan Q7); nothing is chosen with them. The hold-out inputs were rebuilt with the corrected code on 24 November 2026 in `../data/advanced/`; the first evaluation's inputs stay archived in `../data/advanced_original_065b077/`.
 
 #### First hold-out evaluation (6 November 2026)
+
+`results/advanced_holdout_first/` keeps the finalist list and results of the first hold-out evaluation, run at commit `065b077`; they moved there on 24 November 2026 to make room for the second evaluation. The source has changed since registration (the review fixes, then the move into this folder on 8 November 2026), so the hold-out builders, which check the code against the checksums in the finalist list, refuse to run with this list. The PR review changed the development pipeline after that evaluation. The scores below belong to the original inputs and source, and the review reruns use CV only. The original hold-out inputs predate the review fixes. Two of those fixes could change the scores: the recent-reliability features (2.1) of the hold-out rows drew past journeys from both splits, while the CV rows used CV journeys only; and before a replacement was announced, `current_delay` and the delay dynamics (2.4) of a train that was later replaced were set to missing. For the original protocol and the checksums of its code, use commit `065b077` and its recorded inputs. The original feature inputs are archived locally in `../data/advanced_original_065b077/`, and the corrected CV inputs are in `../data/advanced/`. The evaluator refuses to overwrite the completed results.
 
 The finalist list fixed 20 models (ten pairs of railway-only and weather models) before the hold-out labels were read. Each model was refitted on the 95 CV weeks and scored on the same rows as the other model of its pair across 23 held-out ISO weeks. LightGBM was selected for all severity horizons and for delay at 24 h and departure. Full-group linear regression was selected for delay at 6 h, 1 h and 20 min. The LightGBM pairs share railway features, and each model was tuned separately over the same 20 configurations. [Finalist list](results/advanced_holdout_first/finalists.json)
 

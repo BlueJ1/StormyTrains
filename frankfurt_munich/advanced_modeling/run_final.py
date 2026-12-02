@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import os
 import re
 import shutil
 import subprocess
@@ -74,6 +76,10 @@ CONTRASTS = (("weather", "railway"), ("forecast", "railway"), ("forecast", "weat
 BASELINES = {"delay": ("training_mean", make_training_mean), "severity": ("class_shares", make_class_shares)}
 # The second evaluation (24 November 2026), whose scores the third one is checked against (step 11.11).
 PREVIOUS_EVALUATION = "advanced_holdout_second"
+# What a registration waits for (step 11.10): the steps of the final round, each listed and done in the plan, and
+# the tables that steps 11.8 and 11.9 write from the CV runs.
+FINAL_ROUND = tuple(f"11.{number}" for number in range(2, 10))
+CV_TABLES = ("feature_impact.csv", "phase11_comparisons.csv")
 REFIT_STEPS = {"0.8", "3.3", "5.2", "6.1", "6.2", "6.3", "6.5", "7.1", "7.2", "7.3", "7.4", "7.5"}
 FEATURE_FILES = {
     frozenset(PHASE2_GROUPS["recent_reliability"][0]): "reliability",
@@ -237,14 +243,16 @@ def tune_registered_finalist(record, *, inputs_dir):
     return spec
 
 
-def extreme_weather_audit(inputs_dir):
-    """Refuse unless the audit of the CV build of the heat and extreme-weather columns names the weights file
-    and the column file as they are now (step 11.10). This ties the CV columns to the registered weights: the
-    hold-out build accepts only the weights file whose checksum the registration stores."""
-    audit_path = inputs_dir / "extreme_weather_cv_audit.json"
-    columns = inputs_dir / "extreme_weather_cv.parquet"
+def extreme_weather_audit(inputs_dir, split="cv"):
+    """Refuse unless the audit of the build of the heat and extreme-weather columns names the weights file and
+    the column file as they are now. For the CV build (step 11.10) this ties the CV columns to the registered
+    weights: the hold-out build accepts only the weights file whose checksum the registration stores. For the
+    hold-out build (step 11.11) it refuses a column file left from another build or made with other weights."""
+    audit_path = inputs_dir / f"extreme_weather_{split}_audit.json"
+    columns = inputs_dir / f"extreme_weather_{split}.parquet"
     if not audit_path.is_file() or not columns.is_file():
-        raise PermissionError(f"build the heat and extreme-weather CV inputs first: {columns}")
+        name = {"cv": "CV", "holdout": "hold-out"}[split]
+        raise PermissionError(f"build the heat and extreme-weather {name} inputs first: {columns}")
     audit = json.loads(audit_path.read_text())
     if audit.get("weights_sha256") != checksum(EXTREME_WEIGHTS.read_bytes()):
         raise PermissionError(f"{EXTREME_WEIGHTS.name} is not the weights file that {audit_path.name} names")
@@ -308,17 +316,48 @@ def select_slot(slot, *, inputs_dir, results_dir):
     return records
 
 
+def uncommitted_changes():
+    """What git lists as changed or untracked under frankfurt_munich/, result folders included."""
+    return subprocess.run(["git", "status", "--porcelain", "--", "."], cwd=HERE.parent, capture_output=True,
+                          text=True, check=True).stdout.rstrip()
+
+
+def unfinished_steps(plan):
+    """The plan steps a registration waits for: a step of Phases 0 to 8 that is todo or running, and a step of
+    the final round (11.2 to 11.9) that is not listed as done. A missing row counts as not done."""
+    status = dict(re.findall(r"(?m)^\| (\d+\.\d+) \| .* \| (\w+) \|$", plan))
+    return [step for step, state in status.items()
+            if re.fullmatch(r"[0-8]\.\d+", step) and state in ("todo", "running")] + [
+        step for step in FINAL_ROUND if status.get(step) != "done"]
+
+
+def cv_input_fingerprints(inputs_dir):
+    """Checksums of every CV input file and of the weights file, whatever the registered models will use."""
+    paths = {f"advanced/{path.name}": path for path in inputs_dir.glob("*_cv.parquet")}
+    paths |= {f"data/{name}_cv.parquet": DATA / f"{name}_cv.parquet" for name in ("journeys", "prediction_rows")}
+    return fingerprint_files(paths | {WEIGHTS_FINGERPRINT: EXTREME_WEIGHTS})
+
+
 def register(results_dir, inputs_dir, registry, jobs=1):
-    """Choose configurations using all CV weeks, with zero access to the hold-out labels."""
+    """Choose configurations using all CV weeks, with zero access to the hold-out labels.
+
+    Refuses unless the plan lists every step before the registration as done, the tables of steps 11.8 and 11.9
+    exist, and everything under frankfurt_munich/ is committed: the registration then names one commit that
+    holds the code, the plan and the CV results it was made from."""
     if registry.exists():
         raise FileExistsError(f"registration already exists: {registry}")
-    plan = (HERE / "PLAN.md").read_text()
-    # Phases 0 to 8, and steps 11.2 to 11.9 of the final round (step 11.10).
-    unfinished = re.findall(r"(?m)^\| ((?:[0-8]\.\d+)|(?:11\.[2-9])) \| .* \| (?:todo|running) \|$", plan)
+    unfinished = unfinished_steps((HERE / "PLAN.md").read_text())
     if unfinished:
         raise PermissionError(f"finish the CV plan before registering finalists: {', '.join(unfinished)}")
+    missing = [name for name in CV_TABLES if not (results_dir / name).is_file()]
+    if missing:
+        raise PermissionError(f"write the tables of steps 11.8 and 11.9 first: {', '.join(missing)}")
+    changed = uncommitted_changes()
+    if changed:
+        raise PermissionError(f"commit the code, the plan and the CV results before registering:\n{changed}")
     extreme_weather_audit(inputs_dir)
     sources = source_fingerprints(HERE.parent)
+    inputs = cv_input_fingerprints(inputs_dir)  # before any CV row is read for the selection
     slots = list(choose_finalists(results_dir))
     select = partial(select_slot, inputs_dir=inputs_dir, results_dir=results_dir)
     tune = partial(tune_registered_finalist, inputs_dir=inputs_dir)
@@ -337,14 +376,24 @@ def register(results_dir, inputs_dir, registry, jobs=1):
     for spec in finalists:
         print(spec["task"], spec["prediction_time"], spec["model"], arm_name(spec),
               spec.get("weather_variant", ""), flush=True)
+    # The CV runs the finalists were ranked by and the tables of steps 11.8 and 11.9, as they are now.
+    result_files = {f"results/{run}/{name}": results_dir / run / name
+                    for run in sorted({spec["source"] for spec in finalists})
+                    for name in ("config.json", "summary.csv")}
+    result_files |= {f"results/{name}": results_dir / name for name in CV_TABLES}
     registration = {"policy": f"one pipeline in eight arms ({', '.join(ARMS)}), "
                               "ranked by railway-only CV score per task and horizon",
                     "git_commit": git_commit(), "runtime": runtime_versions(),
-                    "development_fingerprints": development, "finalists": finalists}
+                    "development_fingerprints": development,
+                    "result_fingerprints": fingerprint_files(
+                        {name: path for name, path in result_files.items() if path.is_file()}),
+                    "finalists": finalists}
     validate_registry(registration)
-    if (source_fingerprints(HERE.parent) != sources
-            or evaluation_fingerprints(registration, inputs_dir, splits=("cv",)) != development):
-        raise PermissionError("development code or inputs changed during registration")
+    if (source_fingerprints(HERE.parent) != sources or cv_input_fingerprints(inputs_dir) != inputs
+            or any(inputs.get(name, digest) != digest for name, digest in development.items())
+            or evaluation_fingerprints(registration, inputs_dir, splits=("cv",)) != development
+            or uncommitted_changes()):
+        raise PermissionError("development code, inputs or results changed during registration")
     with registry.open("x") as file:
         json.dump(registration, file, indent=2)
         file.write("\n")
@@ -456,6 +505,8 @@ def score_registered_arm(registry, inputs_dir, output, index):
     registration = committed_registry(registry)
     if not (output / ".evaluation.lock").is_file() or (output / "completed.txt").exists():
         raise PermissionError("no active registered hold-out evaluation")
+    if evaluation_folder(registry) != output.resolve():
+        raise PermissionError("this registration is evaluated in another folder")
     manifest = (output / "registration.json").read_bytes()
     if manifest != registry.read_bytes() or json.loads(manifest) != registration:
         raise PermissionError("evaluation directory has a different registration")
@@ -526,6 +577,65 @@ def evaluation_fingerprints(registration, inputs_dir, *, splits=("cv", "holdout"
     return source_fingerprints(HERE.parent) | fingerprint_files(paths)
 
 
+def evaluation_record(registry):
+    """The file next to a registration that names the one folder its evaluation writes to."""
+    return registry.with_name(registry.name + ".evaluation")
+
+
+def evaluation_folder(registry):
+    record = evaluation_record(registry)
+    return (registry.parent / record.read_text().strip()).resolve() if record.is_file() else None
+
+
+def claim_evaluation(registry, output):
+    """A registration is evaluated in one folder only: with another --results-dir the completion marker of the
+    first evaluation would not be seen, and the hold-out weeks would be scored again."""
+    try:
+        with evaluation_record(registry).open("x") as file:
+            file.write(os.path.relpath(output.resolve(), registry.parent.resolve()) + "\n")
+    except FileExistsError:
+        if evaluation_folder(registry) != output.resolve():
+            raise PermissionError(f"this registration is evaluated in {evaluation_folder(registry)}; "
+                                  "it is not scored a second time in another folder") from None
+
+
+def previous_evaluation(results_dir, registration):
+    """The registration, scores and input checksums of the second evaluation, checked before any model is
+    scored: every model of the four earlier feature sets needs one score there for reproduction.csv."""
+    previous = results_dir / PREVIOUS_EVALUATION
+    try:
+        archive = {"registration": json.loads((previous / "registration.json").read_text()),
+                   "scores": pd.read_csv(previous / "scores.csv"),
+                   "provenance": json.loads((previous / "provenance.json").read_text())}
+    except FileNotFoundError as error:
+        raise PermissionError(f"the files of the second evaluation are missing: {error.filename}") from None
+    expected = {(spec["task"], spec["prediction_time"], arm_name(spec)) for spec in registration["finalists"]}
+    scores = archive["scores"]
+    for spec in archive["registration"]["finalists"]:
+        task, prediction_time, arm = key = spec["task"], spec["prediction_time"], arm_name(spec)
+        if key not in expected:
+            continue
+        rows = scores[scores["task"].eq(task) & scores["prediction_time"].eq(prediction_time)
+                      & scores["arm"].eq(arm)]
+        if len(rows) != 1 or not math.isfinite(rows[SCORE[task]].iloc[0]):
+            raise PermissionError(f"the second evaluation has no single score for {task}, {prediction_time}, {arm}")
+    return archive
+
+
+def check_holdout_inputs(fingerprints, inputs_dir, previous_provenance):
+    """Refuse hold-out inputs that are not what the evaluation expects, before any model is scored.
+
+    The heat and extreme-weather columns must be the file that their build audit names, built with the
+    registered weights. Every other hold-out input was scored in the second evaluation and must be the same
+    file as then, so that all feature sets cannot agree on a wrong set of rows without notice."""
+    if "advanced/extreme_weather_holdout.parquet" in fingerprints:
+        extreme_weather_audit(inputs_dir, "holdout")
+    changed = [name for name, digest in fingerprints.items()
+               if name.endswith("_holdout.parquet") and previous_provenance.get(name, digest) != digest]
+    if changed:
+        raise PermissionError(f"hold-out inputs differ from the second evaluation: {', '.join(changed)}")
+
+
 def final_evaluation(registry, results_dir, inputs_dir, distribution_python=None):
     registration = committed_registry(registry)
     registry_bytes = registry.read_bytes()
@@ -534,6 +644,9 @@ def final_evaluation(registry, results_dir, inputs_dir, distribution_python=None
     development = evaluation_fingerprints(registration, inputs_dir, splits=("cv",))
     if development != registration["development_fingerprints"]:
         raise PermissionError("development code or inputs changed after registration")
+    if runtime_versions() != registration.get("runtime"):
+        raise PermissionError("the installed packages differ from those of the registration")
+    previous = previous_evaluation(results_dir, registration)
     dist_models = set(DISTRIBUTIONS) | set(DISTRIBUTION_CLASSIFIERS)
     if any(spec["model"] in dist_models for spec in registration["finalists"]):
         if distribution_python is None or not distribution_python.is_file():
@@ -542,6 +655,7 @@ def final_evaluation(registry, results_dir, inputs_dir, distribution_python=None
     output.mkdir(parents=True, exist_ok=True)
     if (output / "completed.txt").exists():
         raise PermissionError("the registered hold-out evaluation is complete")
+    claim_evaluation(registry, output)
     lock = output / ".evaluation.lock"
     with lock.open("x"):
         pass
@@ -560,6 +674,7 @@ def final_evaluation(registry, results_dir, inputs_dir, distribution_python=None
             raise PermissionError("development code or inputs changed during evaluation setup")
         if provenance.exists() and json.loads(provenance.read_text()) != fingerprints:
             raise PermissionError("evaluation code or inputs changed")
+        check_holdout_inputs(fingerprints, inputs_dir, previous["provenance"])
         temporary = output / "provenance.tmp"
         temporary.write_text(json.dumps(fingerprints, indent=2) + "\n")
         temporary.replace(provenance)
@@ -658,8 +773,10 @@ def reproduction_check(registration, scores, previous_registration, previous_sco
     (model, variant, columns and settings); where it is, the score should be the same too."""
     def models(listed):
         return {(spec["task"], spec["prediction_time"], arm_name(spec)):
-                {key: spec.get(key) for key in ("model", "step", "variant", "calendar", "features", "params",
-                                                "member_params")}
+                {**{key: spec.get(key) for key in ("model", "step", "variant", "calendar", "params",
+                                                   "member_params")},
+                 # the same columns in another order are the same model
+                 "features": {kind: sorted(names) for kind, names in spec["features"].items()}}
                 for spec in listed["finalists"]}
     now, before = models(registration), models(previous_registration)
     records = []

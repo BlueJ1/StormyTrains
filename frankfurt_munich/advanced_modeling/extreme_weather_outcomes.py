@@ -76,8 +76,9 @@ def readme_table(table: pd.DataFrame) -> str:
     overall = table[table["fold"].astype(str) == "all"].set_index(["condition", "prediction_time"])
     counts = {measure: fold_counts(table, measure) for measure in MEASURES}
     header = ["Condition", "Prediction time", "Rows with", "Days with",
-              "60+ min or cancelled: with", "without", "Folds higher with",
-              "Mean delay (min): with", "without", "Folds higher with"]
+              "60+ min or cancelled: with", "60+ min or cancelled: without",
+              "60+ min or cancelled: folds higher with",
+              "Mean delay (min): with", "Mean delay (min): without", "Mean delay: folds higher with"]
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     for (condition, prediction_time), row in overall.iterrows():
         key = (condition, prediction_time)
