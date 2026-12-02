@@ -14,8 +14,8 @@ ablation (3.1) and the group importance (3.2) from feature groups to single colu
     (shap.csv) and, for the heat and the extreme-weather column, the mean SHAP value by the value
     of the column, in bins (shap_shape.csv).
 
-Columns that say the same thing share their credit under permutation and show about nothing
-when one of them is dropped. So every weather group with more than one column is also dropped
+When several columns carry overlapping information, shuffling or dropping one of them can
+understate their joint importance. So every weather group with more than one column is also dropped
 (`drop_group_<group>`) and permuted (`group:<group>`) as a whole. Heat and extreme weather are
 groups of one column each, and the extreme-weather column contains the heat part, so the two
 are also dropped and permuted together (`drop_group_heat_extreme_weather`; added on 2 December
@@ -224,7 +224,8 @@ def group_label(name):
 def impact_table(results_dir):
     """One row per task, model, prediction time and column or joint group, with every measure of the step.
 
-    In every measure a positive number says that the model is better with the column.
+    In drop_gain, add_gain and permutation_importance a positive number says that the model is better with the
+    column. mean_abs_shap is never negative: it says how much the column moves the predictions.
     drop_gain: score of the run without the column minus the score of the full run. add_gain: score of the
     timetable-only run minus the score of timetable-only plus the column. Both are means of the five paired fold
     differences, in the unit of the metric (minutes of RMSE, or log loss); *_folds_better_with counts the folds
@@ -414,9 +415,9 @@ def render(results_dir):
         "model is better with the column. The mean absolute SHAP value is never negative: it says how much the "
         "column moves the predictions, not whether the model is better with it.",
         "",
-        "Correlated columns share their credit under permutation and show almost no effect when one of them "
-        "is dropped. So each weather group with several columns is also dropped and permuted as a whole, and "
-        "so are heat and extreme weather together, because the extreme-weather column contains the heat part "
+        "When several columns carry overlapping information, shuffling or dropping one of them can understate "
+        "their joint importance. So each weather group with several columns is also dropped and permuted as a "
+        "whole, and so are heat and extreme weather together, because the extreme-weather column contains the heat part "
         "(the last rows of each table). Every number, for all four models, is in "
         "[results/feature_impact.csv](results/feature_impact.csv).",
         "",
