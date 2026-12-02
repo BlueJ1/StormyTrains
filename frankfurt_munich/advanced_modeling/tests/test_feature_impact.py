@@ -305,7 +305,7 @@ def test_impact_table_reads_gains_in_favor_of_the_column(monkeypatch, tmp_path):
     assert "`current_delay` (1h)" in text and "`hour`" not in text
     rendered = feature_impact.wide(feature_impact.ordered(table), "drop_gain", "rmse",
                                    mark="drop_reaches_minimum_gain")
-    assert "| `current_delay` | delay |  |  | **+0.400** | +0.000 | +0.000 |" in rendered
+    assert "| `current_delay` | delay | — | — | **+0.400** | +0.000 | +0.000 |" in rendered
     assert "| heat and extreme weather together |  | +0.000 | +0.000 | **+0.100** | +0.000 | +0.000 |" in rendered
     assert "| all forecast wind columns |  |" in rendered
     assert rendered.index("`current_delay`") < rendered.index("all observed temperature columns")

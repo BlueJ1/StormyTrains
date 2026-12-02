@@ -343,7 +343,7 @@ def wide(table, value, metric, mark=None):
         cells = []
         for prediction_time in PREDICTION_TIMES:
             if prediction_time not in part.index or pd.isna(part.loc[prediction_time, value]):
-                cells.append("")
+                cells.append("—")
                 continue
             cell = format_score(part.loc[prediction_time, value], metric)
             if mark and bool(part.loc[prediction_time, mark]):
@@ -352,7 +352,7 @@ def wide(table, value, metric, mark=None):
         first = part.iloc[0]
         label = group_label(name) if first["kind"] == "group" else f"`{name}`"
         rows.append([label, first["group"].replace("_", " ") if first["kind"] == "column" else "", *cells])
-    header = ["Column", "Feature group", *PREDICTION_TIMES]
+    header = ["Column or group", "Feature group", *PREDICTION_TIMES]
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     return "\n".join([*lines, *("| " + " | ".join(row) + " |" for row in rows)])
 
@@ -362,6 +362,12 @@ def ordered(table):
     order = {unit.removeprefix("group:"): position for position, unit in enumerate(permutation_units("1h"))}
     return table.assign(position=table["feature_or_group"].map(order)).sort_values(
         ["kind", "position"], kind="stable").drop(columns="position")
+
+
+def times(prediction_times):
+    """The prediction times of a list entry; "all 5" when the column reaches the gain at every one."""
+    prediction_times = list(prediction_times)
+    return "all 5" if len(prediction_times) == len(PREDICTION_TIMES) else ", ".join(prediction_times)
 
 
 def counts(table):
@@ -374,9 +380,10 @@ def counts(table):
             known = part[part[f"{side}_gain"].notna()]
             reached = known[known[f"{side}_reaches_minimum_gain"].astype(bool)]
             strict = int(known[f"{side}_reaches_sensitivity_gain"].astype(bool).sum())
-            names = ", ".join(f"`{name}` ({', '.join(group['prediction_time'])})"
+            names = ", ".join(f"`{name}` ({times(group['prediction_time'])})"
                               for name, group in reached.groupby("feature_or_group", sort=False))
-            sensitivity = f" ({strict} also reach 0.01 log loss)" if task == "severity" else ""
+            verb = "reaches" if strict == 1 else "reach"
+            sensitivity = f" ({strict} also {verb} 0.01 log loss)" if task == "severity" else ""
             lines.append(f"- {task.capitalize()}, {MODEL_LABELS[model]}, {phrase}: the column reaches the minimum "
                          f"gain in {len(reached)} of {len(known)} refits{sensitivity}{': ' + names if names else ''}.")
     return "\n".join(lines)
@@ -390,27 +397,34 @@ def render(results_dir):
     full = {model: json.loads((Path(results_dir) / path / "config.json").read_text())
             for model, path in ((model, _full_run(results_dir, model)) for model in MODELS)}
     commits = sorted({config["git_commit"][:7] for config in full.values()})
+    single = table[table["kind"].eq("column") & table["model"].eq(MODELS[0])]
+    dropped, added = int(single["drop_gain"].notna().sum()), int(single["add_gain"].notna().sum())
     output = [
         "#### Impact of every feature (step 11.8)",
         "",
         "This step measures the impact of every single column in the full feature set: every railway group and "
-        "all weather (48 columns at 24 h and 6 h, 51 from 1 h on, when the three columns on the current delay "
-        "exist). The models are linear and logistic regression and LightGBM with a fixed configuration "
+        "all weather (48 columns at 24 h and 6 h, 51 from 1 h on, when the three columns of the current-delay "
+        "group exist). The models are linear and logistic regression and LightGBM with a fixed configuration "
         f"(`feature_impact.py`; runs from commit {', '.join(commits)}). Every number is exploratory (rule 4). "
         "There are four measures. Two are refits, each compared by the five paired fold differences: the gain "
         "from the column in the full set (the full set against the full set without the column) and the gain "
         "from adding it to the timetable-only set. The third is the permutation importance: the rise of the "
         "error on the validation folds when the column is shuffled, with five repeats. The fourth, for LightGBM "
-        "only, is the mean absolute SHAP value. In every measure a positive number says that the model is "
-        "better with the column.",
+        "only, is the mean absolute SHAP value. In the first three measures a positive number says that the "
+        "model is better with the column. The mean absolute SHAP value is never negative: it says how much the "
+        "column moves the predictions, not whether the model is better with it.",
         "",
-        "Columns that say the same thing share their credit under permutation and show about nothing when one "
-        "of them is dropped. So each weather group with several columns is also dropped and permuted as a "
-        "whole, and so are heat and extreme weather together (the last rows of each table). Every number, for "
-        "all four models, is in [results/feature_impact.csv](results/feature_impact.csv).",
+        "Correlated columns share their credit under permutation and show almost no effect when one of them "
+        "is dropped. So each weather group with several columns is also dropped and permuted as a whole, and "
+        "so are heat and extreme weather together, because the extreme-weather column contains the heat part "
+        "(the last rows of each table). Every number, for all four models, is in "
+        "[results/feature_impact.csv](results/feature_impact.csv).",
         "",
         "How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log loss). A refit is one "
-        "column at one prediction time:",
+        f"column at one prediction time. Each model has {dropped} refits with a column dropped from the full set "
+        f"(48 or 51 columns at each of the five prediction times) and {added} with a column added to the "
+        "timetable-only set, which holds the three timetable columns already. After a column, \"all 5\" stands "
+        "for all five prediction times:",
         "",
         counts(table),
     ]
@@ -419,14 +433,17 @@ def render(results_dir):
         part = table[table["model"].eq(model)]
         output += [
             "",
-            f"**{task.capitalize()}, LightGBM: permutation importance ({unit}), by prediction time.** The rise of "
-            "the validation error when the column is shuffled.",
+            f"**{task.capitalize()}, LightGBM with a fixed configuration: permutation importance ({unit}), by "
+            "prediction time.** The mean rise of the validation error over the five folds and five repeats when "
+            "the column, or the group of columns in the last rows, is shuffled. \"—\": the column does not exist "
+            "at that prediction time.",
             "",
             wide(part, "permutation_importance", metric),
             "",
-            f"**{task.capitalize()}, LightGBM: gain from the column in the full set ({unit}), by prediction "
-            "time.** The error of the refit without the column minus the error of the full set. Positive: the "
-            "model is better with the column. Bold: at least the minimum gain.",
+            f"**{task.capitalize()}, LightGBM with a fixed configuration: gain from the column in the full set "
+            f"({unit}), by prediction time.** The error of the refit without the column, or without the group, "
+            "minus the error of the full set. Positive: the model is better with the column. Bold: at least the "
+            "minimum gain.",
             "",
             wide(part, "drop_gain", metric, mark="drop_reaches_minimum_gain"),
         ]

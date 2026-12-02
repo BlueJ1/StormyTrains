@@ -455,24 +455,24 @@ The tables below split each comparison by model family. Two columns say what els
 
 #### Impact of every feature (step 11.8)
 
-This step measures the impact of every single column in the full feature set: every railway group and all weather (48 columns at 24 h and 6 h, 51 from 1 h on, when the three columns on the current delay exist). The models are linear and logistic regression and LightGBM with a fixed configuration (`feature_impact.py`; runs from commit 1c19073). Every number is exploratory (rule 4). There are four measures. Two are refits, each compared by the five paired fold differences: the gain from the column in the full set (the full set against the full set without the column) and the gain from adding it to the timetable-only set. The third is the permutation importance: the rise of the error on the validation folds when the column is shuffled, with five repeats. The fourth, for LightGBM only, is the mean absolute SHAP value. In every measure a positive number says that the model is better with the column.
+This step measures the impact of every single column in the full feature set: every railway group and all weather (48 columns at 24 h and 6 h, 51 from 1 h on, when the three columns of the current-delay group exist). The models are linear and logistic regression and LightGBM with a fixed configuration (`feature_impact.py`; runs from commit 1c19073). Every number is exploratory (rule 4). There are four measures. Two are refits, each compared by the five paired fold differences: the gain from the column in the full set (the full set against the full set without the column) and the gain from adding it to the timetable-only set. The third is the permutation importance: the rise of the error on the validation folds when the column is shuffled, with five repeats. The fourth, for LightGBM only, is the mean absolute SHAP value. In the first three measures a positive number says that the model is better with the column. The mean absolute SHAP value is never negative: it says how much the column moves the predictions, not whether the model is better with it.
 
-Columns that say the same thing share their credit under permutation and show about nothing when one of them is dropped. So each weather group with several columns is also dropped and permuted as a whole, and so are heat and extreme weather together (the last rows of each table). Every number, for all four models, is in [results/feature_impact.csv](results/feature_impact.csv).
+Correlated columns share their credit under permutation and show almost no effect when one of them is dropped. So each weather group with several columns is also dropped and permuted as a whole, and so are heat and extreme weather together, because the extreme-weather column contains the heat part (the last rows of each table). Every number, for all four models, is in [results/feature_impact.csv](results/feature_impact.csv).
 
-How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log loss). A refit is one column at one prediction time:
+How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log loss). A refit is one column at one prediction time. Each model has 249 refits with a column dropped from the full set (48 or 51 columns at each of the five prediction times) and 234 with a column added to the timetable-only set, which holds the three timetable columns already. After a column, "all 5" stands for all five prediction times:
 
 - Delay, linear regression, a column dropped from the full set: the column reaches the minimum gain in 5 of 249 refits: `current_delay` (1h, 20min, 0min), `weekday` (24h, 6h).
-- Delay, linear regression, a column added to the timetable-only set: the column reaches the minimum gain in 90 of 234 refits: `service_severe_or_cancelled_rate_7d` (24h, 6h, 1h, 20min, 0min), `service_mean_delay_min_7d` (24h, 6h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_28d` (24h, 6h, 1h, 20min, 0min), `service_mean_delay_min_28d` (24h, 6h, 1h, 20min, 0min), `corridor_severe_or_cancelled_rate_24h` (6h, 1h, 20min, 0min), `corridor_mean_delay_min_24h` (24h, 6h, 1h, 20min, 0min), `current_delay` (1h, 20min, 0min), `planned_minutes_remaining_before_frankfurt` (0min), `origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `destination_temperature_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `route_temp_min_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_24h_c` (1h, 20min, 0min), `forecast_origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_min_c` (24h, 6h, 1h, 20min, 0min), `heat_degree_hours_24h_log` (24h, 6h, 1h, 20min, 0min), `extreme_weather_24h_log` (6h, 1h, 20min, 0min), `hour` (24h, 6h, 1h, 20min, 0min), `route_id` (24h, 6h, 1h, 20min, 0min).
+- Delay, linear regression, a column added to the timetable-only set: the column reaches the minimum gain in 90 of 234 refits: `service_severe_or_cancelled_rate_7d` (all 5), `service_mean_delay_min_7d` (all 5), `service_severe_or_cancelled_rate_28d` (all 5), `service_mean_delay_min_28d` (all 5), `corridor_severe_or_cancelled_rate_24h` (6h, 1h, 20min, 0min), `corridor_mean_delay_min_24h` (all 5), `current_delay` (1h, 20min, 0min), `planned_minutes_remaining_before_frankfurt` (0min), `origin_temperature_c` (all 5), `destination_temperature_c` (all 5), `route_temp_max_c` (all 5), `route_temp_min_c` (all 5), `route_temp_max_24h_c` (1h, 20min, 0min), `forecast_origin_temperature_c` (all 5), `forecast_route_temp_max_c` (all 5), `forecast_route_temp_min_c` (all 5), `heat_degree_hours_24h_log` (all 5), `extreme_weather_24h_log` (6h, 1h, 20min, 0min), `hour` (all 5), `route_id` (all 5).
 - Severity, logistic regression, a column dropped from the full set: the column reaches the minimum gain in 6 of 249 refits (0 also reach 0.01 log loss): `current_delay` (1h, 20min, 0min), `weekday` (24h, 6h, 1h).
-- Severity, logistic regression, a column added to the timetable-only set: the column reaches the minimum gain in 97 of 234 refits (24 also reach 0.01 log loss): `service_severe_or_cancelled_rate_7d` (24h, 6h, 1h, 20min, 0min), `service_mean_delay_min_7d` (24h, 6h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_28d` (24h, 6h, 1h, 20min, 0min), `service_mean_delay_min_28d` (24h, 6h, 1h, 20min, 0min), `corridor_severe_or_cancelled_rate_24h` (6h, 1h, 20min, 0min), `corridor_mean_delay_min_24h` (24h, 6h, 1h, 20min, 0min), `current_delay` (1h, 20min, 0min), `planned_minutes_remaining_before_frankfurt` (0min), `origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `destination_temperature_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `route_temp_min_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_24h_c` (24h, 1h, 20min, 0min), `forecast_origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_min_c` (24h, 6h, 1h, 20min, 0min), `heat_degree_hours_24h_log` (24h, 6h, 1h, 20min, 0min), `extreme_weather_24h_log` (24h, 6h, 1h, 20min, 0min), `hour` (24h, 6h, 1h, 20min, 0min), `weekday` (24h, 6h, 1h, 20min, 0min), `route_id` (24h, 6h, 1h, 20min, 0min).
+- Severity, logistic regression, a column added to the timetable-only set: the column reaches the minimum gain in 97 of 234 refits (24 also reach 0.01 log loss): `service_severe_or_cancelled_rate_7d` (all 5), `service_mean_delay_min_7d` (all 5), `service_severe_or_cancelled_rate_28d` (all 5), `service_mean_delay_min_28d` (all 5), `corridor_severe_or_cancelled_rate_24h` (6h, 1h, 20min, 0min), `corridor_mean_delay_min_24h` (all 5), `current_delay` (1h, 20min, 0min), `planned_minutes_remaining_before_frankfurt` (0min), `origin_temperature_c` (all 5), `destination_temperature_c` (all 5), `route_temp_max_c` (all 5), `route_temp_min_c` (all 5), `route_temp_max_24h_c` (24h, 1h, 20min, 0min), `forecast_origin_temperature_c` (all 5), `forecast_route_temp_max_c` (all 5), `forecast_route_temp_min_c` (all 5), `heat_degree_hours_24h_log` (all 5), `extreme_weather_24h_log` (all 5), `hour` (all 5), `weekday` (all 5), `route_id` (all 5).
 - Delay, LightGBM, a column dropped from the full set: the column reaches the minimum gain in 6 of 249 refits: `current_delay` (1h, 20min, 0min), `weekday` (24h, 1h, 20min).
-- Delay, LightGBM, a column added to the timetable-only set: the column reaches the minimum gain in 88 of 234 refits: `upstream_planned_min` (24h, 6h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_7d` (24h, 1h, 20min, 0min), `service_mean_delay_min_7d` (24h, 6h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_28d` (24h, 6h, 1h, 20min, 0min), `service_mean_delay_min_28d` (24h, 6h, 1h, 20min, 0min), `corridor_severe_or_cancelled_rate_24h` (1h, 20min, 0min), `corridor_mean_delay_min_24h` (24h, 6h, 1h, 20min, 0min), `current_delay` (1h, 20min, 0min), `upstream_stops_reported` (0min), `planned_minutes_remaining_before_frankfurt` (1h, 20min, 0min), `origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `destination_temperature_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `route_temp_min_c` (24h, 6h, 1h, 20min, 0min), `route_temp_max_24h_c` (24h, 20min, 0min), `forecast_origin_temperature_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_max_c` (24h, 6h, 1h, 20min, 0min), `forecast_route_temp_min_c` (24h, 1h, 20min, 0min), `heat_degree_hours_24h_log` (0min), `extreme_weather_24h_log` (0min), `hour` (24h, 6h, 1h, 20min, 0min), `weekday` (24h, 1h, 20min, 0min), `route_id` (6h).
-- Severity, LightGBM, a column dropped from the full set: the column reaches the minimum gain in 10 of 249 refits (1 also reach 0.01 log loss): `corridor_mean_delay_min_24h` (0min), `current_delay` (1h, 20min, 0min), `hour` (24h), `weekday` (24h, 6h, 1h, 20min, 0min).
-- Severity, LightGBM, a column added to the timetable-only set: the column reaches the minimum gain in 83 of 234 refits (20 also reach 0.01 log loss): `public_holiday_he` (24h, 20min, 0min), `public_holiday_bw` (24h, 20min, 0min), `planned_stops` (24h, 20min, 0min), `upstream_planned_min` (24h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_7d` (24h, 1h, 20min, 0min), `service_mean_delay_min_7d` (24h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_28d` (24h, 1h, 20min, 0min), `service_mean_delay_min_28d` (24h, 6h, 1h, 20min, 0min), `corridor_mean_delay_min_24h` (1h, 20min, 0min), `current_delay` (1h, 20min, 0min), `upstream_stops_reported` (1h, 20min, 0min), `planned_minutes_remaining_before_frankfurt` (1h, 20min, 0min), `origin_temperature_c` (24h, 1h, 20min, 0min), `destination_temperature_c` (24h, 1h, 20min, 0min), `route_temp_max_c` (24h, 1h, 20min, 0min), `route_temp_min_c` (24h, 1h, 20min, 0min), `snow_on_route_24h` (24h, 1h, 20min, 0min), `forecast_origin_temperature_c` (24h, 1h, 20min, 0min), `forecast_route_temp_max_c` (24h), `hour` (24h, 1h, 20min, 0min), `weekday` (24h, 1h, 20min, 0min), `month` (24h, 1h, 20min, 0min), `route_id` (24h, 1h, 20min, 0min).
+- Delay, LightGBM, a column added to the timetable-only set: the column reaches the minimum gain in 88 of 234 refits: `upstream_planned_min` (all 5), `service_severe_or_cancelled_rate_7d` (24h, 1h, 20min, 0min), `service_mean_delay_min_7d` (all 5), `service_severe_or_cancelled_rate_28d` (all 5), `service_mean_delay_min_28d` (all 5), `corridor_severe_or_cancelled_rate_24h` (1h, 20min, 0min), `corridor_mean_delay_min_24h` (all 5), `current_delay` (1h, 20min, 0min), `upstream_stops_reported` (0min), `planned_minutes_remaining_before_frankfurt` (1h, 20min, 0min), `origin_temperature_c` (all 5), `destination_temperature_c` (all 5), `route_temp_max_c` (all 5), `route_temp_min_c` (all 5), `route_temp_max_24h_c` (24h, 20min, 0min), `forecast_origin_temperature_c` (all 5), `forecast_route_temp_max_c` (all 5), `forecast_route_temp_min_c` (24h, 1h, 20min, 0min), `heat_degree_hours_24h_log` (0min), `extreme_weather_24h_log` (0min), `hour` (all 5), `weekday` (24h, 1h, 20min, 0min), `route_id` (6h).
+- Severity, LightGBM, a column dropped from the full set: the column reaches the minimum gain in 10 of 249 refits (1 also reaches 0.01 log loss): `corridor_mean_delay_min_24h` (0min), `current_delay` (1h, 20min, 0min), `hour` (24h), `weekday` (all 5).
+- Severity, LightGBM, a column added to the timetable-only set: the column reaches the minimum gain in 83 of 234 refits (20 also reach 0.01 log loss): `public_holiday_he` (24h, 20min, 0min), `public_holiday_bw` (24h, 20min, 0min), `planned_stops` (24h, 20min, 0min), `upstream_planned_min` (24h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_7d` (24h, 1h, 20min, 0min), `service_mean_delay_min_7d` (24h, 1h, 20min, 0min), `service_severe_or_cancelled_rate_28d` (24h, 1h, 20min, 0min), `service_mean_delay_min_28d` (all 5), `corridor_mean_delay_min_24h` (1h, 20min, 0min), `current_delay` (1h, 20min, 0min), `upstream_stops_reported` (1h, 20min, 0min), `planned_minutes_remaining_before_frankfurt` (1h, 20min, 0min), `origin_temperature_c` (24h, 1h, 20min, 0min), `destination_temperature_c` (24h, 1h, 20min, 0min), `route_temp_max_c` (24h, 1h, 20min, 0min), `route_temp_min_c` (24h, 1h, 20min, 0min), `snow_on_route_24h` (24h, 1h, 20min, 0min), `forecast_origin_temperature_c` (24h, 1h, 20min, 0min), `forecast_route_temp_max_c` (24h), `hour` (24h, 1h, 20min, 0min), `weekday` (24h, 1h, 20min, 0min), `month` (24h, 1h, 20min, 0min), `route_id` (24h, 1h, 20min, 0min).
 
-**Delay, LightGBM: permutation importance (RMSE in min), by prediction time.** The rise of the validation error when the column is shuffled.
+**Delay, LightGBM with a fixed configuration: permutation importance (RMSE in min), by prediction time.** The mean rise of the validation error over the five folds and five repeats when the column, or the group of columns in the last rows, is shuffled. "—": the column does not exist at that prediction time.
 
-| Column | Feature group | 24h | 6h | 1h | 20min | 0min |
+| Column or group | Feature group | 24h | 6h | 1h | 20min | 0min |
 |---|---|---|---|---|---|---|
 | `planned_travel_min` | timetable | +0.029 | +0.002 | +0.072 | +0.077 | +0.116 |
 | `public_holiday_he` | calendar | +0.011 | +0.004 | +0.013 | +0.012 | +0.014 |
@@ -491,9 +491,9 @@ How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log
 | `service_mean_delay_min_28d` | recent reliability | +0.075 | +0.186 | +0.107 | +0.096 | +0.085 |
 | `corridor_severe_or_cancelled_rate_24h` | recent reliability | +0.001 | +0.004 | +0.003 | +0.001 | -0.004 |
 | `corridor_mean_delay_min_24h` | recent reliability | +0.037 | +0.112 | +0.237 | +0.225 | +0.215 |
-| `current_delay` | delay |  |  | +0.764 | +0.943 | +0.951 |
-| `upstream_stops_reported` | delay |  |  | -0.000 | -0.001 | +0.000 |
-| `planned_minutes_remaining_before_frankfurt` | delay |  |  | -0.004 | +0.002 | +0.130 |
+| `current_delay` | delay | — | — | +0.764 | +0.943 | +0.951 |
+| `upstream_stops_reported` | delay | — | — | -0.000 | -0.001 | +0.000 |
+| `planned_minutes_remaining_before_frankfurt` | delay | — | — | -0.004 | +0.002 | +0.130 |
 | `origin_temperature_c` | temperature | -0.015 | +0.003 | +0.000 | -0.001 | -0.001 |
 | `destination_temperature_c` | temperature | +0.050 | +0.004 | -0.003 | -0.003 | +0.003 |
 | `route_temp_max_c` | temperature | +0.002 | +0.001 | -0.016 | -0.023 | -0.017 |
@@ -534,9 +534,9 @@ How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log
 | all forecast wind columns |  | +0.012 | +0.002 | +0.002 | +0.003 | -0.002 |
 | heat and extreme weather together |  | +0.031 | +0.002 | -0.018 | -0.008 | -0.008 |
 
-**Delay, LightGBM: gain from the column in the full set (RMSE in min), by prediction time.** The error of the refit without the column minus the error of the full set. Positive: the model is better with the column. Bold: at least the minimum gain.
+**Delay, LightGBM with a fixed configuration: gain from the column in the full set (RMSE in min), by prediction time.** The error of the refit without the column, or without the group, minus the error of the full set. Positive: the model is better with the column. Bold: at least the minimum gain.
 
-| Column | Feature group | 24h | 6h | 1h | 20min | 0min |
+| Column or group | Feature group | 24h | 6h | 1h | 20min | 0min |
 |---|---|---|---|---|---|---|
 | `planned_travel_min` | timetable | +0.022 | +0.000 | +0.022 | +0.020 | +0.021 |
 | `public_holiday_he` | calendar | +0.009 | +0.001 | +0.004 | -0.002 | -0.007 |
@@ -555,9 +555,9 @@ How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log
 | `service_mean_delay_min_28d` | recent reliability | -0.002 | +0.016 | +0.010 | -0.004 | -0.010 |
 | `corridor_severe_or_cancelled_rate_24h` | recent reliability | -0.021 | -0.001 | -0.005 | +0.001 | -0.012 |
 | `corridor_mean_delay_min_24h` | recent reliability | +0.023 | +0.042 | +0.062 | +0.052 | +0.064 |
-| `current_delay` | delay |  |  | **+0.309** | **+0.367** | **+0.313** |
-| `upstream_stops_reported` | delay |  |  | +0.005 | -0.006 | -0.008 |
-| `planned_minutes_remaining_before_frankfurt` | delay |  |  | +0.012 | -0.003 | +0.013 |
+| `current_delay` | delay | — | — | **+0.309** | **+0.367** | **+0.313** |
+| `upstream_stops_reported` | delay | — | — | +0.005 | -0.006 | -0.008 |
+| `planned_minutes_remaining_before_frankfurt` | delay | — | — | +0.012 | -0.003 | +0.013 |
 | `origin_temperature_c` | temperature | -0.013 | -0.006 | +0.004 | +0.010 | -0.017 |
 | `destination_temperature_c` | temperature | +0.005 | -0.004 | +0.002 | +0.010 | -0.003 |
 | `route_temp_max_c` | temperature | +0.005 | -0.003 | +0.004 | -0.004 | -0.001 |
@@ -598,9 +598,9 @@ How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log
 | all forecast wind columns |  | +0.022 | +0.002 | -0.000 | -0.005 | -0.018 |
 | heat and extreme weather together |  | +0.024 | -0.004 | +0.009 | +0.012 | -0.003 |
 
-**Severity, LightGBM: permutation importance (log loss), by prediction time.** The rise of the validation error when the column is shuffled.
+**Severity, LightGBM with a fixed configuration: permutation importance (log loss), by prediction time.** The mean rise of the validation error over the five folds and five repeats when the column, or the group of columns in the last rows, is shuffled. "—": the column does not exist at that prediction time.
 
-| Column | Feature group | 24h | 6h | 1h | 20min | 0min |
+| Column or group | Feature group | 24h | 6h | 1h | 20min | 0min |
 |---|---|---|---|---|---|---|
 | `planned_travel_min` | timetable | +0.0033 | +0.0013 | +0.0021 | +0.0021 | +0.0027 |
 | `public_holiday_he` | calendar | +0.0006 | +0.0002 | +0.0002 | +0.0005 | +0.0002 |
@@ -619,9 +619,9 @@ How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log
 | `service_mean_delay_min_28d` | recent reliability | +0.0037 | +0.0053 | +0.0031 | +0.0030 | +0.0031 |
 | `corridor_severe_or_cancelled_rate_24h` | recent reliability | +0.0007 | +0.0006 | -0.0003 | -0.0006 | -0.0001 |
 | `corridor_mean_delay_min_24h` | recent reliability | +0.0016 | +0.0046 | +0.0063 | +0.0062 | +0.0075 |
-| `current_delay` | delay |  |  | +0.0181 | +0.0239 | +0.0239 |
-| `upstream_stops_reported` | delay |  |  | +0.0000 | +0.0001 | +0.0001 |
-| `planned_minutes_remaining_before_frankfurt` | delay |  |  | +0.0008 | +0.0014 | +0.0061 |
+| `current_delay` | delay | — | — | +0.0181 | +0.0239 | +0.0239 |
+| `upstream_stops_reported` | delay | — | — | +0.0000 | +0.0001 | +0.0001 |
+| `planned_minutes_remaining_before_frankfurt` | delay | — | — | +0.0008 | +0.0014 | +0.0061 |
 | `origin_temperature_c` | temperature | -0.0001 | +0.0000 | +0.0002 | +0.0007 | +0.0005 |
 | `destination_temperature_c` | temperature | +0.0006 | +0.0000 | -0.0001 | -0.0000 | -0.0001 |
 | `route_temp_max_c` | temperature | +0.0001 | +0.0001 | -0.0002 | -0.0006 | -0.0005 |
@@ -662,9 +662,9 @@ How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log
 | all forecast wind columns |  | -0.0004 | +0.0000 | -0.0008 | -0.0005 | -0.0007 |
 | heat and extreme weather together |  | +0.0003 | +0.0003 | -0.0002 | -0.0007 | -0.0006 |
 
-**Severity, LightGBM: gain from the column in the full set (log loss), by prediction time.** The error of the refit without the column minus the error of the full set. Positive: the model is better with the column. Bold: at least the minimum gain.
+**Severity, LightGBM with a fixed configuration: gain from the column in the full set (log loss), by prediction time.** The error of the refit without the column, or without the group, minus the error of the full set. Positive: the model is better with the column. Bold: at least the minimum gain.
 
-| Column | Feature group | 24h | 6h | 1h | 20min | 0min |
+| Column or group | Feature group | 24h | 6h | 1h | 20min | 0min |
 |---|---|---|---|---|---|---|
 | `planned_travel_min` | timetable | +0.0017 | +0.0007 | +0.0008 | +0.0010 | +0.0014 |
 | `public_holiday_he` | calendar | +0.0006 | +0.0002 | +0.0001 | +0.0004 | +0.0002 |
@@ -683,9 +683,9 @@ How often a single column reaches the minimum gain (D12: 0.1 min RMSE, 0.003 log
 | `service_mean_delay_min_28d` | recent reliability | +0.0006 | +0.0004 | -0.0001 | -0.0004 | -0.0000 |
 | `corridor_severe_or_cancelled_rate_24h` | recent reliability | +0.0011 | +0.0002 | -0.0001 | -0.0003 | +0.0000 |
 | `corridor_mean_delay_min_24h` | recent reliability | +0.0015 | +0.0015 | +0.0023 | +0.0029 | **+0.0030** |
-| `current_delay` | delay |  |  | **+0.0072** | **+0.0101** | **+0.0071** |
-| `upstream_stops_reported` | delay |  |  | -0.0001 | +0.0000 | +0.0005 |
-| `planned_minutes_remaining_before_frankfurt` | delay |  |  | +0.0004 | +0.0006 | +0.0012 |
+| `current_delay` | delay | — | — | **+0.0072** | **+0.0101** | **+0.0071** |
+| `upstream_stops_reported` | delay | — | — | -0.0001 | +0.0000 | +0.0005 |
+| `planned_minutes_remaining_before_frankfurt` | delay | — | — | +0.0004 | +0.0006 | +0.0012 |
 | `origin_temperature_c` | temperature | +0.0005 | +0.0000 | +0.0002 | +0.0004 | +0.0004 |
 | `destination_temperature_c` | temperature | +0.0007 | +0.0001 | +0.0002 | -0.0003 | +0.0003 |
 | `route_temp_max_c` | temperature | +0.0006 | +0.0001 | +0.0001 | -0.0001 | +0.0004 |
@@ -749,16 +749,16 @@ The 23 hold-out weeks were scored three times: on 6 November, on 24 November and
 
 #### Procedure of the third hold-out evaluation (steps 11.10 and 11.11)
 
-`run_final.py` registers eight feature sets: railway only, observed weather, forecasts, observations plus forecasts, heat, extreme weather, forecasts plus heat, and forecasts plus extreme weather (decision D22). `register` ranks the pipelines that have CV results for all eight feature sets by their railway-only CV score. For each task and prediction time it writes the top-ranked pipeline, with all eight feature sets, to `finalists.json`: 2 tasks × 5 prediction times × 8 feature sets = 80 models. The railway feature groups are chosen on the railway-only feature set and reused in the other seven. In a pipeline that chooses its feature groups automatically (step 0.8), each feature set with weather then chooses on the CV weeks whether to keep all, none or all but one of its weather groups. With heat or extreme weather alone it keeps the column or drops it. TabM is not a candidate, because its library cannot refit it on all CV weeks without holding weeks back for validation. All weather together (step 11.5) is not registered.
+`run_final.py` registers eight feature sets: railway only, observed weather, forecasts, observations plus forecasts, heat, extreme weather, forecasts plus heat, and forecasts plus extreme weather (decision D22). `register` ranks the pipelines that have CV results for all eight feature sets by their railway-only CV score. For each task and prediction time it writes the top-ranked pipeline, with all eight feature sets, to `finalists.json`: 2 tasks × 5 prediction times × 8 feature sets = 80 models. In a pipeline that chooses its feature groups automatically (step 0.8), the railway feature groups are chosen on the railway-only feature set and reused in the other seven. Each feature set with weather then chooses on the CV weeks whether to keep all, none or all but one of its weather groups. With heat or extreme weather alone it keeps the column or drops it. `register` also tunes the hyperparameters of every model on the five CV folds. TabM is not a candidate, because its library cannot refit it on all CV weeks without holding weeks back for validation. All weather together (step 11.5) is not registered.
 
 `register` reads no hold-out file. It refuses unless all of the following hold:
 
 - PLAN.md lists no step of Phases 0 to 8 as todo or running, and lists each of the steps 11.2 to 11.9 as done.
 - The tables of steps 11.8 and 11.9 exist (`results/feature_impact.csv`, `results/phase11_comparisons.csv`).
 - The CV results are those in the repository (`--results-dir` inside `frankfurt_munich/`), and everything under `frankfurt_munich/` is committed. The registration then names one commit that holds the code, the plan and the CV results it was made from.
-- The audit of the CV build of the heat and extreme-weather columns (`extreme_weather_cv_audit.json`) holds the checksums of the weights file, of the column file and of the row files the columns were built from, as they are now.
+- The audit of the CV build of the heat and extreme-weather columns (`extreme_weather_cv_audit.json`) holds the checksums of the weights file, of the file with the heat and extreme-weather CV columns and of the prediction-row files the columns were built from, as they are now.
 
-The registration stores checksums of the code, of the CV inputs it used, of the weights file and of every CV run the ranking read (the losing candidates too), and the package versions. The commit and the checksums of the code, the plan, all CV inputs and those CV runs are taken before the selection and must be the same at the end; a refusal names what changed. `--jobs` runs the selection and the tuning in parallel. `register` does not overwrite an existing `finalists.json`; the lists of the earlier evaluations are in `results/advanced_holdout_second/` and `results/advanced_holdout_first/`. Commit the new file, together with the plan entry that records the registration, before any hold-out input is built.
+The registration stores the package versions and checksums of the code, of the CV inputs it used, of the weights file and of every CV run the ranking read (the losing candidates too). The commit and the checksums of the code, the plan, all CV inputs and those CV runs are taken before the selection and must be the same at the end; a refusal names what changed. `--jobs` runs the selection and the tuning in parallel. `register` does not overwrite an existing `finalists.json`; the lists of the earlier evaluations are in `results/advanced_holdout_second/` and `results/advanced_holdout_first/`. Commit the new file, together with the plan entry that records the registration, before the hold-out columns for heat and extreme weather are built.
 
 ```bash
 .venv/bin/python frankfurt_munich/advanced_modeling/run_final.py register --jobs 8
@@ -774,11 +774,11 @@ The registration stores checksums of the code, of the CV inputs it used, of the 
 - `finalists.json` is committed exactly as it is, and the code and the CV inputs have the checksums stored at registration.
 - The installed packages are those of the registration.
 - The files of the second evaluation are in `results/advanced_holdout_second/`, with one score for each of its 40 models.
-- Every hold-out input other than the heat and extreme-weather columns is listed in the second evaluation with the same checksum as now. The heat and extreme-weather hold-out columns are the file that their build audit names, built with the registered weights, from the prediction rows and the timetable as they are now and from the same weather tables as the CV columns.
+- Every hold-out input other than the heat and extreme-weather columns is listed in the second evaluation with the same checksum as now. The heat and extreme-weather hold-out columns are the file that their build audit names. That file was built with the registered weights, from the prediction rows and the timetable as they are now, and from the same weather tables as the CV columns.
 - The registration has not been evaluated in another folder. The file `finalists.json.evaluation` names the folder of the evaluation, so that another `--results-dir` cannot score the hold-out weeks again. It is written only after all the checks above have passed.
 - The evaluation in that folder is not complete.
 
-`evaluate` then refits each registered model on the 95 CV weeks and scores it once on the 23 hold-out weeks, each model in its own process. A worker process scores only when the running evaluation started it (it must know the content of `.evaluation.lock`). It saves the score and the predictions of a model before it computes the SHAP values, so a retry after a failure there does not score the model again. It records the checksum of every input file (`provenance.json`) and the interpreter and package versions of each model. It writes to `results/advanced_holdout/`:
+`evaluate` then refits each registered model on the 95 CV weeks and scores it once on the 23 hold-out weeks, each model in its own process. A worker process scores only when the running evaluation started it (it must know the content of `.evaluation.lock`). It records the checksum of every input file (`provenance.json`) and the interpreter and package versions of each model. It writes to `results/advanced_holdout/`:
 
 - `scores.csv`: the scores of the 80 models.
 - `references.csv`: the two baselines on the same rows (class shares for severity, the training mean for delay), fitted on the CV weeks.
@@ -792,7 +792,7 @@ On a retry, `evaluate` reuses the models that are already scored when the commit
 
 The finalist list ([finalists.json](finalists.json); modelling plan 11.10) fixed 80 models before the hold-out columns for heat and extreme weather were built: for both tasks at all five prediction times, LightGBM with nested tuning and automatically chosen feature groups, each with the eight feature sets. As in the second registration, it uses all railway feature groups, except for severity at 6 h, where recent reliability is the only added group. The weather selection step kept no weather column in 49 of the 70 models with a weather feature set. Those 49 have the same columns and settings as the railway-only model, so they are the same model and score identically: 8 of 10 with observed weather, 6 with forecasts, 9 with both, 5 with heat, 5 with extreme weather, 8 with forecasts plus heat and 8 with forecasts plus extreme weather. The heat column is in 6 registered models (heat: delay at 1 h and 20 min, severity at 24 h, 6 h and 20 min; forecasts plus heat: delay at 6 h) and the extreme-weather column in 6 (extreme weather: delay at 24 h, 1 h and 20 min, severity at 1 h and 20 min; forecasts plus extreme weather: delay at 20 min).
 
-Each model was refitted on the 95 CV weeks and scored once on the 23 hold-out weeks (`run_final.py evaluate`, 5 minutes on the laptop). In the hold-out rows the heat column is above zero in 9.9% and the extreme-weather column in 12.2%. The 95% intervals come from a bootstrap with 2,000 resamples that draws whole ISO weeks, the same weeks for both models of a comparison; each interval is computed on its own (pointwise). [scores](results/advanced_holdout/scores.csv), [baselines](results/advanced_holdout/references.csv)
+Each model was refitted on the 95 CV weeks and scored once on the 23 hold-out weeks (`run_final.py evaluate`, 5 minutes on the laptop). Among the hold-out rows, the heat column is above zero in 9.9% and the extreme-weather column in 12.2%. The 95% intervals come from a bootstrap with 2,000 resamples that draws whole ISO weeks, the same weeks for both models of a comparison; each interval is computed on its own (pointwise). [scores](results/advanced_holdout/scores.csv), [baselines](results/advanced_holdout/references.csv)
 
 Delay RMSE (min). The training mean is the baseline. "= railway" marks a model that is identical to the railway-only model.
 
@@ -816,16 +816,16 @@ Severity log loss, with macro-F1 in parentheses. Class shares are the baseline.
 
 Every registered model beats its baseline at every prediction time.
 
-The 40 models with the four earlier feature sets are the same models as in the second registration (same columns and settings), and each reproduces its score of 24 November exactly (largest difference 1e-16). [reproduction](results/advanced_holdout/reproduction.csv)
+The 40 models with the four earlier feature sets are the same models as in the second registration (same columns and settings), and each reproduces its score of 24 November exactly: the saved scores of the two evaluations are identical. The differences of 1e-16 in three rows of the reproduction file come from reading the archived scores from their CSV file. [reproduction](results/advanced_holdout/reproduction.csv)
 
-There are 160 comparisons: 16 pairs of feature sets for each of the ten combinations of task and prediction time. 92 of them are exactly zero, because both models are the same. Six intervals exclude zero. At 95%, eight would be expected to do so among 160 independent comparisons without any real difference; here only 68 comparisons are not zero, and many of them share a model. By decision of a group member on 30 November 2026, no single interval that excludes zero is read as a finding on its own.
+There are 160 comparisons: 16 pairs of feature sets for each of the ten combinations of task and prediction time. 92 of the 160 differences are exactly zero, because both models are the same. Six intervals exclude zero. At 95%, eight would be expected to do so among 160 independent comparisons without any real difference; here only 68 comparisons are not zero, and many of them share a model. By decision of a group member on 30 November 2026, no single interval that excludes zero is read as a finding on its own. Below, a difference is the error of the first-named model minus that of the second, so a negative difference is a lower error for the first.
 
-- Five of the six show one fact, known from the second evaluation: at 24 h the registered delay model with observed weather is worse than the railway-only model, by 0.143 min (95% interval 0.039 to 0.246). The delay models with forecasts, with both and with heat at 24 h are the railway-only model, so their comparisons with observed weather show the same difference with the opposite sign. Extreme weather against observed weather at 24 h is 0.130 min lower (-0.238 to -0.012).
-- The sixth is forecasts plus heat against forecasts for delay at 6 h: 0.042 min lower (-0.068 to -0.012). That is less than the minimum gain (D12: 0.1 min RMSE), and against railway only the same model is 0.011 min lower with an interval from -0.190 to +0.188.
+- Five of the six show one fact, known from the second evaluation: at 24 h the registered delay model with observed weather is worse than the railway-only model, by +0.143 min (95% interval +0.039 to +0.246 min). The delay models with forecasts, with both and with heat at 24 h are the railway-only model, so their comparisons with observed weather show the same difference with the opposite sign. The fifth is extreme weather against observed weather at 24 h, where the extreme-weather model is a model of its own: -0.130 min (-0.238 to -0.012 min).
+- The sixth is forecasts plus heat against forecasts for delay at 6 h: -0.041 min (-0.068 to -0.012 min). That is less than the minimum gain (D12: 0.1 min RMSE), and against railway only the same model differs by -0.011 min (-0.190 to +0.188 min).
 
 Heat and extreme weather against railway only, the question of Phase 11: in 10 of the 20 comparisons the registered model is the railway-only model. The other 10 are below. No interval excludes zero, and no difference reaches the minimum gain (0.1 min RMSE, 0.003 log loss) in either direction. A negative difference means a lower error with the column.
 
-| Target | Feature set | Prediction time | Difference to railway only | 95% interval |
+| Task | Feature set | Prediction time | Difference from railway only | 95% interval |
 |---|---|---|---|---|
 | Delay (min RMSE) | Heat | 1 h | +0.058 | -0.090 to +0.213 |
 | Delay (min RMSE) | Heat | 20 min | -0.003 | -0.138 to +0.129 |
@@ -838,7 +838,7 @@ Heat and extreme weather against railway only, the question of Phase 11: in 10 o
 | Severity (log loss) | Extreme weather | 1 h | +0.0011 | -0.0025 to +0.0052 |
 | Severity (log loss) | Extreme weather | 20 min | -0.0014 | -0.0061 to +0.0035 |
 
-On the hold-out rows with heat (about 400 per prediction time), the delay models with the heat or the extreme-weather column had a higher RMSE than the railway-only model, by 0.13 to 0.32 min (24 h, 1 h and 20 min). These are errors by subgroup without intervals. [All comparisons](results/advanced_holdout/), [subgroup errors, heat against railway only](results/advanced_holdout/delay_heat_vs_railway_errors.csv)
+On the hold-out rows with heat (about 400 per prediction time), the delay models with the heat or the extreme-weather column had a higher RMSE than the railway-only model, by 0.13 to 0.32 min at the prediction times where a model kept its column (24 h, 1 h and 20 min). These are errors by subgroup without intervals. [All comparisons](results/advanced_holdout/), [subgroup errors, heat against railway only](results/advanced_holdout/delay_heat_vs_railway_errors.csv)
 
 The hold-out weeks have now been scored three times. The heat and extreme-weather columns were designed after the first two evaluations, with thresholds and weights from the CV rows only, and the registration and its checksums were committed before their hold-out columns were built.
 

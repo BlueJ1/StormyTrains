@@ -43,7 +43,7 @@ The numbers in the three historical folders come from the monthly files as they 
 
 ## Main results so far
 
-The CV results are from the rerun on the corrected inputs (15 November 2026). The hold-out results are from the second evaluation (24 November 2026) and, in the last point, from the third (2 December 2026).
+The CV results are from the rerun on the corrected inputs (15 November 2026). The hold-out results are from the second evaluation (24 November 2026) and, in the second-to-last point, from the third (2 December 2026).
 
 - With inputs known at the cutoff, railway-only LightGBM with nested tuning and automatically chosen feature groups reaches a CV log loss of 0.918 at 24 h and 0.821 at 0 min (class shares 0.968 and 0.896) and an RMSE of 24.28 and 23.41 min (training mean 25.42 and 25.40).
 - Recent reliability helps most among the new feature groups (17 of 20 comparisons reached the minimum gain we agreed on, D12: 0.1 min RMSE, 0.003 log loss). Of the other model families compared with LightGBM with nested tuning (CatBoost, EBM, distributional models, neural networks), only CatBoost with weather reached the minimum gain, once (delay at 1 h). Averaging the top five configurations of LightGBM with nested tuning reached it in 3 of 40 nested comparisons, and pooling the prediction times in 4 of 20 exploratory ones.
