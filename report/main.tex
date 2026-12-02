@@ -7,6 +7,7 @@
 \usepackage{graphicx}
 \usepackage{textcomp}
 \usepackage{xcolor}
+\usepackage{booktabs}
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
@@ -145,12 +146,49 @@ TODO. % This should be relatively short. Describe exactly what features we can g
 
 \section{Machine Learning Setup}
 \subsection{Model Choices}
-We implement two baselines, one for each of the prediction problems. The first predicts the class shares of the training journeys, the second their mean delay. The standard models are multinomial logistic regression and linear regression, XGBoost and Light-GBM. The linear models are a simple and cheap reference and were useful when developing new features. We expected the boosted trees to be stronger, since our data are tabular, with about 17,000 journeys and ten to thirty features. Linear models receive standardized numeric inputs and one-hot encoded categories. A missing current\_delay is set to zero and marked as missing by an indicator variable. The two boosting libraries split on categories directly.
+\label{sec:models}
+We implement two baselines, one for each of the prediction problems: the four outcome classes, which we call severity, and the arrival delay. The first predicts the class shares of the training journeys, the second their mean delay. The standard models are multinomial logistic regression and linear regression, XGBoost~\cite{chen2016xgboost}, LightGBM~\cite{ke2017lightgbm}, random forests, and, for delay only, support vector regression (SVR). The linear models are a simple and cheap reference and were useful when developing new features. We expected the boosted trees to be stronger, since our data are tabular~\cite{grinsztajn2022trees}, with about 17,500 journeys for training and validation and between 6 and 51 features, depending on the feature set. The linear models, the SVR, and the neural networks receive standardised numeric inputs and one-hot encoded categories. For them, missing numeric values, such as an unknown current delay of the train, are set to zero and marked by indicator variables. The tree models leave them missing, and the two boosting libraries split on categories directly. Models are fitted separately for each prediction time.
 
-We also include two-stage models, weighted ensembles and neural networks which might improve on the standard models. To be specific, the two-stage model splits the severity prediction into two LightGBM classifiers. The first is trained on all journeys and predicts whether a journey is canceled. The second is trained on the completed journeys only and predicts one of the three delay classes. The probability of a delay class is then the probability that the journey is not canceled, multiplied by the probability of that class from the second model. The weighted ensemble method of choice was greedy ensemble selection, which combines LightGBM, XGBoost and the linear model. Starting from an empty ensemble, it adds the model that improves the score the most, 30 times in a row, and a model can be added more than once. The weight of a model is the share of these 30 steps in which it was chosen. The weights are chosen on predictions for the inner folds, so the outer fold plays no part in them. The neural networks included one MLP, and one TabM model, a new architecture that has been shown to perform very well on tabular data. The MLP is a simple network with two to four hidden layers, dropout and weight decay, while TabM is a deep ensemble architecture that trains several MLPs which share most of their weights and averages their predictions. We included the latter because recent work has shown TabM models to be very effective on tabular data, and to test them on this practical problem.
+We also include two-stage models, ensembles, and neural networks, which might improve on the standard models. The two-stage models split a prediction into steps that are each fitted with LightGBM. For example, one splits the severity prediction into two classifiers. The first is trained on all journeys and predicts whether a journey is cancelled. The second is trained on the completed journeys only and predicts one of the three delay classes. The probability of a delay class is then the probability that the journey is not cancelled, multiplied by the probability of that class from the second model.
+% APPENDIX: the other three two-stage designs (cancelled, then two yes/no thresholds; one delay model per delay class, mixed by class probabilities; predict the change from the current delay, from 1 h on only).
+The ensembles combine LightGBM and XGBoost, in most cases together with the linear model, by a plain average, by stacking, or by greedy ensemble selection~\cite{caruana2004ensemble}. Starting from an empty ensemble, the latter adds the model that gives the best score, 30 times in a row, and a model can be added more than once. The weight of a model is the share of these 30 steps in which it was chosen. The weights are chosen on out-of-fold predictions for the training journeys.
+% APPENDIX: the plain averages (arithmetic and geometric, with and without the linear model) and stacking in one or two sentences each.
+The neural networks are a multilayer perceptron (MLP), a multi-task MLP that predicts both targets at once, and TabM~\cite{gorishniy2025tabm}. The MLP has two to four hidden layers, dropout, and weight decay. TabM is a single network that imitates an ensemble of MLPs, which share most of their weights and whose predictions are averaged. We included it because it was recently shown to perform well on tabular data~\cite{gorishniy2025tabm}.
+% APPENDIX: the list of the 18 model variants per target, marking which reuse a configuration; the search ranges of every tuned model (trees, SVR, MLPs) and the five TabM candidates (the library default and four random draws). TabM keeps about a quarter of its training weeks back to choose the number of epochs.
+% APPENDIX: models of earlier rounds that were not repeated in the final runs (CatBoost, explainable boosting machine, distributional models, TabGNS, RealMLP, GRU), with one line on why.
 
 \subsection{Experimental Setup}
-TODO. % How do we test our hypotheses and select features and models?
+\label{sec:setup}
+% Group note: how do we test our hypotheses and select features and models?
+
+\textit{Data split:} We split the data by calendar week, because weather, strikes, and construction work can affect adjacent days together. Of the 118 weeks, 23 form a hold-out set and 95 a cross-validation (CV) set of five folds. Each of these sets is spread over the whole study period. The weeks were assigned by a stratified group split on the severity class, before the models reported here were fitted. All choices are made on the CV set. The hold-out set serves only to evaluate models that were fixed beforehand.
+% APPENDIX: figure of the 118 weeks by fold and hold-out set; journeys and prediction rows per fold and prediction time.
+
+\textit{Metrics:} Severity models are evaluated by the multi-class log loss, $L = -\frac{1}{n} \sum_{i=1}^{n} \log p_{i,y_i}$, where $n$ is the number of journeys and $p_{i,y_i}$ the probability predicted for the observed class $y_i$ of journey $i$. Delay models are evaluated by the root mean squared error (RMSE) on completed journeys, as a cancelled journey has no arrival delay. All CV scores are means over the five folds.
+% APPENDIX: macro-F1 by model and prediction time, if the group wants a second severity metric.
+
+\textit{Feature sets:} Every model receives railway features and, depending on the feature set, weather features. Unless stated otherwise, the railway features are the basic ones: the timetable, the calendar, and, from 1~h before departure, the current delay. Seven feature sets add weather: observations, forecasts, both, the heat feature, the extreme-weather feature, and the forecasts together with each of the latter two (Section~\ref{sec:features}).
+% Section III or V-A should define the feature groups: the railway groups named below, and the weather groups (four of the observations, four of the forecasts, heat, extreme weather).
+% Section III or V-A should also state the two availability assumptions: an observation counts as known from the hour it is labelled with (DWD's publication delay is not measured), and a forecast from the start of its model run, about 3.8 h before NOAA published it.
+
+\textit{Hyperparameters and feature selection:} Hyperparameters are chosen by a nested random search: each of the five folds is scored with the candidate that performed best on four inner folds of the remaining weeks. There are 20 candidates for the tree models and the SVR, 8 for the MLPs, and 5 for TabM, including its default. For LightGBM and XGBoost we train two further variants. One reuses a configuration from an earlier search that used all five folds, as do the two-stage models and the ensemble members. The other selects feature groups within the nested search. It first chooses among the basic railway features, the basic features plus one further group (holidays, planned route, recent reliability, or delay development), and all railway groups. It then keeps all weather groups of its feature set, none of them, or all but one. Only this variant is also trained with all weather features together. In total, there are 18 model variants per target.
+% APPENDIX: detail of the selection steps (the railway groups are chosen with the weather features present; both steps compare their options on the first three of the 20 candidates; when keeping all weather ties for the best score, it is kept).
+
+\textit{Comparisons:} To test whether weather helps, we compare a model variant with railway features only and the same variant with one of the seven sets, on the same journeys and folds. Each such pair, for one target and prediction time, is a comparison, and its result is the mean of the five fold differences. One version beats the other if this mean reaches a minimum gain of 0.1~min in RMSE or 0.003 in log loss, which we fixed before the comparisons reported here. Two variants with the same feature set are compared in the same way. We apply no significance tests, because the folds share training data~\cite{bengio2004variance} and many comparisons share models and journeys. A comparison does not always isolate the weather features. A variant that selects feature groups can choose different railway groups in its two versions, and some pairs of runs differ in the reused configuration or in the hardware.
+% APPENDIX: how the minimum gain was set (two to three times the optimism measured for a search on the scoring folds: 0.04 min, 0.001), and the stricter check at 0.01 log loss added after XGBoost gave slightly different results on two processor types.
+% APPENDIX: the eleven comparisons between feature sets that were listed before the runs; which of them also differ in the reused configuration, and which compare runs from different hardware.
+
+\textit{Exploratory results:} A reused configuration was chosen with the help of every fold it is scored on, so its scores can be optimistic. The heat and extreme-weather features were designed after we had inspected outcomes in all five folds. We regard every result that involves a reused configuration or one of these two features as exploratory.
+
+\textit{Implementation:} All models were implemented in Python~3.13 with scikit-learn, LightGBM, XGBoost, PyTorch, and pytabkit (for TabM), and fitted on a laptop, university servers, and cloud instances.
+% APPENDIX: package versions, the machines (laptop, UPPMAX, three university servers, Google Colab, Kaggle; TabM on T4 and L4 GPUs, everything else on CPUs), the number of runs per machine, fixed seeds, and the checks (output audit of all 164 final runs, one check run repeated on every machine).
+
+% TODO (modelling plan 11.10 and 11.11, not done yet): one paragraph on the hold-out evaluation.
+% Planned content: for each target and prediction time, the model variant with the best railway-only CV score is
+% registered with all eight feature sets, refitted on the CV set and scored once on the hold-out set, together with
+% the two baselines; 95% intervals from a bootstrap over whole weeks. The report must say that the hold-out weeks
+% were scored three times (6 and 24 November 2026, and this evaluation) and that the heat and extreme-weather
+% features were designed after the first two.
 
 \iffalse
 Everything was implemented in Python with scikit-learn, LightGBM, XGBoost and PyTorch.
@@ -177,10 +215,63 @@ Before evaluating models on the hold-out set, we only chose two models for each 
 \section{Results}
 
 \subsection{Data Analysis and Feature Engineering}
+\label{sec:features}
 TODO. % Analyze the given datasets and thereby justify the feature engineering - for both railway and weather features
 
+% Group note: which features were selected? Do they differ for the models, and what is the achieved performance of each. This is where we make our tables and plots - tables should probably go into the appendix
 \subsection{Model and Feature Selection}
-TODO. % Which features were selected? Do they differ for the models, and what is the achieved performance of each. This is where we make our tables and plots - tables should probably go into the appendix
+\label{sec:selection}
+% Every number in this subsection is from cross-validation. The counts of comparisons between feature sets are a
+% preview computed with phase11_comparisons.py on 1 December 2026; replace them with the official tables of
+% modelling plan step 11.9 when they exist.
+
+Table~\ref{tab:cv} shows the CV scores of the main model variants at the first and the last prediction time.
+% APPENDIX: the scores of all 18 model variants per target at the prediction times they exist for, with the eight compared feature sets and the runs with all weather features.
+
+\begin{table}[t]
+\caption{Cross-validation scores with railway features only (R) and with the heat (+H) or the extreme-weather (+E) feature added. All rows use the basic railway features, except the last of each block, which selects its feature groups and may drop the added feature. Lower is better.}
+\label{tab:cv}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{24~h before departure} & \multicolumn{3}{c}{At departure} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+ & R & +H & +E & R & +H & +E \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Delay, RMSE (min)}} \\
+Training mean & 25.42 & -- & -- & 25.40 & -- & -- \\
+Linear regression & 24.63 & 24.55 & 24.58 & 23.91 & 23.86 & 23.84 \\
+LightGBM, tuned & 24.52 & 24.47 & 24.51 & 23.78 & 23.70 & 23.63 \\
+TabM & 24.63 & 24.63 & 24.70 & 23.95 & 23.82 & 23.77 \\
+LightGBM + selection & 24.28 & 24.41 & 24.38 & 23.41 & 23.39 & 23.32 \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Severity, log loss}} \\
+Class shares & 0.9680 & -- & -- & 0.8964 & -- & -- \\
+Logistic regression & 0.9302 & 0.9281 & 0.9291 & 0.8414 & 0.8397 & 0.8391 \\
+LightGBM, tuned & 0.9244 & 0.9199 & 0.9202 & 0.8339 & 0.8312 & 0.8281 \\
+TabM & 0.9388 & 0.9382 & 0.9392 & 0.8445 & 0.8426 & 0.8399 \\
+LightGBM + selection & 0.9176 & 0.9178 & 0.9182 & 0.8205 & 0.8188 & 0.8189 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textit{Models:} With railway features only, all 36 model variants improve on their baselines, though modestly. The best of them, LightGBM with feature selection, lowers the RMSE by 1.1~min at 24~h and by 2.0~min at departure, and the log loss by 0.050 and 0.076. The log loss of the severity baseline itself falls towards departure, because journeys with a cancellation in force are not predicted. For LightGBM and XGBoost, the variant with feature selection beat the tuned variant with the basic railway features in 82 of 100 comparisons, and never the reverse; 40 of these pairs were run on different processor types. Among the other models, the MLP lost to tuned LightGBM in all 40 comparisons. TabM beat the MLP in 69 of 80 but stays behind LightGBM in Table~\ref{tab:cv}. The two-stage models beat LightGBM with the same reused configuration in none of 72 comparisons, and the ensembles beat their strongest member in 5 of 180.
+% APPENDIX: table of these comparisons between model variants, by target, with the count that also reaches 0.01 log loss (10 of the 34 severity wins among the 82).
+
+\textit{Railway features:} With railway features only, LightGBM selected all railway groups in all 25 selections for delay (five folds at five prediction times) and in 21 of 25 for severity. In an earlier screen, which added one group at a time to the basic features of the linear models and of LightGBM with a reused configuration, recent reliability reached the minimum gain most often, in 17 of 20 comparisons.
+% APPENDIX: how often each railway group was selected, by model and prediction time; after modelling plan step 11.8, the impact of every single feature (drop one, add one, permutation importance, SHAP).
+
+\textit{Weather features:} Adding observations, forecasts, or both to LightGBM with feature selection never reached the minimum gain. For the 32 variants with basic railway features, heat and extreme weather gave small but consistent improvements. Heat lowered the error in 154 of 158 comparisons, on average by 0.08~min and 0.0023 in log loss, and reached the minimum gain in 26. Extreme weather lowered it in 153, on average by 0.09~min and 0.0026, and reached the minimum gain in 60. Compared directly, extreme weather beat heat in 2 of 178 comparisons and lost in 1.
+
+With feature selection, the picture changes. In LightGBM, neither feature reached the minimum gain for either target at any prediction time, and for delay the railway-only version beat the version with the feature in 3 of 10 comparisons. XGBoost reached the minimum gain for delay from 1~h before departure with either feature. There, however, its railway-only version selected only the basic railway features in 7 of 15 selections, and its versions with the feature never did. In both models the two versions thus also differ in their railway features, so these differences cannot be attributed to the weather feature alone.
+% APPENDIX: figure of all comparisons between feature sets (one mark per model variant and prediction time, with the minimum gain as a band), and the counts split by basic and selected railway features.
+
+\textit{Selected weather features:} When the selection step could drop the single weather feature, it kept heat in 67 of 100 selections and extreme weather in 71 (LightGBM and XGBoost, both targets). When all weather groups were available together, LightGBM kept all of them in 1 of 25 selections per target and none of them in 6 selections for delay and 10 for severity.
+% APPENDIX: table of what the selection step kept, by model, target and feature set.
+
+% TODO (modelling plan 11.11, not done yet): hold-out results of the registered models, with a table of the differences and their 95% intervals.
 
 \section{Discussion}
 TODO.
@@ -463,6 +554,36 @@ B. Brakenhoff, A. M. M. Alsahag, and S. S. Mohammadi Ziabari,
 network: A multi-season study of environmental and operational factors,''
 \emph{Digit. Technol. Res. Appl.}, vol. 5, no. 1, pp. 32--52,
 2026, doi: 10.54963/dtra.v5i1.1709.
+
+\bibitem{chen2016xgboost}
+T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,''
+in \emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discovery Data Mining},
+2016, pp. 785--794, doi: 10.1145/2939672.2939785.
+
+\bibitem{ke2017lightgbm}
+G. Ke \emph{et al.}, ``LightGBM: A highly efficient gradient boosting
+decision tree,'' in \emph{Adv. Neural Inf. Process. Syst.}, vol. 30,
+2017, pp. 3146--3154.
+
+\bibitem{grinsztajn2022trees}
+L. Grinsztajn, E. Oyallon, and G. Varoquaux, ``Why do tree-based models
+still outperform deep learning on typical tabular data?'' in
+\emph{Adv. Neural Inf. Process. Syst.}, vol. 35, 2022, pp. 507--520.
+
+\bibitem{caruana2004ensemble}
+R. Caruana, A. Niculescu-Mizil, G. Crew, and A. Ksikes, ``Ensemble
+selection from libraries of models,'' in \emph{Proc. 21st Int. Conf.
+Mach. Learn. (ICML)}, 2004, p. 18, doi: 10.1145/1015330.1015432.
+
+\bibitem{gorishniy2025tabm}
+Y. Gorishniy, A. Kotelnikov, and A. Babenko, ``TabM: Advancing tabular
+deep learning with parameter-efficient ensembling,'' in \emph{Proc. Int.
+Conf. Learn. Represent. (ICLR)}, 2025.
+
+\bibitem{bengio2004variance}
+Y. Bengio and Y. Grandvalet, ``No unbiased estimator of the variance of
+K-fold cross-validation,'' \emph{J. Mach. Learn. Res.}, vol. 5,
+pp. 1089--1105, 2004.
 
 \end{thebibliography}
 
