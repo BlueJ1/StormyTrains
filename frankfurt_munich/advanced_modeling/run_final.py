@@ -1,10 +1,11 @@
-"""Register one finalist pipeline per task and horizon with four feature sets, then score it once.
+"""Register one finalist pipeline per task and horizon with eight feature sets, then score it once.
 
-The feature sets (forecast decision D17, finishing plan B6): railway only, observed weather,
-forecasts, and observations plus forecasts. Only pipelines with CV results for all four feature
-sets are candidates (group decision, 24 November 2026). The hold-out set compares five pairs of
-feature sets (CONTRASTS), each with a bootstrap over whole ISO weeks that uses the same weeks for
-both models."""
+The feature sets (decisions D17 and D22, modelling plan 11.10): railway only, observed weather,
+forecasts, observations plus forecasts, heat, extreme weather, forecasts plus heat, and forecasts
+plus extreme weather. Only pipelines with CV results for all eight are candidates (group decisions
+of 24 and 30 November 2026). The hold-out set compares 16 pairs of feature sets (CONTRASTS, modelling
+plan 11.11), each with a bootstrap over whole ISO weeks that uses the same weeks for both models,
+and scores class shares and the training mean as baselines on the same rows."""
 from __future__ import annotations
 
 import argparse
@@ -27,32 +28,52 @@ from _paths import HERE
 from advanced_data import ADVANCED, ADVANCED_RESULTS, load_advanced_rows, read_inputs
 from cv import (PROBA_COLUMNS, TARGETS, class_probabilities, cross_validate,
                 git_commit, runtime_versions, score_fold)
-from data import DATA, PREDICTION_TIMES, ROW_KEY, TIME_COLUMN, merge_inputs
+from data import DATA, PREDICTION_TIMES, ROW_KEY, TIME_COLUMN, load_rows, merge_inputs
 from ensembles import FittedAverage, apply_isotonic, apply_temperature, fit_isotonic, fit_temperature
 from experiment_models import DISTRIBUTION_CLASSIFIERS, DISTRIBUTIONS, MODELS
-from experiment_specs import AUTO_VARIANTS, SEARCH_CONFIGS, Run, nested_feature_variants, weather_group_variants
+from experiment_specs import (AUTO_VARIANTS, SEARCH_CONFIGS, SOURCES, Run, nested_feature_variants,
+                              weather_group_variants)
+from extreme_weather_columns import EXTREME_LOG, HEAT_LOG
 from features import PHASE2_GROUPS, WEATHER, feature_groups
 from folds import cv_folds
 from forecast_columns import FORECAST
 from final_analysis import (calibration_reliability, example_risk_trajectories,
                             paired_bootstrap_ci, paired_error_table)
 from group_selection import columns_for, greedy_groups, lightgbm_contributions
-from build_extreme_weather import FEATURES as EXTREME_FEATURES, WEIGHTS as EXTREME_WEIGHTS, WEIGHTS_FINGERPRINT
+from build_extreme_weather import (FEATURES as EXTREME_FEATURES, WEIGHTS as EXTREME_WEIGHTS, WEIGHTS_FINGERPRINT,
+                                   checksum)
 from holdout_gate import REGISTRY, committed_registration, fingerprint_files, source_fingerprints
+from models import make_class_shares, make_training_mean
 from report_cv import run_index
 from representations import REPRESENTATIONS, extreme_weather, route_representation
 from sequence_inputs import SEQUENCE_COLUMN
 from tuning import SCORE, sample_configs, search, select_feature_variant
 
-# Feature set (called arm in the code): (observed weather, forecasts). Registration and scoring
-# keep this order.
-ARMS = {"railway": (False, False), "weather": (True, False), "forecast": (False, True),
-        "weather_forecast": (True, True)}
-# Hold-out comparisons (candidate, feature set it is compared with), decided 24 November 2026:
-# observed weather against railway only as before, and the four forecast comparisons of the CV
-# runs (step 10.9).
+# Feature set (called arm in the code): the weather sources it adds to the railway inputs, among
+# experiment_specs.SOURCES (observed weather, forecasts, heat, extreme weather). The names are those of
+# experiment_specs.Run.arm. Registration and scoring keep this order: the four feature sets of the second
+# evaluation first, then the four of Phase 11 (decision D22).
+ARMS = {"railway": (), "weather": ("weather",), "forecast": ("forecast",), "weather_forecast": ("weather", "forecast"),
+        "heat": ("heat",), "extreme_weather": ("extreme_weather",), "forecast_heat": ("forecast", "heat"),
+        "forecast_extreme_weather": ("forecast", "extreme_weather")}
+SOURCE_COLUMNS = {"weather": tuple(WEATHER), "forecast": tuple(FORECAST), "heat": (HEAT_LOG,),
+                  "extreme_weather": (EXTREME_LOG,)}
+# Hold-out comparisons (candidate, feature set it is compared with). The first five are those of the second
+# evaluation (decided 24 November 2026): observed weather against railway only, and the four forecast
+# comparisons of the CV runs (step 10.9). The other eleven are the comparisons of Phase 11 (step 11.11):
+# does the column help, do rain and gusts add to heat, does one column do what 14 did not, does the column add
+# to the forecasts, do the forecasts add to the column, and the combination against railway only.
 CONTRASTS = (("weather", "railway"), ("forecast", "railway"), ("forecast", "weather"),
-             ("weather_forecast", "weather"), ("weather_forecast", "forecast"))
+             ("weather_forecast", "weather"), ("weather_forecast", "forecast"),
+             ("heat", "railway"), ("extreme_weather", "railway"), ("extreme_weather", "heat"),
+             ("heat", "weather"), ("extreme_weather", "weather"),
+             ("forecast_heat", "forecast"), ("forecast_extreme_weather", "forecast"),
+             ("forecast_heat", "heat"), ("forecast_extreme_weather", "extreme_weather"),
+             ("forecast_heat", "railway"), ("forecast_extreme_weather", "railway"))
+# The two baselines scored with the finalists (decision D22): task -> (name, model factory).
+BASELINES = {"delay": ("training_mean", make_training_mean), "severity": ("class_shares", make_class_shares)}
+# The second evaluation (24 November 2026), whose scores the third one is checked against (step 11.11).
+PREVIOUS_EVALUATION = "advanced_holdout_second"
 REFIT_STEPS = {"0.8", "3.3", "5.2", "6.1", "6.2", "6.3", "6.5", "7.1", "7.2", "7.3", "7.4", "7.5"}
 FEATURE_FILES = {
     frozenset(PHASE2_GROUPS["recent_reliability"][0]): "reliability",
@@ -60,19 +81,24 @@ FEATURE_FILES = {
 }
 
 
+def arm_flags(name):
+    """The four switches of a feature set, as keyword arguments for the loader, the feature lists and Run."""
+    return {source: source in ARMS[name] for source in SOURCES}
+
+
 def arm_name(spec):
-    """The feature set of a run configuration or a registered finalist; old runs have no forecast key."""
-    return next(name for name, flags in ARMS.items()
-                if flags == (bool(spec["weather"]), bool(spec.get("forecast"))))
+    """The feature set of a run configuration or a registered finalist, named as experiment_specs.Run.arm
+    names it. A run saved before a switch existed has no key for it, which reads as off. A name that is not in
+    ARMS (all weather, step 11.5) is not a feature set of the registration."""
+    return "_".join(source for source in SOURCES if spec.get(source)) or "railway"
 
 
 def arm_weather_columns(name):
-    weather, forecast = ARMS[name]
-    return (set(WEATHER) if weather else set()) | (set(FORECAST) if forecast else set())
+    return {column for source in ARMS[name] for column in SOURCE_COLUMNS[source]}
 
 
 def matched_candidates(results_dir):
-    """Pipelines with CV runs for all four feature sets, as {feature set: (path, config, scores)}."""
+    """Pipelines with CV runs for all eight feature sets, as {feature set: (path, config, scores)}."""
     pairs = {}
     for path, config, scores in run_index(results_dir):
         if config["step"] not in REFIT_STEPS or config["evaluation"] not in ("nested", "prespecified"):
@@ -81,13 +107,15 @@ def matched_candidates(results_dir):
             continue
         if config["model"] in ("tabm", "tabm_classifier"):
             continue  # PyTabKit 1.8 cannot refit TabM on all CV training rows.
+        if arm_name(config) not in ARMS:
+            continue  # all weather together (step 11.5) is not registered (decision D23)
         key = (config["step"], config["model"], config.get("variant", ""), config.get("calendar"))
         pairs.setdefault(key, {})[arm_name(config)] = (path, config, scores.set_index("prediction_time"))
     return [pair for pair in pairs.values() if pair.keys() == ARMS.keys()]
 
 
 def choose_finalists(results_dir):
-    """Rank the candidates with all four feature sets by the railway-only CV score, independently by task and horizon."""
+    """Rank the candidates with all eight feature sets by the railway-only CV score, independently by task and horizon."""
     pairs = matched_candidates(results_dir)
     for task in SCORE:
         metric = f"{SCORE[task]}_mean"
@@ -113,16 +141,16 @@ def matched_search(railway, other):
 def weather_variant_columns(arm, prediction_time, weather_variant):
     """The weather columns of a feature set that one outcome of the weather selection step leaves
     (automatically chosen groups, step 0.8; experiment_specs.weather_group_variants): all groups,
-    none, or all but one."""
-    weather, forecast = ARMS[arm]
+    none, or, in a feature set with more than one weather group, all but one."""
     railway = feature_groups(prediction_time)
-    groups = {name: columns for name, columns in feature_groups(prediction_time, weather, forecast).items()
+    groups = {name: columns for name, columns in feature_groups(prediction_time, **arm_flags(arm)).items()
               if name not in railway}
     if weather_variant == "all_weather":
         dropped = []
     elif weather_variant == "no_weather":
         dropped = list(groups)
-    elif weather_variant.startswith("drop_") and weather_variant.removeprefix("drop_") in groups:
+    elif (weather_variant.startswith("drop_") and weather_variant.removeprefix("drop_") in groups
+          and len(groups) > 1):
         dropped = [weather_variant.removeprefix("drop_")]
     else:
         raise ValueError(f"unknown weather variant {weather_variant!r} for the {arm} feature set")
@@ -173,14 +201,13 @@ def final_group_selection(config, prediction_time, task, inputs_dir):
 
 
 def tune_finalist(spec, config, inputs_dir):
-    task, pt, weather, step = (spec[key] for key in ("task", "prediction_time", "weather", "step"))
-    forecast = spec.get("forecast", False)
+    task, pt, step = (spec[key] for key in ("task", "prediction_time", "step"))
     n_configs = SEARCH_CONFIGS if step in ("5.2", "6.2") else config.get("search", {}).get("n_configs")
     if n_configs:
         n_configs = min(n_configs, SEARCH_CONFIGS)
         factory, numeric, categorical = registered_factory(spec)
         configs = sample_configs(MODELS[spec["model"]][2], n=n_configs)
-        rows = load_advanced_rows(pt, weather=weather, forecast=forecast, inputs_dir=inputs_dir,
+        rows = load_advanced_rows(pt, **arm_flags(arm_name(spec)), inputs_dir=inputs_dir,
                                   extra_inputs=tuple(numeric + categorical))
         table, _, _ = search(rows, pt, task, factory, configs, numeric, categorical)
         policy = {"method": "five CV week folds", "n_configs": n_configs}
@@ -210,21 +237,34 @@ def tune_registered_finalist(record, *, inputs_dir):
     return spec
 
 
-def register(results_dir, inputs_dir, registry, jobs=1):
-    """Choose configurations using all CV weeks, with zero access to the hold-out labels."""
-    if registry.exists():
-        raise FileExistsError(f"registration already exists: {registry}")
-    plan = (HERE / "PLAN.md").read_text()
-    unfinished = re.findall(r"(?m)^\| ([0-8]\.\d+) \| .* \| (?:todo|running) \|$", plan)
-    if unfinished:
-        raise PermissionError(f"finish the CV plan before registering finalists: {', '.join(unfinished)}")
-    sources = source_fingerprints(HERE.parent)
+def extreme_weather_audit(inputs_dir):
+    """Refuse unless the audit of the CV build of the heat and extreme-weather columns names the weights file
+    and the column file as they are now (step 11.10). This ties the CV columns to the registered weights: the
+    hold-out build accepts only the weights file whose checksum the registration stores."""
+    audit_path = inputs_dir / "extreme_weather_cv_audit.json"
+    columns = inputs_dir / "extreme_weather_cv.parquet"
+    if not audit_path.is_file() or not columns.is_file():
+        raise PermissionError(f"build the heat and extreme-weather CV inputs first: {columns}")
+    audit = json.loads(audit_path.read_text())
+    if audit.get("weights_sha256") != checksum(EXTREME_WEIGHTS.read_bytes()):
+        raise PermissionError(f"{EXTREME_WEIGHTS.name} is not the weights file that {audit_path.name} names")
+    if audit.get("output_sha256") != checksum(columns.read_bytes()):
+        raise PermissionError(f"{columns.name} is not the column file that {audit_path.name} names")
+
+
+def select_slot(slot, *, inputs_dir, results_dir):
+    """The registered models of one task and prediction time, before tuning: one per feature set.
+
+    With automatically chosen feature groups (step 0.8) the railway groups are chosen on the railway-only
+    feature set and reused in every feature set; each weather version then runs its weather selection step.
+    Both use all CV weeks and no hold-out row."""
+    task, pt, pair = slot
+    railway = pair["railway"][1]
+    variant = railway.get("variant", "")
+    selection = None
+    selected_groups = None
     records = []
-    for task, pt, pair in choose_finalists(results_dir):
-        railway = pair["railway"][1]
-        variant = railway.get("variant", "")
-        selection = None
-        selected_groups = None
+    with threadpool_limits(limits=1):
         if variant in AUTO_VARIANTS:
             _, factory, space = MODELS[railway["model"]]
             run = Run(railway["step"], railway["model"], variant=variant)
@@ -235,50 +275,73 @@ def register(results_dir, inputs_dir, registry, jobs=1):
                                                sample_configs(space, n=SEARCH_CONFIGS), cv_folds)
         elif railway["step"] == "3.3" and variant in ("forward", "backward"):
             selected_groups = final_group_selection(railway, pt, task, inputs_dir)
-        for name, (weather, forecast) in ARMS.items():
+        for name in ARMS:
+            flags = arm_flags(name)
             source, config, scores = pair[name]
-            spec = {key: config[key] for key in ("model", "task", "weather", "step")}
-            spec.update(forecast=forecast, prediction_time=pt, variant=config.get("variant", ""),
+            spec = {key: config[key] for key in ("model", "task", "step")}
+            spec.update(**flags, prediction_time=pt, variant=config.get("variant", ""),
                         calendar=config.get("calendar"), features=config["features"][pt],
                         source=str(source.relative_to(results_dir)),
                         cv_score=float(scores.loc[pt, f"{SCORE[task]}_mean"]))
             if selection is not None:
-                run = Run(config["step"], config["model"], weather, variant=variant, forecast=forecast)
+                run = Run(config["step"], config["model"], variant=variant, **flags)
                 chosen = nested_feature_variants(run, pt, task, factory)[selection]
                 # The weather selection step of the automatically chosen groups (step 0.8), on this feature
                 # set's CV weeks (finishing plan B6).
                 options = weather_group_variants(run, pt, chosen)
                 if options:
                     columns = tuple(dict.fromkeys(c for _, num, cat in options.values() for c in num + cat))
-                    rows = load_advanced_rows(pt, weather=weather, forecast=forecast, inputs_dir=inputs_dir,
-                                              extra_inputs=columns)
+                    rows = load_advanced_rows(pt, **flags, inputs_dir=inputs_dir, extra_inputs=columns)
                     spec["weather_variant"] = select_feature_variant(
                         rows, pt, task, options, sample_configs(space, n=SEARCH_CONFIGS), cv_folds)
                     chosen = options[spec["weather_variant"]]
                 _, numeric, categorical = chosen
                 spec.update(variant=selection, features={"numeric": numeric, "categorical": categorical})
             if selected_groups is not None:
-                groups = feature_groups(pt, weather, forecast)
+                groups = feature_groups(pt, **flags)
                 weather_groups = groups.keys() - feature_groups(pt).keys()
                 numeric, categorical = columns_for(groups, selected_groups | weather_groups)
                 spec["features"] = {"numeric": numeric, "categorical": categorical}
             feature_policy = (f"{variant} on the railway CV arm"
                               if selection is not None or selected_groups is not None else None)
             records.append((spec, config, feature_policy))
+    return records
+
+
+def register(results_dir, inputs_dir, registry, jobs=1):
+    """Choose configurations using all CV weeks, with zero access to the hold-out labels."""
+    if registry.exists():
+        raise FileExistsError(f"registration already exists: {registry}")
+    plan = (HERE / "PLAN.md").read_text()
+    # Phases 0 to 8, and steps 11.2 to 11.9 of the final round (step 11.10).
+    unfinished = re.findall(r"(?m)^\| ((?:[0-8]\.\d+)|(?:11\.[2-9])) \| .* \| (?:todo|running) \|$", plan)
+    if unfinished:
+        raise PermissionError(f"finish the CV plan before registering finalists: {', '.join(unfinished)}")
+    extreme_weather_audit(inputs_dir)
+    sources = source_fingerprints(HERE.parent)
+    slots = list(choose_finalists(results_dir))
+    select = partial(select_slot, inputs_dir=inputs_dir, results_dir=results_dir)
+    tune = partial(tune_registered_finalist, inputs_dir=inputs_dir)
+    if jobs == 1:
+        records = [record for slot in slots for record in select(slot)]
+    else:
+        with ProcessPoolExecutor(max_workers=jobs) as pool:
+            records = [record for slot_records in pool.map(select, slots) for record in slot_records]
     development = evaluation_fingerprints({"finalists": [spec for spec, _, _ in records]},
                                           inputs_dir, splits=("cv",))
-    tune = partial(tune_registered_finalist, inputs_dir=inputs_dir)
     if jobs == 1:
         finalists = list(map(tune, records))
     else:
         with ProcessPoolExecutor(max_workers=jobs) as pool:
             finalists = list(pool.map(tune, records))
     for spec in finalists:
-        print(spec["task"], spec["prediction_time"], spec["model"], arm_name(spec), flush=True)
-    registration = {"policy": "one pipeline in four arms (railway, weather, forecast, weather_forecast), "
+        print(spec["task"], spec["prediction_time"], spec["model"], arm_name(spec),
+              spec.get("weather_variant", ""), flush=True)
+    registration = {"policy": f"one pipeline in eight arms ({', '.join(ARMS)}), "
                               "ranked by railway-only CV score per task and horizon",
                     "git_commit": git_commit(), "runtime": runtime_versions(),
                     "development_fingerprints": development, "finalists": finalists}
+    validate_registry(registration)
     if (source_fingerprints(HERE.parent) != sources
             or evaluation_fingerprints(registration, inputs_dir, splits=("cv",)) != development):
         raise PermissionError("development code or inputs changed during registration")
@@ -304,7 +367,7 @@ def validate_registry(registration):
     keys = [(spec["task"], spec["prediction_time"], arm_name(spec)) for spec in finalists]
     expected = {(task, pt, arm) for task in SCORE for pt in PREDICTION_TIMES for arm in ARMS}
     if len(keys) != len(expected) or set(keys) != expected:
-        raise ValueError("registration must have one pipeline in all four feature sets for each task and prediction time")
+        raise ValueError("registration must have one pipeline in all eight feature sets for each task and prediction time")
     specs = dict(zip(keys, finalists))
     for task in SCORE:
         for pt in PREDICTION_TIMES:
@@ -406,12 +469,11 @@ def score_registered_arm(registry, inputs_dir, output, index):
     arm.mkdir(parents=True, exist_ok=True)
     if (arm / "score.json").exists():
         return
-    task, pt, weather = (spec[key] for key in ("task", "prediction_time", "weather"))
+    task, pt = spec["task"], spec["prediction_time"]
     arm_label = arm_name(spec)
     factory, numeric, categorical = registered_factory(spec)
     features = numeric + categorical
-    options = {"weather": weather, "forecast": spec.get("forecast", False), "inputs_dir": inputs_dir,
-               "extra_inputs": tuple(features)}
+    options = {**arm_flags(arm_label), "inputs_dir": inputs_dir, "extra_inputs": tuple(features)}
     cv = load_advanced_rows(pt, **options)
     model, n_train = fitted_model(spec, cv, factory, numeric, categorical)
     holdout = load_advanced_rows(pt, split="holdout", allow_holdout=True, **options)
@@ -528,14 +590,16 @@ def run_final_arms(registration, registry, inputs_dir, output, distribution_pyth
             metadata.setdefault(spec["task"], []).append(pd.read_parquet(arm_dir / "metadata.parquet"))
         shap_rows.append(pd.read_parquet(arm_dir / "shap.parquet"))
         metric_rows.append({**scores, "step": spec["step"], "model": spec["model"], "variant": spec["variant"],
-                            "task": spec["task"], "weather": spec["weather"],
-                            "forecast": spec.get("forecast", False), "arm": arm_name(spec)})
-    pd.DataFrame(metric_rows).drop(columns="fold").to_csv(output / "scores.csv", index=False)
+                            "task": spec["task"], **arm_flags(arm_name(spec)), "arm": arm_name(spec)})
+    scores = pd.DataFrame(metric_rows).drop(columns="fold")
+    scores.to_csv(output / "scores.csv", index=False)
     (output / "environments.json").write_text(json.dumps(environments, indent=2) + "\n")
     if shap_rows:
         pd.concat(shap_rows, ignore_index=True).to_csv(output / "shap.csv", index=False)
+    reference_rows = []
     for task in SCORE:
         frames = {arm: pd.concat(predictions[(task, arm)], ignore_index=True) for arm in ARMS}
+        reference_rows += baseline_scores(task, frames["railway"])
         meta = pd.concat(metadata[task], ignore_index=True)
         for candidate, reference in CONTRASTS:
             left, right = frames[reference], frames[candidate]
@@ -559,8 +623,60 @@ def run_final_arms(registration, registry, inputs_dir, output, distribution_pyth
             from result_plots import calibration_plot, risk_plot
             calibration_plot(calibration, output / "calibration.svg")
             risk_plot(risk, output / "risk.svg")
+    pd.DataFrame(reference_rows).to_csv(output / "references.csv", index=False)
+    previous = output.parent / PREVIOUS_EVALUATION
+    if (previous / "scores.csv").is_file() and (previous / "registration.json").is_file():
+        reproduction_check(registration, scores, json.loads((previous / "registration.json").read_text()),
+                           pd.read_csv(previous / "scores.csv")).to_csv(output / "reproduction.csv", index=False)
     (output / "completed.txt").write_text(datetime.now().isoformat(timespec="seconds") + "\n")
     shutil.rmtree(output / "_arms")
+
+
+def baseline_scores(task, scored):
+    """Class shares (severity) or the training mean (delay), fitted on the labelled rows of the 95 CV weeks and
+    scored on exactly the hold-out rows of the finalists (`scored`: the saved predictions of the railway-only
+    models, which hold the targets), with the same metric code. The baselines use no features, and nothing is
+    chosen with them (decision D22; in the second evaluation a separate script scored them after the run)."""
+    name, make_baseline = BASELINES[task]
+    target = TARGETS[task]
+    records = []
+    for prediction_time in PREDICTION_TIMES:
+        train = load_rows(prediction_time)
+        train = train[train[target].notna()]
+        model = make_baseline([], []).fit(pd.DataFrame(index=train.index), train[target])
+        rows = scored[scored["prediction_time"].eq(prediction_time)].reset_index(drop=True)
+        no_features = pd.DataFrame(index=rows.index)
+        prediction = class_probabilities(model, no_features) if task == "severity" else model.predict(no_features)
+        score, _ = score_fold(rows, prediction_time, 0, task, len(train), prediction)
+        records.append({"task": task, "model": name, **{key: value for key, value in score.items() if key != "fold"}})
+    return records
+
+
+def reproduction_check(registration, scores, previous_registration, previous_scores):
+    """The models of the four feature sets of the second evaluation, scored again: their scores next to those of
+    the second evaluation (step 11.11). `same_model` says whether the registered model is the same as then
+    (model, variant, columns and settings); where it is, the score should be the same too."""
+    def models(listed):
+        return {(spec["task"], spec["prediction_time"], arm_name(spec)):
+                {key: spec.get(key) for key in ("model", "step", "variant", "calendar", "features", "params",
+                                                "member_params")}
+                for spec in listed["finalists"]}
+    now, before = models(registration), models(previous_registration)
+    records = []
+    for key in before:
+        if key not in now:
+            continue
+        task, prediction_time, arm = key
+        metric = SCORE[task]
+
+        def score(table):
+            row = table[table["task"].eq(task) & table["prediction_time"].eq(prediction_time) & table["arm"].eq(arm)]
+            return float(row[metric].iloc[0])
+        second, third = score(previous_scores), score(scores)
+        records.append({"task": task, "prediction_time": prediction_time, "arm": arm, "metric": metric,
+                        "same_model": now[key] == before[key], "second_evaluation": second,
+                        "third_evaluation": third, "difference": third - second})
+    return pd.DataFrame(records)
 
 
 def main():

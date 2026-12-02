@@ -1,16 +1,21 @@
-"""Finalists with four feature sets for the second hold-out evaluation (finishing plan B6, decision D17).
+"""Finalists with eight feature sets for the third hold-out evaluation (modelling plan 11.10 and 11.11,
+decision D22); the file keeps its name from the four feature sets of the second evaluation (finishing
+plan B6, decision D17).
 
-Group decisions of 24 November 2026: only pipelines with CV results for all four feature sets are
-candidates; the registered weather versions of nested group selection (step 3.3) keep all their
-weather groups; the hold-out set compares five pairs.
+Group decisions of 24 and 30 November 2026: only pipelines with CV results for all eight feature sets
+are candidates; the registered weather versions of nested group selection (step 3.3) keep all their
+weather groups; the hold-out set compares 16 pairs and scores the two baselines.
 """
 import json
 
+import numpy as np
 import pandas as pd
 import pytest
 
 import run_final
-from data import PREDICTION_TIMES
+from data import PREDICTION_TIMES, TIME_COLUMN
+from experiment_specs import NEW_ARMS, Run
+from extreme_weather_columns import EXTREME_LOG, HEAT_LOG
 from features import WEATHER
 from forecast_columns import FORECAST
 from tuning import SCORE
@@ -31,14 +36,40 @@ def save_run(results, name, **config):
     pd.DataFrame({"prediction_time": ["1h"], "rmse_mean": [1.0]}).to_csv(out / "summary.csv", index=False)
 
 
-def test_candidates_need_all_four_arms(tmp_path):
-    for arm, (weather, forecast) in run_final.ARMS.items():
-        save_run(tmp_path, f"lightgbm_{arm}", weather=weather, forecast=forecast,
+def test_feature_sets_are_the_eight_of_the_plan_named_as_the_runs_name_them():
+    assert list(run_final.ARMS) == ["railway", "weather", "forecast", "weather_forecast", "heat",
+                                    "extreme_weather", "forecast_heat", "forecast_extreme_weather"]
+    for arm in run_final.ARMS:
+        assert Run("0.8", "lightgbm", **run_final.arm_flags(arm)).arm == arm
+        assert run_final.arm_name(run_final.arm_flags(arm)) == arm
+    # the four new feature sets are those of the Phase 11 runs
+    assert [run_final.arm_name(arm) for arm in NEW_ARMS] == list(run_final.ARMS)[4:]
+    assert run_final.arm_weather_columns("forecast_heat") == {*FORECAST, HEAT_LOG}
+    assert run_final.arm_weather_columns("extreme_weather") == {EXTREME_LOG}
+
+
+def test_the_sixteen_comparisons_of_the_third_evaluation():
+    contrasts = run_final.CONTRASTS
+    assert len(contrasts) == len(set(contrasts)) == 16
+    assert all(candidate in run_final.ARMS and reference in run_final.ARMS for candidate, reference in contrasts)
+    # the five of the second evaluation come first and keep their order (and so their file names)
+    assert contrasts[:5] == (("weather", "railway"), ("forecast", "railway"), ("forecast", "weather"),
+                             ("weather_forecast", "weather"), ("weather_forecast", "forecast"))
+    # the eleven of Phase 11 are the comparisons of the CV runs (phase11_comparisons.py)
+    import phase11_comparisons
+    assert {f"{candidate}_vs_{reference}" for candidate, reference in contrasts[5:]} == set(
+        phase11_comparisons.CONTRASTS)
+
+
+def test_candidates_need_all_eight_arms(tmp_path):
+    for arm in run_final.ARMS:
+        save_run(tmp_path, f"lightgbm_{arm}", **run_final.arm_flags(arm), features={"1h": arm_features(arm)})
+    for arm in ("railway", "weather", "forecast", "weather_forecast"):  # a pipeline without the Phase 11 runs
+        save_run(tmp_path, f"xgboost_{arm}", model="xgboost", **run_final.arm_flags(arm),
                  features={"1h": arm_features(arm)})
-    for arm in ("railway", "weather"):  # XGBoost with nested tuning has no forecast runs (step 10.9)
-        weather, forecast = run_final.ARMS[arm]
-        save_run(tmp_path, f"xgboost_{arm}", model="xgboost", weather=weather, forecast=forecast,
-                 features={"1h": arm_features(arm)})
+    # all weather together (step 11.5) is no feature set of the registration and must not unmatch the pipeline
+    save_run(tmp_path, "lightgbm_all", weather=True, forecast=True, heat=True, extreme_weather=True,
+             features={"1h": RAILWAY})
     pairs = run_final.matched_candidates(tmp_path)
     assert len(pairs) == 1
     assert {arm: config["model"] for arm, (_, config, _) in pairs[0].items()} == dict.fromkeys(
@@ -51,6 +82,9 @@ def test_old_runs_without_forecast_key_are_railway_or_weather():
     assert run_final.arm_name({"weather": False}) == "railway"
     assert run_final.arm_name({"weather": True}) == "weather"
     assert run_final.arm_name({"weather": True, "forecast": True}) == "weather_forecast"
+    assert run_final.arm_name({"weather": False, "forecast": True, "heat": True}) == "forecast_heat"
+    all_weather = {"weather": True, "forecast": True, "heat": True, "extreme_weather": True}
+    assert run_final.arm_name(all_weather) not in run_final.ARMS
 
 
 def test_weather_stage_search_key_does_not_unmatch_the_pipeline():
@@ -84,24 +118,33 @@ def test_weather_variant_columns_follow_the_weather_stage():
     assert set(WEATHER) <= both and set(FORECAST) - both and both < run_final.arm_weather_columns("weather_forecast")
     with pytest.raises(ValueError, match="unknown weather variant"):
         run_final.weather_variant_columns("weather", "1h", "drop_forecast_wind")
+    # heat or extreme weather alone: one weather group, so the step keeps it or drops it (step 11.3)
+    assert run_final.weather_variant_columns("heat", "1h", "all_weather") == {HEAT_LOG}
+    assert run_final.weather_variant_columns("extreme_weather", "24h", "no_weather") == set()
+    with pytest.raises(ValueError, match="unknown weather variant"):
+        run_final.weather_variant_columns("heat", "1h", "drop_heat")
+    # a forecast combination has five groups: the four forecast groups and the column
+    assert run_final.weather_variant_columns("forecast_heat", "1h", "drop_heat") == set(FORECAST)
+    left = run_final.weather_variant_columns("forecast_extreme_weather", "1h", "drop_forecast_wind")
+    assert EXTREME_LOG in left and left < {*FORECAST, EXTREME_LOG}
 
 
 def save_scored_run(results, model, task, arm, score, *, features=None, n_configs=20):
-    weather, forecast = run_final.ARMS[arm]
+    flags = run_final.arm_flags(arm)
     search = {"n_configs": n_configs, "selection": "inner mean"}
-    if weather or forecast:
+    if any(flags.values()):
         search["weather_selection"] = "all, none or one group dropped"  # the weather selection step of step 0.8
     out = results / f"advanced_0_8_{model}_{arm}" / "20261124-000000"
     out.mkdir(parents=True)
     config = {"step": "0.8", "model": model, "task": task, "evaluation": "nested", "variant": "auto_groups",
-              "weather": weather, "forecast": forecast, "search": search,
+              **flags, "search": search,
               "features": {pt: features or arm_features(arm) for pt in PREDICTION_TIMES}}
     (out / "config.json").write_text(json.dumps(config))
     pd.DataFrame({"prediction_time": PREDICTION_TIMES, f"{SCORE[task]}_mean": score}).to_csv(
         out / "summary.csv", index=False)
 
 
-def test_choose_finalists_ranks_matched_four_arm_pipelines_by_railway_score(tmp_path):
+def test_choose_finalists_ranks_matched_eight_arm_pipelines_by_railway_score(tmp_path):
     def pipeline(model, task, railway_score, **overrides):
         for arm in run_final.ARMS:
             save_scored_run(tmp_path, model, task, arm, railway_score if arm == "railway" else 0.0,
@@ -109,8 +152,10 @@ def test_choose_finalists_ranks_matched_four_arm_pipelines_by_railway_score(tmp_
     pipeline("lightgbm", "delay", 2.0)  # weather selection step recorded with weather only
     pipeline("xgboost", "delay", 3.0)
     pipeline("extra_trees", "delay", 1.0, forecast={"features": arm_features("weather")})  # wrong columns
-    for arm in ("railway", "weather", "weather_forecast"):  # no forecast feature set: not a candidate
-        save_scored_run(tmp_path, "catboost", "delay", arm, 0.5)
+    for arm in run_final.ARMS:  # no forecast feature set: not a candidate
+        if arm != "forecast":
+            save_scored_run(tmp_path, "catboost", "delay", arm, 0.5)
+    pipeline("random_forest", "delay", 0.2, heat={"features": arm_features("railway")})  # heat column missing
     pipeline("lightgbm_classifier", "severity", 0.4)
     pipeline("xgboost_classifier", "severity", 0.3, forecast={"n_configs": 8})  # different budget
     chosen = {(task, pt): {arm: config["model"] for arm, (_, config, _) in pair.items()}
@@ -124,8 +169,8 @@ def registration(edit=None):
     finalists = []
     for task in SCORE:
         for pt in PREDICTION_TIMES:
-            for arm, (weather, forecast) in run_final.ARMS.items():
-                spec = {"task": task, "prediction_time": pt, "weather": weather, "forecast": forecast,
+            for arm in run_final.ARMS:
+                spec = {"task": task, "prediction_time": pt, **run_final.arm_flags(arm),
                         "model": "lightgbm", "step": "0.8", "variant": "all_groups", "calendar": None,
                         "features": arm_features(arm), "tuning_policy": {"method": "five CV week folds",
                                                                           "config_id": len(finalists)}}
@@ -135,12 +180,32 @@ def registration(edit=None):
     return {"finalists": finalists}
 
 
-def test_registry_has_four_matched_arms_per_slot():
+def test_registry_has_eight_matched_arms_per_slot():
     run_final.validate_registry(registration())
-    missing = registration()
-    missing["finalists"] = [spec for spec in missing["finalists"] if not spec["forecast"]]
-    with pytest.raises(ValueError, match="all four feature sets"):
-        run_final.validate_registry(missing)
+    assert len(registration()["finalists"]) == 80
+    for dropped in ("forecast", "heat", "extreme_weather"):
+        missing = registration()
+        missing["finalists"] = [spec for spec in missing["finalists"] if not spec[dropped]]
+        with pytest.raises(ValueError, match="all eight feature sets"):
+            run_final.validate_registry(missing)
+    # a registration of the second evaluation (four feature sets, no heat keys) is refused
+    old = registration()
+    old["finalists"] = [{key: value for key, value in spec.items() if key not in ("heat", "extreme_weather")}
+                        for spec in old["finalists"] if not spec["heat"] and not spec["extreme_weather"]]
+    with pytest.raises(ValueError, match="all eight feature sets"):
+        run_final.validate_registry(old)
+
+    def without_column(spec, arm):
+        if arm == "heat" and spec["prediction_time"] == "6h":
+            spec["features"] = arm_features("railway")  # the heat column is missing without a recorded reason
+    with pytest.raises(ValueError, match="unmatched heat comparison"):
+        run_final.validate_registry(registration(without_column))
+
+    def dropped_by_the_selection_step(spec, arm):
+        without_column(spec, arm)
+        if arm == "heat" and spec["prediction_time"] == "6h":
+            spec["weather_variant"] = "no_weather"
+    run_final.validate_registry(registration(dropped_by_the_selection_step))
 
     def other_model(spec, arm):
         if arm == "forecast" and spec["prediction_time"] == "1h":
@@ -165,6 +230,8 @@ def test_registry_allows_fewer_weather_columns_only_as_the_weather_stage_recorde
 def test_registration_runs_the_weather_stage_in_weather_arms_only(tmp_path, monkeypatch):
     (tmp_path / "PLAN.md").write_text("All development steps are complete.")
     monkeypatch.setattr(run_final, "HERE", tmp_path)
+    monkeypatch.setattr(run_final, "extreme_weather_audit", lambda inputs: None)
+    monkeypatch.setattr(run_final, "validate_registry", lambda registration: None)  # one slot only here
     monkeypatch.setattr(run_final, "git_commit", lambda: "test-revision")
     monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "test"})
     monkeypatch.setattr(run_final, "evaluation_fingerprints", lambda *args, **kwargs: {"cv": "frozen"})
@@ -172,18 +239,17 @@ def test_registration_runs_the_weather_stage_in_weather_arms_only(tmp_path, monk
         "params": {}, "tuning_policy": {"method": "test CV"}})
     loaded = []
     monkeypatch.setattr(run_final, "load_advanced_rows",
-                        lambda pt, **options: loaded.append((options.get("weather", False),
-                                                             options.get("forecast", False))))
+                        lambda pt, **options: loaded.append(run_final.arm_name(options)))
     screened = []
 
     def select(rows, pt, task, variants, configs, splits):
         screened.append(list(variants))
-        return "all_groups" if "all_groups" in variants else "drop_temperature" if "drop_temperature" in variants \
-            else "drop_forecast_wind"
+        return next((choice for choice in ("all_groups", "drop_temperature", "drop_forecast_wind")
+                     if choice in variants), "no_weather")
     monkeypatch.setattr(run_final, "select_feature_variant", select)
     pair = {}
-    for arm, (weather, forecast) in run_final.ARMS.items():
-        config = {"model": "lightgbm", "task": "delay", "weather": weather, "forecast": forecast,
+    for arm in run_final.ARMS:
+        config = {"model": "lightgbm", "task": "delay", **run_final.arm_flags(arm),
                   "step": "0.8", "variant": "auto_groups", "features": {"1h": arm_features(arm)}}
         scores = pd.DataFrame({"rmse_mean": [1.0]}, index=pd.Index(["1h"], name="prediction_time"))
         pair[arm] = (tmp_path / "results" / arm, config, scores)
@@ -191,12 +257,20 @@ def test_registration_runs_the_weather_stage_in_weather_arms_only(tmp_path, monk
     registry = tmp_path / "finalists.json"
     run_final.register(tmp_path / "results", tmp_path, registry)
 
-    assert loaded == [(False, False), (True, False), (False, True), (True, True)]
+    # the railway groups are chosen on the railway-only rows, then each weather version loads its own rows
+    assert loaded == list(run_final.ARMS)
     assert screened[0][0] == "base" and "all_groups" in screened[0]  # railway candidates, railway-only feature set
     assert all(variants[:2] == ["all_weather", "no_weather"] for variants in screened[1:])
+    # heat or extreme weather alone: keep the column or drop it, nothing else
+    assert screened[4] == screened[5] == ["all_weather", "no_weather"]
+    assert "drop_heat" in screened[6] and "drop_extreme_weather" in screened[7]
     finalists = json.loads(registry.read_text())["finalists"]
+    assert [run_final.arm_name(spec) for spec in finalists] == list(run_final.ARMS)
     assert [spec.get("weather_variant") for spec in finalists] == [
-        None, "drop_temperature", "drop_forecast_wind", "drop_temperature"]
+        None, "drop_temperature", "drop_forecast_wind", "drop_temperature", "no_weather", "no_weather",
+        "drop_forecast_wind", "drop_forecast_wind"]
+    assert HEAT_LOG not in finalists[4]["features"]["numeric"]  # dropped by the selection step
+    assert HEAT_LOG in finalists[6]["features"]["numeric"]
     assert {spec["variant"] for spec in finalists} == {"all_groups"}
     weather = finalists[1]["features"]["numeric"]
     assert not any("temp" in column for column in weather if column in WEATHER)
@@ -212,7 +286,7 @@ def test_fingerprints_include_forecast_inputs_when_registered(tmp_path, monkeypa
     assert not any("forecast" in name for name in names)
 
 
-def test_holdout_scoring_writes_five_contrasts(tmp_path, monkeypatch):
+def test_holdout_scoring_writes_sixteen_contrasts_and_the_baselines(tmp_path, monkeypatch):
     finalists = registration()["finalists"]
     for index, spec in enumerate(finalists):
         arm = tmp_path / "_arms" / str(index)
@@ -231,12 +305,19 @@ def test_holdout_scoring_writes_five_contrasts(tmp_path, monkeypatch):
     monkeypatch.setattr(run_final, "paired_error_table", lambda *args, **kwargs: pd.DataFrame({"n": [1]}))
     monkeypatch.setattr(run_final, "calibration_reliability", lambda frame: pd.DataFrame({"bin": [0]}))
     monkeypatch.setattr(run_final, "example_risk_trajectories", lambda frame: pd.DataFrame({"journey": [0]}))
+    baselines = []
+    monkeypatch.setattr(run_final, "baseline_scores", lambda task, scored: baselines.append(
+        (task, scored["arm"].iloc[0])) or [{"task": task, "model": "baseline"}])
     import result_plots
     monkeypatch.setattr(result_plots, "calibration_plot", lambda tables, path: path.write_text(",".join(tables)))
     monkeypatch.setattr(result_plots, "risk_plot", lambda tables, path: path.write_text(",".join(tables)))
     run_final.run_final_arms({"finalists": finalists}, tmp_path / "registry.json", tmp_path, tmp_path, None)
 
     assert pairs == [(task, *contrast) for task in SCORE for contrast in run_final.CONTRASTS]
+    assert len(pairs) == 32
+    assert baselines == [(task, "railway") for task in SCORE]  # scored on the rows of the railway-only models
+    assert pd.read_csv(tmp_path / "references.csv")["task"].tolist() == list(SCORE)
+    assert not (tmp_path / "reproduction.csv").exists()  # no second evaluation next to this folder
     for task in SCORE:
         assert (tmp_path / f"{task}_weather.csv").is_file()  # first-evaluation name kept
         assert (tmp_path / f"{task}_errors.csv").is_file()
@@ -248,3 +329,92 @@ def test_holdout_scoring_writes_five_contrasts(tmp_path, monkeypatch):
     assert (tmp_path / "calibration.svg").read_text() == ",".join(run_final.ARMS)
     scores = pd.read_csv(tmp_path / "scores.csv")
     assert scores.groupby("arm").size().to_dict() == dict.fromkeys(run_final.ARMS, 2 * len(PREDICTION_TIMES))
+
+
+def test_registration_waits_for_the_steps_of_the_final_round(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_final, "HERE", tmp_path)
+    monkeypatch.setattr(run_final, "extreme_weather_audit", lambda inputs: (_ for _ in ()).throw(
+        PermissionError("reached the audit of the inputs")))
+    rows = {"3.1": "done", "10.7": "todo", "11.8": "todo", "11.9": "running", "11.10": "todo", "11.11": "todo"}
+
+    def plan(**status):
+        (tmp_path / "PLAN.md").write_text("\n".join(
+            f"| {step} | **Step:** text | S | {state} |" for step, state in {**rows, **status}.items()))
+    plan()
+    with pytest.raises(PermissionError, match="finish the CV plan before registering finalists: 11.8, 11.9"):
+        run_final.register(tmp_path, tmp_path, tmp_path / "finalists.json")
+    plan(**{"3.1": "todo", "11.8": "done", "11.9": "done"})
+    with pytest.raises(PermissionError, match="finish the CV plan before registering finalists: 3.1$"):
+        run_final.register(tmp_path, tmp_path, tmp_path / "finalists.json")
+    # 10.7 (analysis on the predictions), 11.10 and 11.11 come after the registration and do not block it
+    plan(**{"11.8": "done", "11.9": "done"})
+    with pytest.raises(PermissionError, match="reached the audit of the inputs"):
+        run_final.register(tmp_path, tmp_path, tmp_path / "finalists.json")
+
+
+def test_registration_needs_the_cv_columns_built_with_the_committed_weights(tmp_path, monkeypatch):
+    weights = tmp_path / "extreme_weather_weights.json"
+    weights.write_text("weights")
+    monkeypatch.setattr(run_final, "EXTREME_WEIGHTS", weights)
+    with pytest.raises(PermissionError, match="build the heat and extreme-weather CV inputs first"):
+        run_final.extreme_weather_audit(tmp_path)
+    columns = tmp_path / "extreme_weather_cv.parquet"
+    columns.write_bytes(b"columns")
+    audit = {"weights_sha256": run_final.checksum(b"weights"), "output_sha256": run_final.checksum(b"columns")}
+    (tmp_path / "extreme_weather_cv_audit.json").write_text(json.dumps(audit))
+    run_final.extreme_weather_audit(tmp_path)
+    weights.write_text("other weights")
+    with pytest.raises(PermissionError, match="is not the weights file"):
+        run_final.extreme_weather_audit(tmp_path)
+    weights.write_text("weights")
+    columns.write_bytes(b"other columns")
+    with pytest.raises(PermissionError, match="is not the column file"):
+        run_final.extreme_weather_audit(tmp_path)
+
+
+def test_baselines_use_the_cv_labels_only_and_the_rows_of_the_finalists(monkeypatch):
+    train = pd.DataFrame({"arrival_delay_min": [10.0, 30.0, None],
+                          "severity_class": ["normal", "minor", "canceled"]})
+    monkeypatch.setattr(run_final, "load_rows", lambda prediction_time: train)
+    from cv import PROBA_COLUMNS
+    from metrics import CLASSES
+    scored = pd.DataFrame({"journey_id": range(2 * len(PREDICTION_TIMES)),
+                           TIME_COLUMN: pd.Timestamp("2026-01-05 10:00"),
+                           "prediction_time": [pt for pt in PREDICTION_TIMES for _ in range(2)],
+                           "arrival_delay_min": [20.0, 24.0] * len(PREDICTION_TIMES),
+                           "predicted_delay": 0.0})
+    delay = run_final.baseline_scores("delay", scored)
+    assert [row["model"] for row in delay] == ["training_mean"] * len(PREDICTION_TIMES)
+    # the training mean of the two completed CV journeys is 20: errors 0 and 4
+    assert all(row["rmse"] == pytest.approx(8 ** 0.5) and row["train_rows"] == 2 and row["validation_rows"] == 2
+               for row in delay)
+    labels = pd.DataFrame({"severity_class": list(CLASSES) * 5})
+    monkeypatch.setattr(run_final, "load_rows", lambda prediction_time: labels)
+    scored = scored.drop(columns=["arrival_delay_min", "predicted_delay"]).assign(severity_class=CLASSES[0])
+    scored[PROBA_COLUMNS] = 0.25
+    severity = run_final.baseline_scores("severity", scored)
+    assert all(row["model"] == "class_shares" and row["log_loss"] == pytest.approx(-np.log(1 / len(CLASSES)))
+               for row in severity)
+
+
+def test_reproduction_check_compares_the_four_earlier_feature_sets():
+    def listed(params, arms):
+        return {"finalists": [{"task": "delay", "prediction_time": "24h", **run_final.arm_flags(arm),
+                               "model": "lightgbm", "step": "0.8", "variant": "all_groups", "calendar": None,
+                               "features": arm_features(arm), "params": params.get(arm, {"n": 1})}
+                              for arm in arms]}
+
+    def scores(values):
+        return pd.DataFrame({"task": "delay", "prediction_time": "24h", "arm": list(values),
+                             "rmse": list(values.values())})
+    earlier = list(run_final.ARMS)[:4]
+    before = listed({}, earlier)
+    for spec in before["finalists"]:  # the second registration has no heat keys
+        del spec["heat"], spec["extreme_weather"]
+    now = listed({"forecast": {"n": 2}}, run_final.ARMS)
+    table = run_final.reproduction_check(
+        now, scores(dict.fromkeys(run_final.ARMS, 25.0) | {"weather": 25.5}), before,
+        scores(dict.fromkeys(earlier, 25.0)))
+    assert table["arm"].tolist() == earlier
+    assert table["same_model"].tolist() == [True, True, False, True]
+    assert table["difference"].tolist() == pytest.approx([0.0, 0.5, 0.0, 0.0])

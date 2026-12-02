@@ -304,13 +304,15 @@ def test_parallel_registration_preserves_arm_order_and_serial_result(tmp_path, m
     monkeypatch.setattr(run_final, "git_commit", lambda: "test-revision")
     monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "test"})
     monkeypatch.setattr(run_final, "evaluation_fingerprints", lambda *args, **kwargs: {"cv": "frozen"})
+    monkeypatch.setattr(run_final, "extreme_weather_audit", lambda inputs: None)
+    monkeypatch.setattr(run_final, "validate_registry", lambda registration: None)  # two slots only here
     results = tmp_path / "results"
     pairs = []
     for task, model, metric in (("delay", "lightgbm", "rmse_mean"),
                                  ("severity", "lightgbm_classifier", "log_loss_mean")):
         pair = {}
-        for arm, (weather, forecast) in run_final.ARMS.items():
-            config = {"model": model, "task": task, "weather": weather, "forecast": forecast, "step": "0.8",
+        for arm in run_final.ARMS:
+            config = {"model": model, "task": task, **run_final.arm_flags(arm), "step": "0.8",
                       "features": {"24h": {"numeric": ["example"], "categorical": []}}}
             scores = pd.DataFrame({metric: [1.0]}, index=pd.Index(["24h"], name="prediction_time"))
             pair[arm] = (results / f"{model}_{arm}", config, scores)
@@ -342,7 +344,7 @@ def test_parallel_registration_preserves_arm_order_and_serial_result(tmp_path, m
     serial, parallel = tmp_path / "serial.json", tmp_path / "parallel.json"
     run_final.register(results, tmp_path, serial)
     run_final.register(results, tmp_path, parallel, jobs=2)
-    assert workers == [2]
+    assert workers == [2, 2]  # the selection by task and prediction time, then the tuning of each model
     assert serial.read_bytes() == parallel.read_bytes()
     registered = json.loads(parallel.read_text())
     assert registered["development_fingerprints"] == {"cv": "frozen"}

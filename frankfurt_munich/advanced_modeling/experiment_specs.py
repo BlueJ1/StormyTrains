@@ -7,6 +7,7 @@ import _paths  # noqa: F401  shared modelling code and dataset builders
 from corridor_transfer import METHODS as CORRIDOR_METHODS
 from experiment_models import (CATBOOST, DISTRIBUTION_CLASSIFIERS, DISTRIBUTIONS, EBM, LIGHTGBM, LINEAR, NEURAL,
                                RANDOM_FOREST, SVR, TABM, XGBOOST)
+from feature_impact import ALL_WEATHER as IMPACT_ARM, MODELS as IMPACT_MODELS, STEP as IMPACT_STEP, variants as impact_variants
 from features import CURRENT_DELAY_TIMES, PHASE2_GROUPS, feature_columns, feature_groups
 from group_selection import ablations
 from representations import route_representation
@@ -122,6 +123,15 @@ def phase11_runs(step: str):
                     yield replace(run, **arm)
     else:
         raise ValueError(f"step {step} has no Phase 11 runs")
+
+
+def impact_runs():
+    """The runs of step 11.8 (impact of every feature): the full set with all weather, timetable-only, and each
+    column added to timetable-only or dropped from the full set, for the linear models and LightGBM with a
+    fixed configuration (feature_impact.py). Kept apart from registered_runs, like the runs of Phase 11."""
+    for model in IMPACT_MODELS:
+        for variant in impact_variants():
+            yield Run(IMPACT_STEP, model, variant=variant, **IMPACT_ARM)
 
 
 def registered_runs(step: str):

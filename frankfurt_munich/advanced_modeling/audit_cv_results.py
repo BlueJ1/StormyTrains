@@ -55,7 +55,8 @@ from data import PREDICTION_TIMES, load_rows
 from experiment_models import MODELS, NEURAL, TABM, configuration_source, flat_choices, tabm_candidates
 from experiment_specs import (ARMS, AUTO_VARIANTS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, NESTED_VARIANT_MODELS,
                               PHASE11_ARMS, PHASE11_STEPS, SOURCES, VARIANTS, average_members, fitted_members,
-                              phase11_runs, registered_runs)
+                              impact_runs, phase11_runs, registered_runs)
+from feature_impact import STEP as IMPACT_STEP, variant_columns
 from features import CURRENT_DELAY_TIMES
 from metrics import class_log_loss, rmse
 from tuning import sample_configs
@@ -129,6 +130,8 @@ def candidates(run):
 
 def horizons(run):
     """The prediction times a run covers: all five, or 1 h, 20 min and 0 min for a design that needs the current delay."""
+    if run.step == IMPACT_STEP:  # a column of the current-delay group exists from 1 h on only (step 11.8)
+        return [pt for pt in PREDICTION_TIMES if variant_columns(run.variant, pt) is not None]
     # the current-delay group exists only at 1h, 20min and 0min, so its group ablations (step 3.1) cover only those
     late = (run.step in LATE_STEPS or run.variant in LATE_VARIANTS
             or (run.step == "3.1" and run.variant in ("add_delay", "drop_delay")))
@@ -330,10 +333,17 @@ def main():
                         help="audit only these feature sets (default: railway only and observed weather; "
                              "with --phase11, all)")
     parser.add_argument("--phase11", action="store_true", help="audit the runs of Phase 11 instead (D21)")
+    parser.add_argument("--impact", action="store_true",
+                        help="audit the runs of step 11.8 instead (impact of every feature), with the check of the "
+                             "saved configuration that --phase11 makes")
     parser.add_argument("--accept-b17-dirty-flag", action="store_true",
                         help=f"forecast CV runs (finishing plan B17) only: accept '{B17_COMMIT[:7]} (uncommitted changes)' on them")
     args = parser.parse_args()
-    if args.phase11:
+    if args.impact:
+        if args.phase11 or args.arm:
+            parser.error("--impact audits all runs of step 11.8, without --phase11 or --arm")
+        arms = list(impact_runs())
+    elif args.phase11:
         arms = [run for step in PHASE11_STEPS if step in args.steps for run in phase11_runs(step)
                 if not args.arm or run.arm in args.arm]
     else:
@@ -342,7 +352,8 @@ def main():
         parser.error("no run matches the selection (--steps, --arm, --phase11)")
     failed = 0
     for run in arms:
-        out, problems = audit(run, args.commit, args.results_dir, args.accept_b17_dirty_flag, args.phase11)
+        out, problems = audit(run, args.commit, args.results_dir, args.accept_b17_dirty_flag,
+                              args.phase11 or args.impact)
         if problems:
             failed += 1
             print(f"FAIL {run.name}: {'; '.join(problems)}")
