@@ -683,8 +683,8 @@ def previous_evaluation(results_dir, registration):
     scores = archive["scores"]
     for spec, (task, prediction_time, arm) in zip(finalists, keys):
         columns = spec.get("features")
-        if not isinstance(columns, dict) or not all(isinstance(columns.get(kind), list)
-                                                    for kind in ("numeric", "categorical")):
+        if (not isinstance(columns, dict) or not {"numeric", "categorical"} <= set(columns)
+                or not all(isinstance(names, list) for names in columns.values())):
             raise PermissionError(f"the second evaluation does not list the columns of {task}, {prediction_time}, {arm}")
         rows = scores[scores["task"].eq(task) & scores["prediction_time"].eq(prediction_time)
                       & scores["arm"].eq(arm)]

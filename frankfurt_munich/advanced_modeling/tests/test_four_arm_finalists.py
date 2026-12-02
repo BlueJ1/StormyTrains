@@ -592,6 +592,11 @@ def test_the_second_evaluation_is_checked_before_any_model_is_scored(tmp_path):
     (archive / "registration.json").write_text(json.dumps({"finalists": numeric_only}))
     with pytest.raises(PermissionError, match="does not list the columns of"):
         run_final.previous_evaluation(tmp_path, registration())
+    not_a_list = [{**spec, "features": {**spec["features"], "unused": None}} if index == 5 else spec
+                  for index, spec in enumerate(complete["finalists"])]
+    (archive / "registration.json").write_text(json.dumps({"finalists": not_a_list}))
+    with pytest.raises(PermissionError, match="does not list the columns of"):
+        run_final.previous_evaluation(tmp_path, registration())
     (archive / "registration.json").write_text(json.dumps(complete))
     (archive / "provenance.json").unlink()
     with pytest.raises(PermissionError, match="the files of the second evaluation are missing"):
