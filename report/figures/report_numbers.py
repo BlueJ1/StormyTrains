@@ -24,7 +24,7 @@ TIME_TEX = {"24h": "24~h", "6h": "6~h", "1h": "1~h", "20min": "20~min", "0min": 
 SHORT = {"weather": "Observations", "forecast": "Forecasts", "weather_forecast": "Obs.\\ + forecasts", "heat": "Heat",
          "extreme_weather": "Extreme weather", "forecast_heat": "Forecasts + heat",
          "forecast_extreme_weather": "Forecasts + extreme"}
-ROW_ORDER = ["linear", "random_forest", "svr", "xgboost", "lightgbm", "xgboost_reused", "lightgbm_reused", "mlp",
+ROW_ORDER = ["linear", "random_forest", "svr", "xgboost", "lightgbm", "mlp",
              "multitask", "tabm", "xgboost_selection", "lightgbm_selection"]
 
 

@@ -29,7 +29,7 @@ Every `TODO` in `main.tex` is something the group has to decide, check or fill i
 
 ## Where the numbers come from
 
-The sections "Model Choices", "Experimental Setup" and "Model and Feature Selection" use the final CV runs (modelling plan, Phase 11) and the third hold-out evaluation of 2 December 2026. The two-stage models and the ensembles are left out of the report for now (3 December 2026), so its counts cover 12 model variants for delay and 11 for severity. The other sections are still to be written or revised.
+The sections "Model Choices", "Experimental Setup" and "Model and Feature Selection" use the final CV runs (modelling plan, Phase 11) and the third hold-out evaluation of 2 December 2026. The two-stage models, the ensembles and LightGBM and XGBoost with a reused configuration are left out of the report (3 December 2026), so its counts cover 10 model variants for delay and 9 for severity. Only the feature-removal experiment (Fig. 2) uses a reused configuration, which the report calls a fixed configuration. The other sections are still to be written or revised.
 
 Paths are relative to `frankfurt_munich/advanced_modeling/`.
 

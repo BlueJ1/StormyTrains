@@ -6,7 +6,7 @@ Run from the repository root:
 
 Fig. 1 (fig_scores.pdf): cross-validation (CV) score at each prediction time, railway features only.
 Fig. 2 (fig_impact.pdf): rise of the CV error when a feature, or a weather group, is removed from the
-    full feature set (LightGBM with a reused configuration).
+    full feature set (LightGBM with a fixed configuration, reused from an earlier search).
 Fig. 3 (fig_feature_sets.pdf): CV score with each weather feature set minus the score with railway
     features only, one mark per model variant and prediction time.
 Fig. 4 (fig_holdout.pdf): hold-out score of the model registered with each weather feature set minus
@@ -51,12 +51,11 @@ FEATURE_SETS = {
 ALL_WEATHER = "weather_forecast_heat_extreme_weather"
 
 # The model variants of the report: key, label, run-folder stem for delay and for severity, and whether
-# the variant selects its feature groups (the others use the basic railway features). Two-stage models
-# and ensembles are left out of the report for now.
+# the variant selects its feature groups (the others use the basic railway features). Two-stage models,
+# ensembles and LightGBM and XGBoost with a configuration reused from an earlier search are left out of the
+# report. Only Fig. 2 uses such a model (the report calls it LightGBM with a fixed configuration).
 VARIANTS = [
     ("linear", "Linear / logistic regression", "0_7_linear_regression", "0_7_logistic_regression", False),
-    ("lightgbm_reused", "LightGBM, reused configuration", "0_7_lightgbm", "0_7_lightgbm_classifier", False),
-    ("xgboost_reused", "XGBoost, reused configuration", "0_7_xgboost", "0_7_xgboost_classifier", False),
     ("random_forest", "Random forest", "0_8_random_forest", "0_8_random_forest_classifier", False),
     ("svr", "SVR", "0_8_svr", None, False),
     ("xgboost", "XGBoost, tuned", "0_8_xgboost", "0_8_xgboost_classifier", False),
