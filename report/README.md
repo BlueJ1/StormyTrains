@@ -9,13 +9,15 @@ First draft of the final report (10 November 2026). Deadline: 11 January 2027. R
 | `main.tex` | The draft, in the course LaTeX conference template (Canvas, Templates page: `conference_101719.tex`) |
 | `IEEEtran.cls` | The class file from the course template (V1.8b), so the build does not depend on the installed version |
 | `references.bib` | BibTeX entries. Entries marked `CHECK` have not been compared with the publication |
-| `figures/make_figures.py` | Draws both figures from the committed result files; fits no model and computes no new score |
-| `figures/fig_scores.pdf`, `figures/fig_weather.pdf` | Fig. 1 and Fig. 2 |
+| `figures/make_figures.py` | Draws the four figures from the committed result files; fits no model and computes no new score |
+| `figures/report_numbers.py` | Prints the rows of Tables I to V and the counts quoted in "Model and Feature Selection", from the same files |
+| `figures/fig_scores.pdf`, `fig_impact.pdf`, `fig_feature_sets.pdf`, `fig_holdout.pdf` | Fig. 1 to Fig. 4 |
 
 ## Build
 
 ```bash
 .venv/bin/python report/figures/make_figures.py
+.venv/bin/python report/figures/report_numbers.py   # to check the tables against the result files
 cd report && latexmk -pdf main.tex
 ```
 
@@ -27,19 +29,15 @@ Every `\todo{...}` in `main.tex` is something the group has to decide, check or 
 
 ## Where the numbers come from
 
-Every number in the draft is from before the corrections decided on 12 November 2026 (`../FINISHING_PLAN.md`, Q1 and Q2). They are replaced after the CV rerun on the corrected inputs (B4) and the second hold-out evaluation (B6). The first models of 15–31 October are not mentioned in the report (Q9).
+The sections "Model Choices", "Experimental Setup" and "Model and Feature Selection" use the final CV runs (modelling plan, Phase 11) and the third hold-out evaluation of 2 December 2026. The two-stage models and the ensembles are left out of the report for now (3 December 2026), so its counts cover 12 model variants for delay and 11 for severity. The other sections are still to be written or revised.
 
-Paths are relative to `frankfurt_munich/`.
+Paths are relative to `frankfurt_munich/advanced_modeling/`.
 
 | In the report | Source |
 |---|---|
-| Journey counts, weeks, folds, class shares, delay summary, cancellation announcement times | `README.md` (from `audit.json`, `build_audit.json`, `change_check.json`); recomputed from the parquet files in the review of 10 November 2026 |
-| Table I, rows and cancelled share | `README.md`, "When cancellations were issued" |
-| Table I, delay in final records | `README.md`, "current_delay" (share of prediction rows with a value) |
-| Table I, delay in archive | `advanced_modeling/README.md`, input coverage table |
-| Table II and Fig. 1, CV rows | `advanced_modeling/results/advanced_0_7_*` (baselines, logistic and linear regression) and `advanced_0_8_lightgbm*` (LightGBM with nested tuning, on base inputs and on automatically chosen feature groups, `auto_groups`), latest run of each, `summary.csv` |
-| Table II, hold-out rows | `advanced_modeling/results/advanced_holdout/scores.csv` |
-| Table III and Fig. 2 | `advanced_modeling/results/advanced_holdout/severity_weather.csv`, `delay_weather.csv` |
-| Feature-group, model-family and ensemble counts | `advanced_modeling/PLAN.md`, result lines of Phases 1 to 8 |
-| Errors by class, risk example | `advanced_modeling/results/advanced_holdout/delay_errors.csv`, `risk_railway.csv` |
-| Forecast comparisons (CV), forecast inputs and availability | `advanced_modeling/README.md` (table of the forecast CV runs, B17; all pairs in `results/forecast_arm_comparisons.csv`, linear models and boosters, without excluded rows); `forecast_weather_GFS/README.md`. These numbers are from the corrected inputs (24 November 2026) |
+| Fig. 1, Tables I and II (CV scores, model variants against tuned LightGBM) | `fold_metrics.csv` of the latest run of each experiment under `results/` |
+| Table III (choices of the selection step) | `search_results.csv` of the runs with automatically chosen feature groups (`*_auto_groups`) |
+| Fig. 2 and the single-feature statements | `results/feature_impact.csv` (modelling plan, step 11.8) |
+| Fig. 3 and Table IV (weather feature sets against railway only) | `fold_metrics.csv`, as for Table I |
+| Fig. 4, Table V and the hold-out counts | `results/advanced_holdout/` (`scores.csv`, `references.csv` and the comparison files); the counts over all 160 intervals are in `README.md`, "Third hold-out evaluation" |
+| The earlier screen of railway feature groups (17 of 20) | `README.md`, "Outcome" |
