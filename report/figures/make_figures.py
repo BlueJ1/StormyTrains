@@ -36,7 +36,7 @@ TIME_LABELS = {"24h": "24 h", "6h": "6 h", "1h": "1 h", "20min": "20 min", "0min
 TASKS = ["delay", "severity"]
 SCORE = {"delay": "rmse", "severity": "log_loss"}
 UNIT = {"delay": "RMSE (min)", "severity": "log loss"}
-MINIMUM_GAIN = {"delay": 0.1, "severity": 0.003}  # decision D12 of the modelling plan
+BAND = {"delay": 0.1, "severity": 0.003}  # half-width of the grey band in Fig. 3, in the unit of the score
 
 # The weather feature sets, in the order of the report. The key is the suffix of the run folders.
 FEATURE_SETS = {
@@ -76,7 +76,7 @@ INK = "#191919"
 MUTED = "#666666"
 GRID = "#e7e7e7"
 AXIS = "#c2c2c2"
-BAND = "#f0f0f0"
+BAND_COLOUR = "#f0f0f0"
 GREY = "#8a8a8a"
 LIGHT_GREY = "#a6a6a6"
 BLUE, ORANGE, AQUA, YELLOW, VIOLET = "#257de0", "#f47230", "#00b894", "#f2a600", "#6a4ce2"
@@ -150,9 +150,7 @@ def feature_set_differences(scores):
                 rows += [{"task": task, "variant": key, "selection": selection, "feature_set": feature_set,
                           "prediction_time": time, "difference": delta[time]} for time in TIMES]
     table = pd.DataFrame(rows)
-    gain = table["task"].map(MINIMUM_GAIN)
-    return table.assign(lower=table["difference"] < 0, better=table["difference"] <= -gain,
-                        worse=table["difference"] >= gain)
+    return table.assign(lower=table["difference"] < 0)
 
 
 HOLDOUT = RESULTS / "advanced_holdout"
@@ -257,10 +255,11 @@ def fig_scores(scores):
     plt.close(fig)
 
 
-def difference_axis(ax, task, labels, score):
-    """Shared layout of Fig. 3 and Fig. 4: feature sets on the y axis, difference from railway only on x."""
-    gain = MINIMUM_GAIN[task]
-    ax.axvspan(-gain, gain, color=BAND, zorder=0)
+def difference_axis(ax, task, labels, score, band=False):
+    """Shared layout of Fig. 3 and Fig. 4: feature sets on the y axis, difference from railway only on x.
+    With band, differences smaller than BAND are shaded (Fig. 3 only)."""
+    if band:
+        ax.axvspan(-BAND[task], BAND[task], color=BAND_COLOUR, zorder=0)
     ax.axvline(0, color=MUTED, linewidth=0.7, zorder=1)
     ax.set_yticks(range(len(labels)), labels)
     ax.set_ylim(len(labels) - 0.5, -0.5)
@@ -282,7 +281,7 @@ def fig_feature_sets(table):
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.4), sharey=True)
     for ax, task in zip(axes, TASKS):
         part = table[table["task"].eq(task)]
-        difference_axis(ax, task, list(FEATURE_SETS.values()), "CV")
+        difference_axis(ax, task, list(FEATURE_SETS.values()), "CV", band=True)
         for row, feature_set in enumerate(FEATURE_SETS):
             points = part[part["feature_set"].eq(feature_set)].reset_index(drop=True)
             for label, chosen, colour, marker, size in groups:
@@ -297,7 +296,8 @@ def fig_feature_sets(table):
     handles = [Line2D([], [], color=colour, marker=marker, linestyle="", markersize=np.sqrt(size) + 0.5,
                       markeredgecolor=colour if label not in track else INK, markeredgewidth=0.5, label=label)
                for label, _, colour, marker, size in groups]
-    handles.append(plt.Rectangle((0, 0), 1, 1, color=BAND, label="Smaller than the minimum gain"))
+    handles.append(plt.Rectangle((0, 0), 1, 1, color=BAND_COLOUR,
+                                 label=f"Smaller than {BAND['delay']} min RMSE or {BAND['severity']} log loss"))
     fig.legend(handles=handles, frameon=False, fontsize=7.5, loc="lower center", ncol=2, columnspacing=2.5,
                handletextpad=0.5)
     fig.tight_layout(w_pad=1.5, rect=(0, 0.11, 1, 1))
@@ -316,9 +316,7 @@ def fig_impact():
     offsets = dict(zip(TIMES, np.linspace(-0.26, 0.26, len(TIMES))))
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 5.2), sharey=True)
     for ax, task in zip(axes, TASKS):
-        gain = MINIMUM_GAIN[task]
         ax.axvline(0, color=MUTED, linewidth=0.7, zorder=1)
-        ax.axvline(gain, color=INK, linewidth=0.8, linestyle=(0, (4, 2)), zorder=1)
         for y, (_, part) in enumerate(rows):
             values = part[part["task"].eq(task)].set_index("prediction_time")["drop_gain"].reindex(TIMES).dropna()
             for time, value in values.items():
@@ -328,12 +326,10 @@ def fig_impact():
             ax.axhline(y - 0.5, color=GRID if y != n_railway else MUTED, linewidth=0.5 if y != n_railway else 0.7)
         ax.set_yticks(range(len(labels)), labels)
         ax.set_ylim(len(labels) - 0.5, -0.5)
-        ax.set_xlabel(f"Rise of the CV {UNIT[task]} when removed\n(positive: lower error with the feature or group)")
+        ax.set_xlabel(f"Rise of the CV {UNIT[task]} when removed\n(positive: the error is lower with it)")
         panel_title(ax, task)
         style(ax, grid="x")
         ax.tick_params(axis="y", length=0)
-        ax.annotate("minimum gain", (gain, len(labels) - 0.6), xytext=(3, 0), textcoords="offset points",
-                    fontsize=7, color=INK, va="bottom")
     fig.legend(handles=time_handles(), title="Prediction time before departure", frameon=False, fontsize=7.5,
                title_fontsize=7.5, loc="lower center", ncol=5, columnspacing=1.6, handletextpad=0.3)
     fig.tight_layout(w_pad=2.0, rect=(0, 0.07, 1, 1))
@@ -365,7 +361,6 @@ def fig_holdout():
     handles = time_handles()
     handles.append(Line2D([], [], color=MUTED, marker="o", markerfacecolor="white", linestyle="", markersize=4.5,
                           label="Identical to the railway-only model"))
-    handles.append(plt.Rectangle((0, 0), 1, 1, color=BAND, label="Smaller than the minimum gain"))
     fig.legend(handles=handles[:5], title="Prediction time before departure", frameon=False, fontsize=7.5,
                title_fontsize=7.5, loc="lower center", bbox_to_anchor=(0.5, 0.05), ncol=5, columnspacing=1.6,
                handletextpad=0.3)

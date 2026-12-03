@@ -7,16 +7,16 @@ Run from the repository root:
 Prints the rows of Tables I to V in LaTeX and the counts quoted in the text. Like make_figures.py, it
 reads saved summaries only (fold_metrics.csv and search_results.csv of the CV runs and the files of the third
 hold-out evaluation, with its registration) and fits no model. A comparison is the mean over the five folds of
-the difference between two runs at one prediction time; it is "better" or "worse" when it reaches the minimum
-gain (0.1 min RMSE, 0.003 log loss).
+the difference between two runs at one prediction time. The tables count the comparisons in which the error is
+lower and give the mean over the comparisons.
 """
 
 import json
 
 import pandas as pd
 
-from make_figures import (ALL_WEATHER, BASELINES, FEATURE_SETS, HOLDOUT, MINIMUM_GAIN, RESULTS, SCORE, TASKS, TIMES,
-                          cv_scores, differences, feature_set_differences, fold_scores, holdout_differences, latest,
+from make_figures import (ALL_WEATHER, BASELINES, FEATURE_SETS, HOLDOUT, RESULTS, SCORE, TASKS, TIMES, cv_scores,
+                          differences, feature_set_differences, fold_scores, holdout_differences, impact_rows, latest,
                           run_name, variants)
 
 DIGITS = {"delay": 2, "severity": 4}
@@ -59,7 +59,7 @@ def table_scores(scores):
 
 def table_models(scores):
     """Table II: every variant against tuned LightGBM with the same feature set (8 feature sets x 5 times = 40)."""
-    print("\n% Table II (tab:models): better / worse than tuned LightGBM, of 40 comparisons per task")
+    print("\n% Table II (tab:models): comparisons with a lower error than tuned LightGBM (of 40 per task), and the mean")
     feature_sets = ("railway", *FEATURE_SETS)
     counts = {}
     for task in TASKS:
@@ -68,8 +68,8 @@ def table_models(scores):
                 continue
             deltas = pd.concat([differences(scores, (task, key, fs), (task, "lightgbm", fs)) for fs in feature_sets])
             assert len(deltas) == 40
-            gain = MINIMUM_GAIN[task]
-            counts[(task, key)] = (int((deltas <= -gain).sum()), int((deltas >= gain).sum()), deltas.mean())
+            assert not deltas.eq(0).any()  # no ties, so "not lower" means a higher error
+            counts[(task, key)] = (int((deltas < 0).sum()), deltas.mean())
     names = dict((key, text) for key, text, _, _ in variants("delay"))
     for key in ROW_ORDER:
         if key == "lightgbm":
@@ -77,23 +77,25 @@ def table_models(scores):
         cells = []
         for task in TASKS:
             if (task, key) in counts:
-                better, worse, mean = counts[(task, key)]
-                cells += [str(better), str(worse), f"${mean:+.{DIGITS[task] + 1 if task == 'delay' else 4}f}$"]
+                lower, mean = counts[(task, key)]
+                cells += [str(lower), f"${mean:+.{DIGITS[task] + 1 if task == 'delay' else 4}f}$"]
             else:
-                cells += ["--", "--", "--"]
+                cells += ["--", "--"]
         text = "Linear / logistic regression" if key == "linear" else names[key]
         print(f"{text} & " + " & ".join(cells) + " \\\\")
     for first, second in (("tabm", "mlp"), ("multitask", "mlp"), ("xgboost_selection", "xgboost")):
         for task in TASKS:
             deltas = pd.concat([differences(scores, (task, first, fs), (task, second, fs)) for fs in feature_sets])
-            print(f"% {first} against {second}, {task}: better {int((deltas <= -MINIMUM_GAIN[task]).sum())}, "
-                  f"worse {int((deltas >= MINIMUM_GAIN[task]).sum())} of {len(deltas)}")
+            print(f"% {first} against {second}, {task}: lower in {int((deltas < 0).sum())} of {len(deltas)}, "
+                  f"mean {deltas.mean():+.4f}")
 
 
 def table_feature_sets(table):
     """Table IV: every weather feature set against railway only, the counts behind Fig. 3."""
-    print("\n% Table IV (tab:weather): basic variants: n lower, better, worse, mean; LightGBM + selection and "
-          "XGBoost + selection: better/worse of 5")
+    print("\n% Table IV (tab:weather): comparisons with a lower error with the feature set, and the mean difference: "
+          "variants with basic railway features, LightGBM + selection, XGBoost + selection")
+    ties = table[table["difference"].eq(0)]  # both versions chose the same model; counted as not lower
+    print(f"% exact ties: {[tuple(row) for row in ties[['task', 'variant', 'feature_set', 'prediction_time']].values]}")
     for task in TASKS:
         part = table[table["task"].eq(task)]
         basic = part[~part["selection"]]
@@ -101,18 +103,52 @@ def table_feature_sets(table):
               f"{len(basic) // len(FEATURE_SETS)} comparisons per feature set")
         for feature_set in FEATURE_SETS:
             rows = basic[basic["feature_set"].eq(feature_set)]
-            cells = [str(int(rows["lower"].sum())), str(int(rows["better"].sum())), str(int(rows["worse"].sum())),
-                     f"${rows['difference'].mean():+.{3 if task == 'delay' else 4}f}$"]
-            for key in ("lightgbm_selection", "xgboost_selection"):
-                chosen = part[part["variant"].eq(key) & part["feature_set"].eq(feature_set)]
-                assert len(chosen) == 5
-                cells.append(f"{int(chosen['better'].sum())}/{int(chosen['worse'].sum())}")
+            cells = []
+            for chosen in (rows, *(part[part["variant"].eq(key) & part["feature_set"].eq(feature_set)]
+                                   for key in ("lightgbm_selection", "xgboost_selection"))):
+                assert len(chosen) == (len(rows) if chosen is rows else 5)
+                cells += [str(int(chosen["lower"].sum())), f"${chosen['difference'].mean():+.{3 if task == 'delay' else 4}f}$"]
             print(f"{SHORT[feature_set]} & " + " & ".join(cells) + " \\\\")
     basic = table[~table["selection"]]
     for feature_set in ("heat", "extreme_weather"):
         rows = basic[basic["feature_set"].eq(feature_set)]
-        print(f"% {feature_set}, basic variants, both tasks: lower in {int(rows['lower'].sum())} of {len(rows)}, "
-              f"better in {int(rows['better'].sum())}, worse in {int(rows['worse'].sum())}")
+        print(f"% {feature_set}, basic variants, both tasks: lower in {int(rows['lower'].sum())} of {len(rows)}")
+
+
+def selection_gain(scores, table):
+    """The mean gain from heat or extreme weather (basic variants) as a share of what LightGBM gained from feature
+    selection over tuned LightGBM (Table II), the comparison of sizes made in the text."""
+    feature_sets = ("railway", *FEATURE_SETS)
+    basic = table[~table["selection"]]
+    for task in TASKS:
+        selection = pd.concat([differences(scores, (task, "lightgbm_selection", fs), (task, "lightgbm", fs))
+                               for fs in feature_sets]).mean()
+        for feature_set in ("heat", "extreme_weather"):
+            mean = basic[basic["task"].eq(task) & basic["feature_set"].eq(feature_set)]["difference"].mean()
+            print(f"% {task}, {feature_set}: mean {mean:+.4f} is {mean / selection:.2f} of the gain of LightGBM from "
+                  f"feature selection ({selection:+.4f})")
+
+
+def impact():
+    """The single-feature facts of the railway features paragraph (Fig. 2), for LightGBM with a reused
+    configuration and, for the largest rise, the linear models."""
+    print("\n% Fig. 2 (fig:impact)")
+    rows, n_railway = impact_rows()
+    weather = pd.concat([part for _, part in rows[n_railway:]])
+    table = pd.read_csv(RESULTS / "feature_impact.csv")
+    columns = table[table["kind"].eq("column")]
+    for task in TASKS:
+        part = weather[weather["task"].eq(task)]["drop_gain"]
+        lightgbm = columns[columns["task"].eq(task) & columns["model"].str.startswith("lightgbm")]
+        largest = lightgbm.groupby("feature_or_group")["drop_gain"].max().sort_values(ascending=False)
+        weekday = lightgbm[lightgbm["feature_or_group"].eq("weekday")]["drop_gain"].min()
+        print(f"% {task}: largest rise by feature: {', '.join(f'{k} {v:.4f}' for k, v in largest.head(4).items())}")
+        print(f"% {task}: weather groups removed as a whole: {part.min():+.4f} to {part.max():+.4f}, error rises in "
+              f"{int((part > 0).sum())} of {len(part)}; smallest rise for the weekday {weekday:.4f}")
+        linear = columns[columns["task"].eq(task) & ~columns["model"].str.startswith("lightgbm")]
+        print(f"% {task}, linear model: largest rise at each time from "
+              f"{set(linear.loc[linear.groupby('prediction_time')['drop_gain'].idxmax(), 'feature_or_group'])} "
+              "(the current delay exists from 1 h)")
 
 
 def chosen_groups(stem, feature_set):
@@ -212,10 +248,7 @@ def holdout():
     print(f"% against railway only: {len(table)} differences, {int(table['identical'].sum())} identical models")
     other = table[~table["identical"]]
     excludes = other[(other["ci_lower"] > 0) | (other["ci_upper"] < 0)]
-    gain = other["task"].map(MINIMUM_GAIN)
-    print(f"% of the other {len(other)}: {len(excludes)} intervals exclude zero, "
-          f"{int((other['delta'] <= -gain).sum())} reach the minimum gain for the feature set, "
-          f"{int((other['delta'] >= gain).sum())} against it")
+    print(f"% of the other {len(other)}: {len(excludes)} intervals exclude zero")
     print(excludes[["task", "feature_set", "prediction_time", "delta", "ci_lower", "ci_upper"]].round(4).to_string())
     registered()
     all_intervals()
@@ -234,5 +267,7 @@ if __name__ == "__main__":
     table_scores(cv)
     table_models(cv)
     table_selection()
+    impact()
     table_feature_sets(feature_set_differences(cv))
+    selection_gain(cv, feature_set_differences(cv))
     holdout()
