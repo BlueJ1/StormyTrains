@@ -258,7 +258,7 @@ def fig_scores(scores):
 
 
 def difference_axis(ax, task, labels, score):
-    """Shared layout of Fig. 2 and Fig. 4: feature sets on the y axis, difference from railway only on x."""
+    """Shared layout of Fig. 3 and Fig. 4: feature sets on the y axis, difference from railway only on x."""
     gain = MINIMUM_GAIN[task]
     ax.axvspan(-gain, gain, color=BAND, zorder=0)
     ax.axvline(0, color=MUTED, linewidth=0.7, zorder=1)
@@ -328,7 +328,7 @@ def fig_impact():
             ax.axhline(y - 0.5, color=GRID if y != n_railway else MUTED, linewidth=0.5 if y != n_railway else 0.7)
         ax.set_yticks(range(len(labels)), labels)
         ax.set_ylim(len(labels) - 0.5, -0.5)
-        ax.set_xlabel(f"Rise of the CV {UNIT[task]} when removed\n(positive: lower error with the feature)")
+        ax.set_xlabel(f"Rise of the CV {UNIT[task]} when removed\n(positive: lower error with the feature or group)")
         panel_title(ax, task)
         style(ax, grid="x")
         ax.tick_params(axis="y", length=0)
@@ -336,7 +336,7 @@ def fig_impact():
                     fontsize=7, color=INK, va="bottom")
     fig.legend(handles=time_handles(), title="Prediction time before departure", frameon=False, fontsize=7.5,
                title_fontsize=7.5, loc="lower center", ncol=5, columnspacing=1.6, handletextpad=0.3)
-    fig.tight_layout(w_pad=1.5, rect=(0, 0.07, 1, 1))
+    fig.tight_layout(w_pad=2.0, rect=(0, 0.07, 1, 1))
     fig.savefig(OUT / "fig_impact.pdf")
     plt.close(fig)
 

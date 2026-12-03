@@ -39,4 +39,4 @@ Paths are relative to `frankfurt_munich/advanced_modeling/`.
 | Table III (choices of the selection step) | `search_results.csv` of the runs with automatically chosen feature groups (`*_auto_groups`) |
 | Fig. 2 and the single-feature statements | `results/feature_impact.csv` (modelling plan, step 11.8) |
 | Fig. 3 and Table IV (weather feature sets against railway only) | `fold_metrics.csv`, as for Table I |
-| Fig. 4, Table V and the hold-out counts | `results/advanced_holdout/` (`scores.csv`, `references.csv` and the comparison files); the counts over all 160 intervals are in `README.md`, "Third hold-out evaluation" |
+| Fig. 4, Table V and the hold-out counts | `results/advanced_holdout/` (`scores.csv`, `references.csv`, the comparison files and `registration.json`); `report_numbers.py` prints the counts over the 80 registered models and the 160 intervals |
