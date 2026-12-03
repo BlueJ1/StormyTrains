@@ -257,7 +257,7 @@ def fig_scores(scores):
 
 def difference_axis(ax, task, labels, score, band=False):
     """Shared layout of Fig. 3 and Fig. 4: feature sets on the y axis, difference from railway only on x.
-    With band, differences smaller than BAND are shaded (Fig. 3 only)."""
+    With band, differences within ±BAND are shaded (Fig. 3 only)."""
     if band:
         ax.axvspan(-BAND[task], BAND[task], color=BAND_COLOUR, zorder=0)
     ax.axvline(0, color=MUTED, linewidth=0.7, zorder=1)
@@ -297,7 +297,7 @@ def fig_feature_sets(table):
                       markeredgecolor=colour if label not in track else INK, markeredgewidth=0.5, label=label)
                for label, _, colour, marker, size in groups]
     handles.append(plt.Rectangle((0, 0), 1, 1, color=BAND_COLOUR,
-                                 label=f"Smaller than {BAND['delay']} min RMSE or {BAND['severity']} log loss"))
+                                 label=f"Within ±{BAND['delay']} min RMSE or ±{BAND['severity']} log loss"))
     fig.legend(handles=handles, frameon=False, fontsize=7.5, loc="lower center", ncol=2, columnspacing=2.5,
                handletextpad=0.5)
     fig.tight_layout(w_pad=1.5, rect=(0, 0.11, 1, 1))

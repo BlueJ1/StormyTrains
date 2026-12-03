@@ -2,7 +2,7 @@
 
 Updated 2 December 2026. This file records decisions and where things are. What is left to do is in [FINISHING_PLAN.md](FINISHING_PLAN.md); the report draft is in [report/](report/README.md).
 
-`FINISHING_PLAN.md` and `finishing_plan.html` hold the same plan; the HTML is published at https://claude.ai/artifact/HKS8W5KAvZb3zty1MbaqBv. Keep the two in sync and republish when a decision is taken or a step is completed.
+`FINISHING_PLAN.md` is the finishing plan; update only that file when a decision is taken or a step is completed. `finishing_plan.html` and its page at https://claude.ai/artifact/HKS8W5KAvZb3zty1MbaqBv show the state of 3 December 2026 and are no longer updated (decided on 3 December 2026).
 
 ## Where things are
 

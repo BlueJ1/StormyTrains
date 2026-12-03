@@ -2,7 +2,7 @@
 
 Drafted 10 November 2026, after a review of all work in this repository (five independent reviews: dataset build, first models, advanced feature builders, advanced experiments and hold-out evaluation, early work and repository). The decisions were taken on 12 November 2026 (the question of who did what, Q11, is deferred); the work packages, timeline and risks below follow from them.
 
-**Two versions.** This file and the published page at https://claude.ai/artifact/HKS8W5KAvZb3zty1MbaqBv hold the same plan. When a decision is taken or a step is completed, update both (in the HTML, the data lists at the bottom of `finishing_plan.html`) and republish.
+**This file is the plan.** When a decision is taken or a step is completed, update this file only. The published page at https://claude.ai/artifact/HKS8W5KAvZb3zty1MbaqBv and its source `finishing_plan.html` show the state of 3 December 2026 and are no longer updated (decided by a group member on 3 December 2026).
 
 Status values: `todo`, `running`, `done`, `dropped`. Cost: S (under half a day), M (up to two days), L (more).
 
