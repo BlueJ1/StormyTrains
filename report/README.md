@@ -25,7 +25,7 @@ cd report && latexmk -pdf main.tex
 
 ## Open points in the text
 
-Every `\todo{...}` in `main.tex` is something the group has to decide, check or fill in. Search for `\todo`. The larger ones are also steps in `../FINISHING_PLAN.md`.
+Every `TODO` in `main.tex` is something the group has to decide, check or fill in. Search for `TODO` (the keywords are still `todo`). The larger ones are also steps in `../FINISHING_PLAN.md`.
 
 ## Where the numbers come from
 
@@ -40,4 +40,3 @@ Paths are relative to `frankfurt_munich/advanced_modeling/`.
 | Fig. 2 and the single-feature statements | `results/feature_impact.csv` (modelling plan, step 11.8) |
 | Fig. 3 and Table IV (weather feature sets against railway only) | `fold_metrics.csv`, as for Table I |
 | Fig. 4, Table V and the hold-out counts | `results/advanced_holdout/` (`scores.csv`, `references.csv` and the comparison files); the counts over all 160 intervals are in `README.md`, "Third hold-out evaluation" |
-| The earlier screen of railway feature groups (17 of 20) | `README.md`, "Outcome" |

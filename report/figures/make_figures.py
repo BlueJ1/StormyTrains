@@ -5,10 +5,10 @@ Run from the repository root:
     .venv/bin/python report/figures/make_figures.py
 
 Fig. 1 (fig_scores.pdf): cross-validation (CV) score at each prediction time, railway features only.
-Fig. 2 (fig_feature_sets.pdf): CV score with each weather feature set minus the score with railway
-    features only, one mark per model variant and prediction time.
-Fig. 3 (fig_impact.pdf): rise of the CV error when a feature, or a weather group, is removed from the
+Fig. 2 (fig_impact.pdf): rise of the CV error when a feature, or a weather group, is removed from the
     full feature set (LightGBM with a reused configuration).
+Fig. 3 (fig_feature_sets.pdf): CV score with each weather feature set minus the score with railway
+    features only, one mark per model variant and prediction time.
 Fig. 4 (fig_holdout.pdf): hold-out score of the model registered with each weather feature set minus
     that of the registered railway-only model, with the 95% interval of a bootstrap over weeks.
 
@@ -78,6 +78,7 @@ GRID = "#e7e7e7"
 AXIS = "#c2c2c2"
 BAND = "#f0f0f0"
 GREY = "#8a8a8a"
+LIGHT_GREY = "#a6a6a6"
 BLUE, ORANGE, AQUA, YELLOW, VIOLET = "#257de0", "#f47230", "#00b894", "#f2a600", "#6a4ce2"
 TIME_COLOURS = dict(zip(TIMES, ["#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]))
 TIME_MARKERS = dict(zip(TIMES, ["o", "s", "^", "D", "v"]))
@@ -194,15 +195,18 @@ TOP_RAILWAY = 6
 
 def impact_rows():
     """Gain from a feature in the full set (error of the refit without it minus error of the full set), for
-    LightGBM with a reused configuration: the railway features with the six largest gains for either task,
-    and every weather group removed as a whole (a group of one feature is that feature)."""
+    LightGBM with a reused configuration: the railway features that are among the six with the largest gain
+    for either task, ordered by their better rank in the two tasks, and every weather group removed as a whole
+    (a group of one feature is that feature)."""
     table = pd.read_csv(RESULTS / "feature_impact.csv")
     table = table[table["model"].isin(["lightgbm", "lightgbm_classifier"])]
     columns = table[table["kind"].eq("column")]
     railway = columns[columns["group"].isin(RAILWAY_GROUPS)]
     largest = railway.groupby(["task", "feature_or_group"])["drop_gain"].max()
-    top = {task: largest[task].nlargest(TOP_RAILWAY) for task in TASKS}
-    chosen = pd.concat(top.values()).groupby(level=0).max().sort_values(ascending=False).index
+    # ranks within a task, because the two tasks have different units
+    ranks = pd.DataFrame({task: largest[task].rank(ascending=False) for task in TASKS})
+    ranks = ranks[ranks.min(axis=1) <= TOP_RAILWAY]
+    chosen = ranks.assign(best=ranks.min(axis=1)).sort_values(["best", *TASKS]).index
     rows = [(IMPACT_LABELS[name], columns[columns["feature_or_group"].eq(name)]) for name in chosen]
     for group, label in WEATHER_ROWS:
         whole = table[table["kind"].eq("group") & table["group"].eq(group)]
@@ -241,7 +245,7 @@ def fig_scores(scores):
             ax.plot(x, table.mean(axis=1), color=colour, marker=marker, linestyle=line, linewidth=1.4,
                     markersize=4, label=label)
         ax.set_xticks(x, [TIME_LABELS[time] for time in TIMES])
-        ax.set_xlabel("Prediction time before scheduled departure")
+        ax.set_xlabel("Prediction time before departure")
         ax.set_ylabel(f"CV {UNIT[task]}")
         panel_title(ax, task)
         style(ax)
@@ -268,25 +272,31 @@ def difference_axis(ax, task, labels, score):
 
 def fig_feature_sets(table):
     groups = [  # (label, rows of the table, colour, marker, size)
-        ("Variant with basic railway features", lambda t: ~t["selection"], GREY, "o", 9),
+        ("Variant with basic railway features", lambda t: ~t["selection"], LIGHT_GREY, "o", 9),
         ("LightGBM + selection", lambda t: t["variant"].eq("lightgbm_selection"), ORANGE, "D", 16),
         ("XGBoost + selection", lambda t: t["variant"].eq("xgboost_selection"), VIOLET, "^", 18),
     ]
+    # Inside a row: the variants with basic railway features are spread over the upper part in a fixed order, so
+    # that marks do not hide each other; the two variants with feature selection each get a line below them.
+    track = {"LightGBM + selection": 0.2, "XGBoost + selection": 0.36}
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.4), sharey=True)
     for ax, task in zip(axes, TASKS):
         part = table[table["task"].eq(task)]
         difference_axis(ax, task, list(FEATURE_SETS.values()), "CV")
         for row, feature_set in enumerate(FEATURE_SETS):
             points = part[part["feature_set"].eq(feature_set)].reset_index(drop=True)
-            # a fixed spread inside the row, in the order of the variants, so that marks do not hide each other
-            offsets = (np.arange(len(points)) / (len(points) - 1) - 0.5) * 0.62
             for label, chosen, colour, marker, size in groups:
-                mask = chosen(points).to_numpy()
-                ax.scatter(points["difference"][mask], row + offsets[mask], s=size, color=colour, marker=marker,
-                           alpha=0.75 if colour == GREY else 1.0, linewidths=0.4,
-                           edgecolors="white" if colour != GREY else "none", zorder=3 if colour != GREY else 2)
+                selected = points[chosen(points)]
+                basic = label not in track
+                y = row + (np.linspace(-0.36, 0.04, len(selected)) if basic else track[label])
+                ax.scatter(selected["difference"], np.broadcast_to(y, len(selected)), s=size, color=colour,
+                           marker=marker, alpha=0.9 if basic else 1.0, linewidths=0.5,
+                           edgecolors="none" if basic else INK, zorder=2 if basic else 3)
+        for row in range(1, len(FEATURE_SETS)):
+            ax.axhline(row - 0.5, color=GRID, linewidth=0.5)
     handles = [Line2D([], [], color=colour, marker=marker, linestyle="", markersize=np.sqrt(size) + 0.5,
-                      label=label) for label, _, colour, marker, size in groups]
+                      markeredgecolor=colour if label not in track else INK, markeredgewidth=0.5, label=label)
+               for label, _, colour, marker, size in groups]
     handles.append(plt.Rectangle((0, 0), 1, 1, color=BAND, label="Smaller than the minimum gain"))
     fig.legend(handles=handles, frameon=False, fontsize=7.5, loc="lower center", ncol=2, columnspacing=2.5,
                handletextpad=0.5)
@@ -303,21 +313,22 @@ def time_handles():
 def fig_impact():
     rows, n_railway = impact_rows()
     labels = [label for label, _ in rows]
-    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.9), sharey=True)
+    offsets = dict(zip(TIMES, np.linspace(-0.26, 0.26, len(TIMES))))
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 5.2), sharey=True)
     for ax, task in zip(axes, TASKS):
         gain = MINIMUM_GAIN[task]
         ax.axvline(0, color=MUTED, linewidth=0.7, zorder=1)
         ax.axvline(gain, color=INK, linewidth=0.8, linestyle=(0, (4, 2)), zorder=1)
         for y, (_, part) in enumerate(rows):
             values = part[part["task"].eq(task)].set_index("prediction_time")["drop_gain"].reindex(TIMES).dropna()
-            ax.plot([values.min(), values.max()], [y, y], color=AXIS, linewidth=1.0, zorder=2)
             for time, value in values.items():
-                ax.scatter(value, y, s=15, color=TIME_COLOURS[time], marker=TIME_MARKERS[time], linewidths=0.4,
-                           edgecolors="white", zorder=3)
-        ax.axhline(n_railway - 0.5, color=AXIS, linewidth=0.6)
+                ax.scatter(value, y + offsets[time], s=13, color=TIME_COLOURS[time], marker=TIME_MARKERS[time],
+                           linewidths=0.3, edgecolors="white", zorder=3)
+        for y in range(1, len(rows)):
+            ax.axhline(y - 0.5, color=GRID if y != n_railway else MUTED, linewidth=0.5 if y != n_railway else 0.7)
         ax.set_yticks(range(len(labels)), labels)
         ax.set_ylim(len(labels) - 0.5, -0.5)
-        ax.set_xlabel(f"Rise of the CV {UNIT[task]} when removed")
+        ax.set_xlabel(f"Rise of the CV {UNIT[task]} when removed\n(positive: lower error with the feature)")
         panel_title(ax, task)
         style(ax, grid="x")
         ax.tick_params(axis="y", length=0)
@@ -325,7 +336,7 @@ def fig_impact():
                     fontsize=7, color=INK, va="bottom")
     fig.legend(handles=time_handles(), title="Prediction time before departure", frameon=False, fontsize=7.5,
                title_fontsize=7.5, loc="lower center", ncol=5, columnspacing=1.6, handletextpad=0.3)
-    fig.tight_layout(w_pad=1.5, rect=(0, 0.09, 1, 1))
+    fig.tight_layout(w_pad=1.5, rect=(0, 0.07, 1, 1))
     fig.savefig(OUT / "fig_impact.pdf")
     plt.close(fig)
 
