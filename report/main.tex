@@ -48,7 +48,7 @@ using railway records alone with models that also use weather observations,
 forecasts, or features that capture heat and other extreme weather.
 At the 24-hour prediction point, 17.1\% of journeys following hot periods
 were cancelled or arrived at least 60 minutes late, compared with 10.5\%
-of other journeys. In cross-validation, adding either the heat or the extreme-weather feature to models with basic railway inputs reduced arrival-delay RMSE by about 0.08--0.09 minutes and disruption-severity log loss by about 0.003 on average. On the held-out weeks, none of the six weather feature sets showed a clear improvement over the railway-only LightGBM models for either task.
+of other journeys. In cross-validation, adding either the heat or the extreme-weather feature to models with basic railway inputs reduced arrival-delay RMSE by about 0.08 to 0.09 minutes and disruption-severity log loss by about 0.003 on average. On the held-out weeks, none of the six weather feature sets showed a clear improvement over the railway-only LightGBM models for either task.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -91,34 +91,34 @@ recent service reliability.
 \label{sec:related}
 
 Train delay prediction studies differ in which stop they predict for and
-how far ahead they make the prediction. Tiong et al.~\cite{tiong2023review}
+how far ahead they make the prediction. Tiong et al. \cite{tiong2023review}
 found that many data-driven studies focus on delays at the next stop.
 A prediction at the next stop can help during a
 journey. For passengers choosing a train before departure, the expected delay
 at their destination is particularly relevant.
 
-Nair et al.~\cite{nair2019ensemble} combined statistical models and
+Nair et al. \cite{nair2019ensemble} combined statistical models and
 simulation to predict delays on Deutsche Bahn's passenger network up to
 24 hours ahead. They evaluated prediction accuracy at different horizons.
-Ard\i\c{c}~\cite{ardic2024forecasting} used random forest regression on
+Ard\i\c{c} \cite{ardic2024forecasting} used random forest regression on
 the Ankara-Eski\c{s}ehir high-speed line to update predictions for
 downstream stops as a train moved along its route. Our study compares
 predictions for the same destination from the day before departure up to
 the scheduled departure time. This lets us examine the value of an early
 warning alongside the accuracy available closer to departure.
 
-Oneto et al.~\cite{oneto2016weather} combined Italian train movement
+Oneto et al. \cite{oneto2016weather} combined Italian train movement
 records with weather data and reported that weather improved their
-predictions. Huang et al.~\cite{huang2020sequences} also found that weather
+predictions. Huang et al. \cite{huang2020sequences} also found that weather
 variables contributed to delay prediction on two Chinese high-speed lines.
-Ahmadi et al.~\cite{ahmadi2026weather} studied a related causal question and
+Ahmadi et al. \cite{ahmadi2026weather} studied a related causal question and
 estimated small average effects of severe weather on arrival delays in a
-regional railway network in central Germany. Greenham et al.~\cite{greenham2020heat}
+regional railway network in central Germany. Greenham et al. \cite{greenham2020heat}
 found a statistical association between high temperatures and delays on the
 London Underground. Building on these studies, we test whether weather observations and forecasts add useful information to the railway data available before departure on a German long-distance route.
 
-Li et al.~\cite{li2024severity} grouped recorded high-speed train delays
-into four severity levels. Brakenhoff et al.~\cite{brakenhoff2026cancellations}
+Li et al. \cite{li2024severity} grouped recorded high-speed train delays
+into four severity levels. Brakenhoff et al. \cite{brakenhoff2026cancellations}
 studied the prediction of cancellations as a binary classification task on
 the Dutch railway network. We estimate the probability of cancellation
 alongside the probabilities of three arrival-delay ranges. We make
@@ -141,9 +141,9 @@ TODO. % This should be relatively short. Describe exactly what features we can g
 
 \section{Machine Learning Setup}
 \subsection{Model Choices}
-We implement two baselines, one for each task: predicting the four outcome classes, which we call severity, and predicting the arrival delay. The first predicts the class shares of the training journeys, and the second predicts their mean delay. The standard models are multinomial logistic regression and linear regression, XGBoost~\cite{chen2016xgboost}, LightGBM~\cite{ke2017lightgbm}, random forests, and, for delay only, support vector regression (SVR). The linear models are a simple and cheap reference and were useful when developing new features. We expected the boosted trees to be stronger, since our data are tabular, with about 17,500 journeys for training and validation and, in the main experiments, between 6 and 51 candidate features, depending on the feature set and the prediction time.
+We implement two baselines, one for each task: predicting the four outcome classes, which we call severity, and predicting the arrival delay. The first predicts the class shares of the training journeys, and the second predicts their mean delay. The standard models are multinomial logistic regression and linear regression, XGBoost \cite{chen2016xgboost}, LightGBM \cite{ke2017lightgbm}, random forests, and, for delay only, support vector regression (SVR). The linear models are a simple and cheap reference and were useful when developing new features. We expected the boosted trees to be stronger, since our data are tabular, with about 17,500 journeys for training and validation and, in the main experiments, between 6 and 51 candidate features, depending on the feature set and the prediction time.
 
-We also include neural networks, which might improve on the standard models: a multilayer perceptron (MLP), a multi-task MLP that is trained on both tasks at once, and TabM~\cite{gorishniy2025tabm}. The MLP has two to four hidden layers, dropout, and weight decay. TabM is a single network that trains several MLPs at once, which share most of their weights and whose predictions are averaged. We included it because it was recently shown to perform well on tabular data.
+We also include neural networks, which might improve on the standard models: a multilayer perceptron (MLP), a multi-task MLP that is trained on both tasks at once, and TabM \cite{gorishniy2025tabm}. The MLP has two to four hidden layers, dropout, and weight decay. TabM is a single network that trains several MLPs at once, which share most of their weights and whose predictions are averaged. We included it because it was recently shown to perform well on tabular data.
 
 The linear models, the SVR, and the neural networks receive standardised numeric inputs and one-hot encoded categories. For them, missing numeric values, such as an unknown current delay of the train, are set to zero and marked by indicator variables. The tree models leave missing values as they are. LightGBM and XGBoost split on categories directly, and the random forests receive them one-hot encoded. Models are fitted separately for each prediction time.
 
@@ -155,10 +155,10 @@ We split the data by calendar week, because weather, strikes, and construction w
 Severity models are evaluated by the multi-class log loss, $L = -\frac{1}{n} \sum_{i=1}^{n} \log p_{i,y_i}$, where $n$ is the number of journeys and $p_{i,y_i}$ the probability predicted for the observed class $y_i$ of journey $i$. Delay models are evaluated by the root mean squared error (RMSE) on completed journeys, as a cancelled journey has no arrival delay. All CV scores are means over the five folds.
 
 \subsubsection{Feature sets}
-Every model receives railway features and, depending on the feature set, weather features. Unless stated otherwise, the railway features are the basic ones: the timetable, the calendar, and, from 1~h before departure, the current delay. We compare eight feature sets: railway features only, and seven that add weather, namely observations, forecasts, both, the heat feature, the extreme-weather feature, forecasts plus heat, and forecasts plus extreme weather (Section~\ref{sec:features}).
+Every model receives railway features and, depending on the feature set, weather features. Unless stated otherwise, the railway features are the basic ones: the timetable, the calendar, and, from 1 h before departure, the current delay. We compare eight feature sets: railway features only, and seven that add weather, namely observations, forecasts, both, the heat feature, the extreme-weather feature, forecasts plus heat, and forecasts plus extreme weather (Section \ref{sec:features}).
 
 \subsubsection{Hyperparameters and feature selection}
-The linear models have fixed settings. The hyperparameters of the other models are chosen by a nested random search: each of the five folds is scored with the candidate that performed best on four inner folds of the remaining weeks. There are 20 candidates for the tree models and the SVR, 8 for the MLPs, and 5 for TabM. For LightGBM and XGBoost we train a further variant, which selects feature groups within the nested search. It first chooses among the basic railway features, the basic features plus one further group (holidays, planned route, recent reliability, or delay development), and all railway groups. It then keeps all weather groups of its feature set, none of them, or all but one. The weather groups are temperature, precipitation, wind, and snow, each for observations and for forecasts, and the heat and extreme-weather features. Only the variants with feature selection are also trained with all weather features together, apart from the feature-removal experiment in Section~\ref{sec:selection}. Thus, in total there are 10 model variants for delay and 9 for severity (SVR is regression-only, and we decided to not include SVMs), out of which two of them select feature groups, and the others use the basic railway features.
+The linear models have fixed settings. The hyperparameters of the other models are chosen by a nested random search: each of the five folds is scored with the candidate that performed best on four inner folds of the remaining weeks. There are 20 candidates for the tree models and the SVR, 8 for the MLPs, and 5 for TabM. For LightGBM and XGBoost we train a further variant, which selects feature groups within the nested search. It first chooses among the basic railway features, the basic features plus one further group (holidays, planned route, recent reliability, or delay development), and all railway groups. It then keeps all weather groups of its feature set, none of them, or all but one. The weather groups are temperature, precipitation, wind, and snow, each for observations and for forecasts, and the heat and extreme-weather features. Only the variants with feature selection are also trained with all weather features together, apart from the feature-removal experiment in Section \ref{sec:selection}. Thus, in total there are 10 model variants for delay and 9 for severity (SVR is regression-only, and we decided to not include SVMs), out of which two of them select feature groups, and the others use the basic railway features.
 
 \subsubsection{Comparisons}
 To test if weather helps predictions, we compare a model variant with railway features only and the same variant with one of the seven weather feature sets, on the same journeys and folds. Each such pair, for one task and prediction time, is a comparison, and its result is the mean over the five folds. The comparisons do not always isolate the weather features, as a model that selects feature groups through cross-validation can also choose different railway features in its two versions.
@@ -181,109 +181,69 @@ TODO. % Analyze the given datasets and thereby justify the feature engineering -
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_scores.pdf}
-\caption{CV scores by prediction time with railway features only, for the baselines and four of the model variants in Table~\ref{tab:models}. LightGBM + selection is tuned and selects its feature groups. The other three use the basic railway features. Lower is better.}
+\caption{CV scores by prediction time with railway features only, for the baselines and four of the model variants. LightGBM + selection is tuned and selects its feature groups. The other three use the basic railway features. Lower is better.}
 \label{fig:scores}
 \end{figure*}
 
-\begin{table}[t]
-\caption{CV scores with railway features only at 24~h and at departure (0~min), and mean difference from tuned LightGBM across all eight feature sets and five prediction times (negative favours the model). Lower is better.}
-\label{tab:models}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrr@{}}
-\toprule
- & \multicolumn{2}{c}{Railway only} & Mean diff.\ vs. \\
-\cmidrule(lr){2-3}
-Model & 24~h & 0~min & tuned LGBM \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{Delay, RMSE (min)}} \\
-Training mean & 25.42 & 25.40 & - \\
-Linear regression & 24.63 & 23.91 & $+0.069$ \\
-Random forest & 24.54 & 23.74 & $+0.029$ \\
-SVR & 24.93 & 24.06 & $+0.288$ \\
-XGBoost, tuned & 24.51 & 23.69 & $-0.076$ \\
-LightGBM, tuned & 24.52 & 23.78 & ref. \\
-MLP & 24.98 & 24.20 & $+0.674$ \\
-Multi-task MLP & 24.84 & 24.01 & $+0.454$ \\
-TabM & 24.63 & 23.95 & $+0.078$ \\
-XGBoost + selection & 24.30 & 23.60 & $-0.307$ \\
-LightGBM + selection & 24.28 & 23.41 & $-0.305$ \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{Severity, log loss}} \\
-Class shares & 0.9680 & 0.8964 & - \\
-Logistic regression & 0.9302 & 0.8414 & $+0.0080$ \\
-Random forest & 0.9237 & 0.8345 & $+0.0052$ \\
-XGBoost, tuned & 0.9209 & 0.8323 & $-0.0019$ \\
-LightGBM, tuned & 0.9244 & 0.8339 & ref. \\
-MLP & 0.9410 & 0.8466 & $+0.0224$ \\
-Multi-task MLP & 0.9396 & 0.8469 & $+0.0222$ \\
-TabM & 0.9388 & 0.8445 & $+0.0110$ \\
-XGBoost + selection & 0.9209 & 0.8299 & $-0.0061$ \\
-LightGBM + selection & 0.9176 & 0.8205 & $-0.0100$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 \subsubsection{Models}
-With railway features only, all model variants beat the no-feature baselines at every prediction time, and errors fall as departure approaches (Fig.~\ref{fig:scores} and Table~\ref{tab:models}). The overall gain over the baselines is modest. With railway features only, the best variant, LightGBM with feature selection, reduces delay RMSE by 1.15~min at 24~h and 1.99~min at departure, and lowers severity log loss by 0.0504 at 24~h and 0.0759 at departure. The severity baseline itself improves towards departure because journeys that are already cancelled are excluded.
+With railway features only, all model variants beat the no-feature baselines at every prediction time, and errors fall as departure approaches (Fig. \ref{fig:scores}). The overall gain over the baselines is modest. With railway features only, the best variant, LightGBM with feature selection, reduces delay RMSE by 1.15 min at 24 h and 1.99 min at departure, and lowers severity log loss by 0.0504 at 24 h and 0.0759 at departure. The severity baseline itself improves towards departure because journeys that are already cancelled are excluded.
 
-Across all eight feature sets and five prediction times, boosted trees with feature selection perform best. Compared with tuned LightGBM on basic railway features, LightGBM with feature selection lowers the error by 0.305~min RMSE and 0.0100 log loss on average, and XGBoost with feature selection lowers it by 0.307~min and 0.0061 (Table~\ref{tab:models}). Among the variants with basic railway features, tuned XGBoost and tuned LightGBM lead (they differ by 0.076~min RMSE and 0.0019 log loss on average), followed by random forests, linear or logistic regression, and TabM. TabM improves clearly on the MLP, while SVR, the MLP, and the multi-task MLP trail tuned LightGBM by 0.288 to 0.674~min RMSE and about 0.022 log loss. Full CV scores with heat and extreme weather added and the pairwise comparison counts are given in Appendix~\ref{app:cv}.
+Across all eight feature sets and five prediction times, boosted trees with feature selection perform best. Compared with tuned LightGBM on basic railway features, LightGBM with feature selection lowers the error by 0.305 min RMSE and 0.0100 log loss on average, and XGBoost with feature selection lowers it by 0.307 min and 0.0061. Among the variants with basic railway features, tuned XGBoost and tuned LightGBM lead (they differ by 0.076 min RMSE and 0.0019 log loss on average), followed by random forests, linear or logistic regression, and TabM. TabM improves clearly on the MLP, while SVR, the MLP, and the multi-task MLP trail tuned LightGBM by 0.288 to 0.674 min RMSE and about 0.022 log loss.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_impact.pdf}
-\caption{Rise of the CV error when a feature or a weather group is removed from the full set of railway and weather features, for LightGBM with a fixed configuration. Above the line: the eight railway features that are among the six with the largest rise for either task. Below the line: each weather group removed as a whole. Heat and extreme weather are single features and are also removed together. The current delay exists only from 1~h before departure.}
+\caption{Rise of the CV error when a feature or a weather group is removed from the full set of railway and weather features, for LightGBM with a fixed configuration. Above the line: the eight railway features that are among the six with the largest rise for either task. Below the line: each weather group removed as a whole. Heat and extreme weather are single features and are also removed together. The current delay exists only from 1 h before departure.}
 \label{fig:impact}
 \end{figure*}
 
 \subsubsection{Railway features}
-Removing individual features or entire weather groups from the full feature set shows that railway inputs drive predictive accuracy (Fig.~\ref{fig:impact}). For LightGBM with a fixed configuration, the largest error rises come from the train's current delay once it is available from 1~h before departure (up to 0.37~min RMSE and 0.0101 log loss), followed by the weekday (up to 0.15~min and 0.0070), the hour of departure (up to 0.08~min and 0.0039), and the corridor's mean delay over the last 24~h (up to 0.06~min and 0.0030). Linear and logistic regression show the same pattern, with current delay (from 1~h) and weekday (earlier) causing the largest rises.
+Removing individual features or entire weather groups from the full feature set shows that railway inputs drive predictive accuracy (Fig. \ref{fig:impact}). For LightGBM with a fixed configuration, the largest error rises come from the train's current delay once it is available from 1 h before departure (up to 0.37 min RMSE and 0.0101 log loss), followed by the weekday (up to 0.15 min and 0.0070), the hour of departure (up to 0.08 min and 0.0039), and the corridor's mean delay over the last 24 h (up to 0.06 min and 0.0030). Linear and logistic regression show the same pattern, with current delay (from 1 h) and weekday (earlier) causing the largest rises.
 
-By contrast, removing any entire weather group changes the error less than removing the weekday at any prediction time (by at most 0.04~min RMSE and 0.0011 log loss) and lowers the error about as often as it raises it. Consistently, the selection step for LightGBM usually retained all railway feature groups, whereas XGBoost rarely did so without weather features (Appendix~\ref{app:selection}).
+By contrast, removing any entire weather group changes the error less than removing the weekday at any prediction time (by at most 0.04 min RMSE and 0.0011 log loss) and lowers the error about as often as it raises it. Consistently, the selection step for LightGBM usually retained all railway feature groups, whereas XGBoost rarely did so without weather features.
 
 \begin{figure*}[tp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_feature_sets.pdf}
-\caption{Each weather feature set against railway features only in CV. A mark is one model variant at one prediction time: the mean over the five folds of the score with the feature set minus the score with railway features only. Within a row, the variants with basic railway features are spread vertically to reduce overlap, and the vertical position carries no information. Shaded: differences within $\pm$0.1~min RMSE or $\pm$0.003 log loss.}
+\caption{Each weather feature set against railway features only in CV. A mark is one model variant at one prediction time: the mean over the five folds of the score with the feature set minus the score with railway features only. Within a row, the variants with basic railway features are spread vertically to reduce overlap, and the vertical position carries no information. Shaded: differences within $\pm$0.1 min RMSE or $\pm$0.003 log loss.}
 \label{fig:featuresets}
 \end{figure*}
 
 \begin{table}[t]
-\caption{Mean CV difference when adding each weather feature set to railway features only (negative favours weather), averaged over all five prediction times and, for basic variants, over the variants with basic railway features. Values for XGB + sel.\ reflect changes in selected railway groups as well as weather (Appendix~\ref{app:selection}).}
+\caption{Mean CV score difference when adding each weather feature set to the railway features (negative values indicate an improved score), averaged over all five prediction times. Basic variants refers to models trained on the basic railway feature set.}
 \label{tab:weather}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrr@{}}
 \toprule
-Feature set & Basic variants & LGBM + sel. & XGB + sel. \\
+Feature set & Basic variants & LGBM + sel. \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Delay, RMSE (min)}} \\
-Observations & $+0.137$ & $+0.011$ & $-0.113$ \\
-Forecasts & $+0.032$ & $+0.002$ & $-0.153$ \\
-Obs.\ + forecasts & $+0.170$ & $+0.062$ & $-0.080$ \\
-Heat & $-0.084$ & $+0.030$ & $-0.116$ \\
-Extreme weather & $-0.086$ & $+0.035$ & $-0.132$ \\
-Forecasts + heat & $+0.035$ & $+0.031$ & $-0.125$ \\
-Forecasts + extreme & $+0.005$ & $+0.039$ & $-0.138$ \\
+\multicolumn{3}{@{}l}{\emph{Delay, RMSE (min)}} \\
+Observations & $+0.137$ & $+0.011$ \\
+Forecasts & $+0.032$ & $+0.002$ \\
+Obs.\ + forecasts & $+0.170$ & $+0.062$ \\
+Heat & $-0.084$ & $+0.030$ \\
+Extreme weather & $-0.086$ & $+0.035$ \\
+Forecasts + heat & $+0.035$ & $+0.031$ \\
+Forecasts + extreme & $+0.005$ & $+0.039$ \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Severity, log loss}} \\
-Observations & $+0.0046$ & $+0.0012$ & $-0.0072$ \\
-Forecasts & $+0.0015$ & $-0.0002$ & $-0.0047$ \\
-Obs.\ + forecasts & $+0.0065$ & $+0.0010$ & $-0.0111$ \\
-Heat & $-0.0030$ & $-0.0004$ & $-0.0001$ \\
-Extreme weather & $-0.0033$ & $+0.0007$ & $-0.0006$ \\
-Forecasts + heat & $+0.0019$ & $+0.0007$ & $-0.0048$ \\
-Forecasts + extreme & $+0.0011$ & $+0.0008$ & $-0.0057$ \\
+\multicolumn{3}{@{}l}{\emph{Severity, log loss}} \\
+Observations & $+0.0046$ & $+0.0012$ \\
+Forecasts & $+0.0015$ & $-0.0002$ \\
+Obs.\ + forecasts & $+0.0065$ & $+0.0010$ \\
+Heat & $-0.0030$ & $-0.0004$ \\
+Extreme weather & $-0.0033$ & $+0.0007$ \\
+Forecasts + heat & $+0.0019$ & $+0.0007$ \\
+Forecasts + extreme & $+0.0011$ & $+0.0008$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsubsection{Weather features}
-Fig.~\ref{fig:featuresets} and Table~\ref{tab:weather} show the mean CV change when each weather feature set is added to railway features only. Negative values favour adding weather. For variants with basic railway features, weather observations, alone or combined with forecasts, worsen predictions on average, increasing delay RMSE by 0.137 to 0.170~min and severity log loss by 0.0046 to 0.0065. Forecasts, alone or with heat or extreme weather, leave mean errors slightly worse or nearly unchanged (within $+0.035$~min and $+0.0019$ log loss). Only the heat and extreme-weather features on their own consistently lower the error for basic variants, by 0.084 to 0.086~min RMSE and 0.0030 to 0.0033 log loss on average. Even these gains are modest, amounting to about a third or less of what LightGBM gains from feature selection (Table~\ref{tab:models}), and removing both features from the full feature set barely changes the error (Fig.~\ref{fig:impact}).
+Fig. \ref{fig:featuresets} and Table \ref{tab:weather} show the mean CV change when each weather feature set is added to railway features only. Negative values favour adding weather. For variants with basic railway features, weather observations, alone or combined with forecasts, worsen predictions on average, increasing delay RMSE by 0.137 to 0.170 min and severity log loss by 0.0046 to 0.0065. Forecasts, alone or with heat or extreme weather, leave mean errors slightly worse or nearly unchanged (within $+0.035$ min and $+0.0019$ log loss). Only the heat and extreme-weather features on their own consistently lower the error for basic variants, by 0.084 to 0.086 min RMSE and 0.0030 to 0.0033 log loss on average. Even these gains are modest, amounting to about a third or less of what LightGBM gains from feature selection, and removing both features from the full feature set barely changes the error (Fig. \ref{fig:impact}).
 
-With feature selection, weather does not improve LightGBM consistently. Every weather feature set leaves its mean CV error slightly higher for delay ($+0.002$ to $+0.062$~min) and nearly unchanged for severity ($-0.0004$ to $+0.0012$ log loss). XGBoost with feature selection shows lower mean errors across all seven weather feature sets, but these differences do not isolate the weather features. Without weather, XGBoost rarely selected all railway groups, whereas with most weather feature sets it did so more often, and it chose its hyperparameters with the weather features present. For severity with forecasts or with observations plus forecasts, it dropped all weather groups in every selection yet still achieved lower error, showing that the gain comes from the fitted pipelines rather than the weather inputs. The selection-step choices, the comparison counts behind Table~\ref{tab:weather}, and further pipeline details are reported in Appendix~\ref{app:selection}.
+With feature selection, weather does not improve LightGBM consistently. Every weather feature set leaves its mean CV error slightly higher for delay ($+0.002$ to $+0.062$ min) and nearly unchanged for severity ($-0.0004$ to $+0.0012$ log loss). XGBoost with feature selection shows lower mean errors across all seven weather feature sets, but these differences do not isolate the weather features. Without weather, XGBoost rarely selected all railway groups, whereas with most weather feature sets it did so more often, and it chose its hyperparameters with the weather features present. For severity with forecasts or with observations plus forecasts, it dropped all weather groups in every selection yet still achieved lower error, showing that the gain comes from the fitted pipelines rather than the weather inputs.
 
 \begin{figure*}[tp]
 \centering
@@ -293,20 +253,15 @@ With feature selection, weather does not improve LightGBM consistently. Every we
 \end{figure*}
 
 \subsubsection{Hold-out evaluation}
-On the hold-out set, the final railway-only models (LightGBM with feature selection for every task and prediction time) improve on the baselines by about as much as in CV. Delay RMSE falls from 26.41 to 25.11~min at 24~h and from 26.39 to 24.47~min at departure, while severity log loss falls from 0.9708 to 0.9137 at 24~h and from 0.9046 to 0.8221 at departure.
+On the hold-out set, the final railway-only models (LightGBM with feature selection for every task and prediction time) improve on the baselines by about as much as in CV. Delay RMSE falls from 26.41 to 25.11 min at 24 h and from 26.39 to 24.47 min at departure, while severity log loss falls from 0.9708 to 0.9137 at 24 h and from 0.9046 to 0.8221 at departure.
 
-Fig.~\ref{fig:holdout} shows the hold-out difference between each of the six compared weather feature sets and the final railway-only model. In most cases, the CV selection step dropped all weather features before hold-out evaluation (49 of the 70 final models with a weather feature set), making them identical to the railway-only model (open marks in Fig.~\ref{fig:holdout}). Across all 60 comparisons against railway features only, none of the six weather feature sets shows a clear improvement. Every 95\% bootstrap interval includes zero except one, where weather observations at 24~h increase delay RMSE by 0.14~min (95\% interval 0.04 to 0.25~min). For heat and extreme weather, ten of the 20 final models kept the feature, and every one of those ten intervals includes zero. About half of those ten intervals also cover the small mean CV gains seen earlier for basic variants (0.08 to 0.09~min RMSE or 0.003 log loss), so the hold-out set neither shows nor rules out a gain of that size. For LightGBM with feature selection itself, neither feature had lowered the CV error consistently (Table~\ref{tab:weather}). Exact hold-out scores for heat and extreme weather and the summary of all 160 pairwise comparisons are given in Appendix~\ref{app:holdout}.
-
+Fig. \ref{fig:holdout} shows the hold-out difference between each of the six compared weather feature sets and the final railway-only model. In most cases, the CV selection step dropped all weather features before hold-out evaluation (49 of the 70 final models with a weather feature set), making them identical to the railway-only model (open marks in Fig. \ref{fig:holdout}). Across all 60 comparisons against railway features only, none of the six weather feature sets shows a clear improvement. Every 95\% bootstrap interval includes zero except one, where weather observations at 24 h increase delay RMSE by 0.14 min (95\% interval 0.04 to 0.25 min). For heat and extreme weather, ten of the 20 final models kept the feature, and every one of those ten intervals includes zero. About half of those ten intervals also cover the small mean CV gains seen earlier for basic variants (0.08 to 0.09 min RMSE or 0.003 log loss), so the hold-out set neither shows nor rules out a gain of that size. For LightGBM with feature selection itself, neither feature had lowered the CV error consistently (Table \ref{tab:weather}).
 
 \section{Discussion}
 TODO.
 
 \section{Conclusion}
 TODO.
-
-% Comment out the next line to build the report without the appendix.
-% References to the appendix in Section V-B then show as ??.
-\input{appendix}
 
 \begin{thebibliography}{00}
 

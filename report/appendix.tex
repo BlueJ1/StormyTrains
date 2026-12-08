@@ -5,7 +5,7 @@
 \label{app:cv}
 Table~\ref{tab:cv_full} gives the CV scores at 24~h before departure and at departure (0~min) for every model variant with railway features only and with the heat or the extreme-weather feature added. In the table, the baselines use no features, and the two variants with feature selection may drop the added weather feature.
 
-Table~\ref{tab:model_counts} compares every variant with tuned LightGBM on all eight feature sets at the five prediction times (40 comparisons per task, with no ties). Feature selection yields the largest and most consistent improvement: LightGBM with feature selection beats tuned LightGBM in all 40 comparisons for both tasks, and XGBoost with feature selection does so in 40 of 40 delay comparisons and 35 of 40 severity comparisons. Compared with tuned XGBoost, XGBoost with feature selection is lower in 40 of 40 delay comparisons (mean $-0.231$~min) and 29 of 40 severity comparisons (mean $-0.0042$). Among the neural networks, TabM improves on the MLP in 40 of 40 delay comparisons (mean $-0.595$~min) and 36 of 40 severity comparisons (mean $-0.0114$), while the multi-task MLP beats the MLP in 39 of 40 delay comparisons (mean $-0.220$~min) and 22 of 40 severity comparisons (mean $-0.0002$).
+Table~\ref{tab:model_counts} compares every variant with tuned LightGBM on all eight feature sets at the five prediction times (40 comparisons per task, with no ties). A negative mean favours the variant. Feature selection yields the largest and most consistent improvement: LightGBM with feature selection beats tuned LightGBM in all 40 comparisons for both tasks, and XGBoost with feature selection does so in 40 of 40 delay comparisons and 35 of 40 severity comparisons. Compared with tuned XGBoost, XGBoost with feature selection is lower in 40 of 40 delay comparisons (mean $-0.231$~min) and 29 of 40 severity comparisons (mean $-0.0042$). Among the neural networks, TabM improves on the MLP in 40 of 40 delay comparisons (mean $-0.595$~min) and 36 of 40 severity comparisons (mean $-0.0114$), while the multi-task MLP beats the MLP in 39 of 40 delay comparisons (mean $-0.220$~min) and 22 of 40 severity comparisons (mean $-0.0002$).
 
 \begin{table}[!t]
 \caption{CV scores with railway features only (R) and with the heat (+H) or the extreme-weather (+E) feature added. Lower is better.}
@@ -48,7 +48,7 @@ LightGBM + selection & 0.9176 & 0.9178 & 0.9182 & 0.8205 & 0.8188 & 0.8189 \\
 \end{table}
 
 \begin{table}[!t]
-\caption{Each model variant against tuned LightGBM with the same feature set: comparisons with a lower error (Lower, of 40) and mean difference.}
+\caption{Each model variant against tuned LightGBM with the same feature set: comparisons with a lower error (Lower, of 40) and mean difference (Mean).}
 \label{tab:model_counts}
 \centering
 \footnotesize
@@ -76,7 +76,7 @@ LightGBM + selection & 40 & $-0.305$ & 40 & $-0.0100$ \\
 \label{app:selection}
 Table~\ref{tab:groups} summarises the choices of the CV selection step across all 25 selections per run (five folds at five prediction times). With railway features only, LightGBM selected all railway groups in 25 of 25 delay selections and 21 of 25 severity selections. By contrast, XGBoost did so in only 3 of 25 delay selections and 0 of 25 severity selections, using only the basic railway features in 7 of 15 delay selections from 1~h before departure onwards. With most weather feature sets, XGBoost selected all railway groups more often. For severity, it kept no weather group in any of the 25 selections for forecasts or observations plus forecasts, and dropped all weather groups in 23 of 25 selections for observations (retaining weather in only two), yet still achieved a lower error in all five comparisons (Table~\ref{tab:weather_counts}). In addition, some runs were executed on different processor types. These gains therefore reflect differences between the fitted pipelines rather than an effect of the weather features. The comparisons of LightGBM with heat or extreme weather are not fully isolated either, because it selected all railway groups less often (19 and 16 of 25 for delay, and 19 and 14 of 25 for severity) than with railway features only. Across the weather feature sets and tasks, LightGBM kept no weather group in 3 to 11 of its 25 selections.
 
-Table~\ref{tab:weather_counts} gives the comparison counts behind Fig.~\ref{fig:featuresets} and Table~\ref{tab:weather}. For each weather feature set, the variants with basic railway features yield 40 comparisons for delay (eight variants at five prediction times) and 35 for severity (seven variants at five prediction times), while LightGBM and XGBoost with feature selection yield five each. One exact tie occurred (XGBoost with feature selection, severity, heat at 6~h) and is counted as not lower. For basic variants, heat and extreme weather lowered the error in 37 of 40 delay comparisons each, and in 35 and 33 of 35 severity comparisons. Observations lowered it in only 13 of 40 delay and 11 of 35 severity comparisons, while forecasts lowered it in about half (23 of 40 and 18 of 35). In the feature-removal experiment (Fig.~\ref{fig:impact}), removing a weather group as a whole changed the delay RMSE by $-0.037$ to $+0.041$~min (raising the error in 27 of 55 cases) and the severity log loss by $-0.0011$ to $+0.0011$ (raising it in 23 of 55 cases). By comparison, the smallest rise from removing the weekday was $0.072$~min RMSE and $0.0037$ log loss.
+Table~\ref{tab:weather_counts} gives the comparison counts behind Fig.~\ref{fig:featuresets} and Table~\ref{tab:weather}, and the mean differences of XGBoost with feature selection, where a negative mean favours the feature set. For each weather feature set, the variants with basic railway features yield 40 comparisons for delay (eight variants at five prediction times) and 35 for severity (seven variants at five prediction times), while LightGBM and XGBoost with feature selection yield five each. One exact tie occurred (XGBoost with feature selection, severity, heat at 6~h) and is counted as not lower. For basic variants, heat and extreme weather lowered the error in 37 of 40 delay comparisons each, and in 35 and 33 of 35 severity comparisons. Observations lowered it in only 13 of 40 delay and 11 of 35 severity comparisons, while forecasts lowered it in about half (23 of 40 and 18 of 35). In the feature-removal experiment (Fig.~\ref{fig:impact}), removing a weather group as a whole changed the delay RMSE by $-0.037$ to $+0.041$~min (raising the error in 27 of 55 cases) and the severity log loss by $-0.0011$ to $+0.0011$ (raising it in 23 of 55 cases). By comparison, the smallest rise from removing the weekday was $0.072$~min RMSE and $0.0037$ log loss.
 
 \begin{table}[!t]
 \caption{Choices of the selection step, of 25 selections per run. A: all railway groups selected. N: no weather group kept.}
@@ -106,34 +106,34 @@ All weather features & 24 & 6 & 23 & 10 & 9 & 0 & 18 & 25 \\
 \end{table}
 
 \begin{table}[!t]
-\caption{Weather feature sets against railway features only in CV: comparisons with a lower error (Lower, of 40 for basic delay, 35 for basic severity, and 5 for each selection variant) and mean difference (Mean).}
+\caption{Weather feature sets against railway features only in CV: comparisons with a lower error (Lower, of 40 for basic delay, 35 for basic severity, and 5 for each selection variant) and, for XGBoost with feature selection, the mean difference (Mean).}
 \label{tab:weather_counts}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}lrrrrrr@{}}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
- & \multicolumn{2}{c}{Basic variants} & \multicolumn{2}{c}{LGBM + sel.} & \multicolumn{2}{c}{XGB + sel.} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
- & Lower & Mean & Lower & Mean & Lower & Mean \\
+ & Basic variants & LGBM + sel. & \multicolumn{2}{c}{XGB + sel.} \\
+\cmidrule(l){4-5}
+ & Lower & Lower & Lower & Mean \\
 \midrule
-\multicolumn{7}{@{}l}{\emph{Delay, RMSE (min)}} \\
-Observations & 13 & $+0.137$ & 3 & $+0.011$ & 4 & $-0.113$ \\
-Forecasts & 23 & $+0.032$ & 2 & $+0.002$ & 5 & $-0.153$ \\
-Obs.\ + forecasts & 11 & $+0.170$ & 0 & $+0.062$ & 5 & $-0.080$ \\
-Heat & 37 & $-0.084$ & 3 & $+0.030$ & 3 & $-0.116$ \\
-Extreme weather & 37 & $-0.086$ & 2 & $+0.035$ & 4 & $-0.132$ \\
-Forecasts + heat & 19 & $+0.035$ & 1 & $+0.031$ & 4 & $-0.125$ \\
-Forecasts + extreme & 22 & $+0.005$ & 0 & $+0.039$ & 5 & $-0.138$ \\
+\multicolumn{5}{@{}l}{\emph{Delay, RMSE (min)}} \\
+Observations & 13 & 3 & 4 & $-0.113$ \\
+Forecasts & 23 & 2 & 5 & $-0.153$ \\
+Obs.\ + forecasts & 11 & 0 & 5 & $-0.080$ \\
+Heat & 37 & 3 & 3 & $-0.116$ \\
+Extreme weather & 37 & 2 & 4 & $-0.132$ \\
+Forecasts + heat & 19 & 1 & 4 & $-0.125$ \\
+Forecasts + extreme & 22 & 0 & 5 & $-0.138$ \\
 \midrule
-\multicolumn{7}{@{}l}{\emph{Severity, log loss}} \\
-Observations & 11 & $+0.0046$ & 1 & $+0.0012$ & 5 & $-0.0072$ \\
-Forecasts & 18 & $+0.0015$ & 3 & $-0.0002$ & 5 & $-0.0047$ \\
-Obs.\ + forecasts & 10 & $+0.0065$ & 1 & $+0.0010$ & 5 & $-0.0111$ \\
-Heat & 35 & $-0.0030$ & 2 & $-0.0004$ & 2 & $-0.0001$ \\
-Extreme weather & 33 & $-0.0033$ & 1 & $+0.0007$ & 4 & $-0.0006$ \\
-Forecasts + heat & 19 & $+0.0019$ & 1 & $+0.0007$ & 5 & $-0.0048$ \\
-Forecasts + extreme & 19 & $+0.0011$ & 1 & $+0.0008$ & 5 & $-0.0057$ \\
+\multicolumn{5}{@{}l}{\emph{Severity, log loss}} \\
+Observations & 11 & 1 & 5 & $-0.0072$ \\
+Forecasts & 18 & 3 & 5 & $-0.0047$ \\
+Obs.\ + forecasts & 10 & 1 & 5 & $-0.0111$ \\
+Heat & 35 & 2 & 2 & $-0.0001$ \\
+Extreme weather & 33 & 1 & 4 & $-0.0006$ \\
+Forecasts + heat & 19 & 1 & 5 & $-0.0048$ \\
+Forecasts + extreme & 19 & 1 & 5 & $-0.0057$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -142,7 +142,7 @@ Forecasts + extreme & 19 & $+0.0011$ & 1 & $+0.0008$ & 5 & $-0.0057$ \\
 \label{app:holdout}
 Table~\ref{tab:holdout} gives the hold-out scores of the baselines and the final railway-only models at every prediction time, together with the differences and 95\% bootstrap intervals for the final models with heat or extreme weather. Of the 80 final models (10 railway-only and 70 with a weather feature set), the selection step dropped all weather features from 49 of the 70 weather models, making them identical to the railway-only model. Of the 20 models with heat or extreme weather, ten kept the feature (five each), and all ten intervals include zero. Five of those ten intervals also include the mean CV gain of the basic variants (a sixth misses it narrowly).
 
-Across the 60 hold-out comparisons against railway features only (Fig.~\ref{fig:holdout}), 40 are identically zero, and only one of the remaining 20 intervals excludes zero: weather observations at 24~h increase delay RMSE by $0.143$~min (95\% interval $[0.039, 0.246]$~min). Across all 160 pairwise comparisons (60 against railway features only and 100 between pairs of weather feature sets), 92 are exactly zero because the two models are identical. Of the other 68 intervals, six exclude zero, where about 3.4 (5\%) would nominally be expected if there were no real differences. Five of the six involve the single delay model with observations at 24~h, which was already scored on 24 November: it is $0.143$~min worse than railway features only, forecasts, heat, and observations plus forecasts, and $0.130$~min worse than extreme weather. The sixth is a gain of $0.042$~min for forecasts plus heat over forecasts alone for delay at 6~h (95\% interval $[-0.068, -0.012]$~min).
+Across the 60 hold-out comparisons against railway features only (Fig.~\ref{fig:holdout}), 40 are identically zero, and only one of the remaining 20 intervals excludes zero: weather observations at 24~h increase delay RMSE by $0.143$~min (95\% interval $[0.039, 0.246]$~min). Across all 160 pairwise comparisons (60 against railway features only and 100 between pairs of weather feature sets), 92 are exactly zero because the two models are identical. Of the other 68 intervals, six exclude zero, where about 3.4 (5\%) would nominally be expected if there were no real differences. Five of the six involve the single delay model with observations at 24~h: it is $0.143$~min worse than railway features only, forecasts, heat, and observations plus forecasts, and $0.130$~min worse than extreme weather. The sixth is a gain of $0.042$~min for forecasts plus heat over forecasts alone for delay at 6~h (95\% interval $[-0.068, -0.012]$~min).
 
 \begin{table}[!t]
 \caption{Hold-out scores of the baselines (B) and the final railway-only models (R), and the difference from R for the final models with heat (+H) or extreme weather (+E), with 95\% intervals. ``='': identical to R.}
