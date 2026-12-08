@@ -48,11 +48,7 @@ using railway records alone with models that also use weather observations,
 forecasts, or features that capture heat and other extreme weather.
 At the 24-hour prediction point, 17.1\% of journeys following hot periods
 were cancelled or arrived at least 60 minutes late, compared with 10.5\%
-of other journeys. In cross-validation, the heat and
-extreme-weather features gave small improvements when models used basic
-railway information. In the best-performing LightGBM model, which could
-also use recent service reliability, neither feature improved the
-predictions consistently for either task.
+of other journeys. In cross-validation, adding either the heat or the extreme-weather feature to models with basic railway inputs reduced arrival-delay RMSE by about 0.08--0.09 minutes and disruption-severity log loss by about 0.003 on average. On the held-out weeks, none of the six weather feature sets showed a clear improvement over the railway-only LightGBM models for either task.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -85,12 +81,11 @@ heat, heavy precipitation, and strong wind gusts. Both use weather observed
 along the planned route in the 24 hours before each prediction.
 
 We use archived train updates to reconstruct what was known at each
-prediction time. We compare models using railway data alone with models
-that also use weather. We make this comparison with basic railway inputs,
-such as the timetable, and with a fuller set that includes recent service
-reliability. This helps us see whether weather still adds useful
-information when the model knows more about how the trains have been
-running.
+prediction time. We compare simple baselines with several models,
+including linear models and boosted trees such as LightGBM. To see
+what weather adds, we compare predictions with and without weather
+data, using both basic railway inputs and a wider set that includes
+recent service reliability.
 
 \section{Related Work}
 \label{sec:related}
@@ -120,13 +115,7 @@ Ahmadi et al.~\cite{ahmadi2026weather} studied a related causal question and
 estimated small average effects of severe weather on arrival delays in a
 regional railway network in central Germany. Greenham et al.~\cite{greenham2020heat}
 found a statistical association between high temperatures and delays on the
-London Underground. For long-distance ICE and IC services, we compare
-general weather observations and forecasts with two features based on weather
-observed along the planned route in the 24 hours before prediction. One
-feature measures heat, and the other combines heat, heavy precipitation,
-and strong wind gusts. We compare how much each type of weather information
-adds to models with basic railway inputs and to models that can also use
-inputs such as recent service reliability.
+London Underground. Building on these studies, we test whether weather observations and forecasts add useful information to the railway data available before departure on a German long-distance route.
 
 Li et al.~\cite{li2024severity} grouped recorded high-speed train delays
 into four severity levels. Brakenhoff et al.~\cite{brakenhoff2026cancellations}
@@ -139,7 +128,13 @@ prediction time.
 \section{Dataset Description}
 \subsection{Data Sources}
 
-The railway data used for the project were the publicly available railway data from Deutsche Bahn, using all the data available for the corridor Frankfurt-Munich between July 2024 and September 2026 consisting of a table of data with 23 459 rows. The weather data was accessed through DWD, Deutscher Wetterdienst (German Weather Service), matching each of the 19 railway stations to a primary and a back up weather station within 50 km. When building the Frankfurt-Munich dataset certain rows in the the selected data are redundant and have to be removed. Duplicates, created when a train is canceled but replaced with another train, have to be removed. Removing the replaced but canceled trains removes 14000 rows from the dataset. Unusual journeys are also dropped, this includes journeys that are unusually long that just happen to stop in both Frankfurt and Munich.
+The railway data used for the project were the publicly available railway data from Deutsche Bahn, using all the data available for the corridor Frankfurt-Munich between July 2024 and September 2026 consisting of a table of data with 23 459 rows. The weather data was accessed through DWD, Deutscher Wetterdienst (German Weather Service), matching each of the 19 railway stations to a primary and a back up weather station within 50 km.
+
+The railway dataset is set up so that each row is one journey containing information about departure time from Frankfurt, as well as arrival time at Münich. The data used for the dataset is only consisting of journeys in the direction Frankfurt to Münich and not the other way around. When building the Frankfurt-Munich dataset certain rows in the selected data are redundant and have to be removed. Duplicates, created when a train is canceled but replaced with another train, have to be removed. Removing the replaced but canceled trains removes 1400 rows from the dataset. Without this, a single trip would count twice, once as canceled and once as being on time or delayed. Unusual journeys are also dropped, including journeys that are unusually long that just happen to stop in both Frankfurt and Munich but that are not part of the standard routes of the corridor. One example is the ICE that goes via Köln and Kassel, which takes about 9 hours. Nobody would take them in a journey from Frankfurt to München - thus they were removed from the dataset. After the steps of dropping rows in the dataset there will be 21 831 rows that to say 21 831 departures journeys.
+
+Furthermore, this dataset is reused for each of the five prediction times: 24 h, 6 h, 1 h, 20 min and 0 min before the planned departure from Frankfurt. For each prediction time, a feature called current delay gives the train's delay as it was known at that moment. It is the delay at the last thing the train had actually done by then, meaning the last station it arrived at or departed from on its way to Frankfurt (this can be Frankfurt itself). If that last event is an arrival and the train has not left yet, its delay is at least the time by which it is overdue to leave. If the train had not done anything yet, because its run had not started or it begins in Frankfurt, the value is missing. This is why current delay is always missing at 24 h, 95 percent missing at 6 h, and only used by the models from 1 h onward. For instance, ICE 1621 which operated from Dortmund via Köln and Mainz to Frankfurt on 1 July 2024 was expected to depart Frankfurt at 10:22. The 20 minute prediction is based on the data available for 10:02. In this case, the last event of the train at that time was departure from Mainz which happened at 09:56 and it was 14 minutes late. The train was not yet in Frankfurt (it arrived at 10:29), thus, its delay at 20 minutes was 14 minutes. One hour before departure (09:22) the last event was departure from Koblenz which was 14 minutes late, thus, the corresponding value is also 14.
+
+For each set of data corresponding to one of the prediction times, canceled journeys are dropped from the datase if they are being canceled before the prediction
 
 \subsection{Dataset Features}
 TODO. % This should be relatively short. Describe exactly what features we can get directly from the datasets. Not the features that we calculate from them. We can mention the ones we do not use at all here, with simple justification (we don't use them because we don't see them having any benefit).
@@ -172,7 +167,7 @@ To test if weather helps predictions, we compare a model variant with railway fe
 All models were implemented in Python 3.13 with scikit-learn, LightGBM, XGBoost, PyTorch, and pytabkit (for TabM), and fitted on a laptop, university servers, and cloud instances.
 
 \subsubsection{Hold-out evaluation}
-For each task and prediction time, we choose one model variant before evaluating on the hold-out data: the variant with the best railway-only CV score. In all cases, the best of them was LightGBM with feature selection. Its railway groups were chosen once more on the whole CV set, with railway features only, and reused in the other seven feature sets. Each of those then chose on the CV set whether to keep all, none, or all but one of its weather groups, and the hyperparameters of every model were chosen by the same search on the five folds. This gives 80 final models. A final model whose weather groups were all dropped therefore has the features and hyperparameters of the railway-only model and is identical to it. The final models were refitted on the CV set and scored once on the hold-out set, together with the two baselines. We compare 16 pairs of feature sets for each task and prediction time: six of the weather feature sets with railway features only, and ten pairs of weather feature sets. This gives 160 differences, each with a 95\% interval from a bootstrap over whole weeks (2000 resamples).
+For each task and prediction time, we choose one model variant before evaluating on the hold-out data. We choose the variant with the best railway-only CV score to see if the weather features improve it. Each of those then chose on the CV set whether to keep all, none, or all but one of its weather groups, and the hyperparameters of every model were chosen by the same search on the five folds. This gives 80 final models. A final model whose weather groups were all dropped therefore has the features and hyperparameters of the railway-only model and is identical to it. The final models were refitted on the CV set and scored once on the hold-out set, together with the two baselines. We compare 16 pairs of feature sets for each task and prediction time: six of the weather feature sets with railway features only, and ten pairs of weather feature sets. This gives 160 differences, each with a 95\% interval from a bootstrap over whole weeks (2000 resamples).
 
 \section{Results}
 \label{sec:results}
@@ -291,6 +286,7 @@ All weather features & 24 & 6 & 23 & 10 & 9 & 0 & 18 & 25 \\
 \caption{Rise of the CV error when a feature or a weather group is removed from the full set of railway and weather features, for LightGBM with a fixed configuration. Above the line: the eight railway features that are among the six with the largest rise for either task. Below the line: each weather group removed as a whole. Heat and extreme weather are single features and are also removed together. The current delay exists only from 1~h before departure.}
 \label{fig:impact}
 \end{figure*}
+% Choose more distinctive colors
 
 \subsubsection{Railway features}
 Table~\ref{tab:groups} shows what the selection step chose. Each run makes 25 selections, one for each fold and prediction time. With railway features only, LightGBM selected all railway groups in every selection for delay and in most for severity, whereas XGBoost rarely did. Fig.~\ref{fig:impact} shows how much the error of LightGBM with a fixed configuration rises when a feature or a weather group is removed from the full set of railway and weather features. The largest rises come from railway features. Ranked by their largest rise over the prediction times, these are the current delay, the weekday, the hour of departure, and the mean delay on the corridor over the last 24~h. For the linear models (not shown), the largest rise also comes from the current delay and, before it is available, from the weekday. Removing a weather group as a whole changes the error less than removing the weekday does at any prediction time, and it lowers the error about as often as it raises it.
