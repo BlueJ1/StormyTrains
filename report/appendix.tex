@@ -1,189 +1,43 @@
 % Appendix of the report. Included from main.tex by \input{appendix}.
-\appendices
-
-\section{Detailed Cross-Validation Scores and Model Comparison Counts}
-\label{app:cv}
-Table~\ref{tab:cv_full} gives the CV scores at 24~h before departure and at departure (0~min) for every model variant with railway features only and with the heat or the extreme-weather feature added. In the table, the baselines use no features, and the two variants with feature selection may drop the added weather feature.
-
-Table~\ref{tab:model_counts} compares every variant with tuned LightGBM on all eight feature sets at the five prediction times (40 comparisons per task, with no ties). A negative mean favours the variant. Feature selection yields the largest and most consistent improvement: LightGBM with feature selection beats tuned LightGBM in all 40 comparisons for both tasks, and XGBoost with feature selection does so in 40 of 40 delay comparisons and 35 of 40 severity comparisons. Compared with tuned XGBoost, XGBoost with feature selection is lower in 40 of 40 delay comparisons (mean $-0.23$~min) and 29 of 40 severity comparisons (mean $-0.004$). Among the neural networks, TabM improves on the MLP in 40 of 40 delay comparisons (mean $-0.60$~min) and 36 of 40 severity comparisons (mean $-0.011$), while the multi-task MLP beats the MLP in 39 of 40 delay comparisons (mean $-0.22$~min) and 22 of 40 severity comparisons (mean close to zero).
+\appendix[CV Scores of All Model Variants]
+Table~\ref{tab:models} lists every model variant and the two baselines. It gives the CV score with railway features only at the earliest and the latest prediction time, and the mean difference from tuned LightGBM over all eight feature sets and five prediction times.
 
 \begin{table}[!t]
-\caption{CV scores with railway features only (R) and with the heat (+H) or the extreme-weather (+E) feature added. Lower is better.}
-\label{tab:cv_full}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
- & \multicolumn{3}{c}{24~h before departure} & \multicolumn{3}{c}{At departure (0~min)} \\
-\cmidrule(lr){2-4}\cmidrule(l){5-7}
- & R & +H & +E & R & +H & +E \\
-\midrule
-\multicolumn{7}{@{}l}{\emph{Delay, RMSE (min)}} \\
-Training mean & 25.42 & - & - & 25.40 & - & - \\
-Linear regression & 24.63 & 24.55 & 24.58 & 23.91 & 23.86 & 23.84 \\
-Random forest & 24.54 & 24.50 & 24.51 & 23.74 & 23.66 & 23.61 \\
-SVR & 24.93 & 24.86 & 24.88 & 24.06 & 24.00 & 23.99 \\
-XGBoost, tuned & 24.51 & 24.42 & 24.43 & 23.69 & 23.61 & 23.57 \\
-LightGBM, tuned & 24.52 & 24.47 & 24.51 & 23.78 & 23.70 & 23.63 \\
-MLP & 24.98 & 24.89 & 24.96 & 24.20 & 24.13 & 24.12 \\
-Multi-task MLP & 24.84 & 24.87 & 24.91 & 24.01 & 23.81 & 23.88 \\
-TabM & 24.63 & 24.63 & 24.70 & 23.95 & 23.82 & 23.77 \\
-XGBoost + selection & 24.30 & 24.33 & 24.30 & 23.60 & 23.37 & 23.35 \\
-LightGBM + selection & 24.28 & 24.41 & 24.38 & 23.41 & 23.39 & 23.32 \\
-\midrule
-\multicolumn{7}{@{}l}{\emph{Severity, log loss}} \\
-Class shares & 0.9680 & - & - & 0.8964 & - & - \\
-Logistic regression & 0.9302 & 0.9281 & 0.9291 & 0.8414 & 0.8397 & 0.8391 \\
-Random forest & 0.9237 & 0.9226 & 0.9228 & 0.8345 & 0.8344 & 0.8325 \\
-XGBoost, tuned & 0.9209 & 0.9193 & 0.9199 & 0.8323 & 0.8297 & 0.8289 \\
-LightGBM, tuned & 0.9244 & 0.9199 & 0.9202 & 0.8339 & 0.8312 & 0.8281 \\
-MLP & 0.9410 & 0.9386 & 0.9402 & 0.8466 & 0.8407 & 0.8422 \\
-Multi-task MLP & 0.9396 & 0.9390 & 0.9406 & 0.8469 & 0.8385 & 0.8403 \\
-TabM & 0.9388 & 0.9382 & 0.9392 & 0.8445 & 0.8426 & 0.8399 \\
-XGBoost + selection & 0.9209 & 0.9216 & 0.9212 & 0.8299 & 0.8303 & 0.8296 \\
-LightGBM + selection & 0.9176 & 0.9178 & 0.9182 & 0.8205 & 0.8188 & 0.8189 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[!t]
-\caption{Each model variant against tuned LightGBM with the same feature set: comparisons with a lower error (Lower, of 40) and mean difference (Mean).}
-\label{tab:model_counts}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
- & \multicolumn{2}{c}{Delay} & \multicolumn{2}{c}{Severity} \\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
- & Lower & Mean & Lower & Mean \\
-\midrule
-Linear / logistic regression & 4 & $+0.069$ & 0 & $+0.0080$ \\
-Random forest & 14 & $+0.029$ & 2 & $+0.0052$ \\
-SVR & 0 & $+0.288$ & - & - \\
-XGBoost, tuned & 40 & $-0.076$ & 36 & $-0.0019$ \\
-MLP & 0 & $+0.674$ & 0 & $+0.0224$ \\
-Multi-task MLP & 0 & $+0.454$ & 0 & $+0.0222$ \\
-TabM & 7 & $+0.078$ & 0 & $+0.0110$ \\
-XGBoost + selection & 40 & $-0.307$ & 35 & $-0.0061$ \\
-LightGBM + selection & 40 & $-0.305$ & 40 & $-0.0100$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Feature-Group Selection and Weather Comparison Counts}
-\label{app:selection}
-Table~\ref{tab:groups} summarises the choices of the CV selection step across all 25 selections per run (five folds at five prediction times). With railway features only, LightGBM selected all railway groups in 25 of 25 delay selections and 21 of 25 severity selections. By contrast, XGBoost did so in only 3 of 25 delay selections and 0 of 25 severity selections, using only the basic railway features in 7 of 15 delay selections from 1~h before departure onwards. With most weather feature sets, XGBoost selected all railway groups more often. For severity, it kept no weather group in any of the 25 selections for forecasts or observations plus forecasts, and dropped all weather groups in 23 of 25 selections for observations (retaining weather in only two), yet still achieved a lower error in all five comparisons (Table~\ref{tab:weather_counts}). In addition, some runs were executed on different processor types. These gains therefore reflect differences between the fitted pipelines rather than an effect of the weather features. The comparisons of LightGBM with heat or extreme weather are not fully isolated either, because it selected all railway groups less often (19 and 16 of 25 for delay, and 19 and 14 of 25 for severity) than with railway features only. Across the weather feature sets and tasks, LightGBM kept no weather group in 3 to 11 of its 25 selections.
-
-Table~\ref{tab:weather_counts} gives the comparison counts behind Fig.~\ref{fig:featuresets} and Table~\ref{tab:weather}, and the mean differences of XGBoost with feature selection, where a negative mean favours the feature set. For each weather feature set, the variants with basic railway features yield 40 comparisons for delay (eight variants at five prediction times) and 35 for severity (seven variants at five prediction times), while LightGBM and XGBoost with feature selection yield five each. One exact tie occurred (XGBoost with feature selection, severity, heat at 6~h) and is counted as not lower. For basic variants, heat and extreme weather lowered the error in 37 of 40 delay comparisons each, and in 35 and 33 of 35 severity comparisons. Observations lowered it in only 13 of 40 delay and 11 of 35 severity comparisons, while forecasts lowered it in about half (23 of 40 and 18 of 35). In the feature-removal experiment (Fig.~\ref{fig:impact}), removing a weather group as a whole changed the delay RMSE by $-0.04$ to $+0.04$~min (raising the error in 27 of 55 cases) and the severity log loss by $-0.001$ to $+0.001$ (raising it in 23 of 55 cases). By comparison, the smallest rise from removing the weekday was $0.07$~min RMSE and $0.004$ log loss.
-
-\begin{table}[!t]
-\caption{Choices of the selection step, of 25 selections per run. A: all railway groups selected. N: no weather group kept.}
-\label{tab:groups}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrrrrrr@{}}
-\toprule
- & \multicolumn{4}{c}{LightGBM} & \multicolumn{4}{c}{XGBoost} \\
-\cmidrule(lr){2-5}\cmidrule(l){6-9}
- & \multicolumn{2}{c}{Delay} & \multicolumn{2}{c}{Severity} & \multicolumn{2}{c}{Delay} & \multicolumn{2}{c}{Severity} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
- & A & N & A & N & A & N & A & N \\
-\midrule
-Railway only & 25 & - & 21 & - & 3 & - & 0 & - \\
-Observations & 24 & 11 & 21 & 10 & 12 & 0 & 13 & 23 \\
-Forecasts & 24 & 4 & 23 & 6 & 7 & 0 & 9 & 25 \\
-Obs.\ + forecasts & 24 & 7 & 23 & 10 & 10 & 0 & 16 & 25 \\
-Heat & 19 & 11 & 19 & 4 & 7 & 5 & 0 & 13 \\
-Extreme weather & 16 & 4 & 14 & 4 & 5 & 8 & 0 & 13 \\
-Forecasts + heat & 24 & 3 & 23 & 5 & 9 & 0 & 11 & 24 \\
-Forecasts + extreme & 23 & 4 & 20 & 7 & 6 & 0 & 12 & 23 \\
-All weather features & 24 & 6 & 23 & 10 & 9 & 0 & 18 & 25 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[!t]
-\caption{Weather feature sets against railway features only in CV: comparisons with a lower error (Lower, of 40 for basic delay, 35 for basic severity, and 5 for each selection variant) and, for XGBoost with feature selection, the mean difference (Mean).}
-\label{tab:weather_counts}
+\caption{CV scores with railway features only at 24~h and at departure (0~min), and mean difference from tuned LightGBM across all eight feature sets and five prediction times (negative favours the model). Lower is better.}
+\label{tab:models}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
- & Basic variants & LGBM + sel. & \multicolumn{2}{c}{XGB + sel.} \\
-\cmidrule(l){4-5}
- & Lower & Lower & Lower & Mean \\
+ & \multicolumn{2}{c}{Railway only} & Mean diff.\ vs. \\
+\cmidrule(lr){2-3}
+Model & 24~h & 0~min & tuned LGBM \\
 \midrule
-\multicolumn{5}{@{}l}{\emph{Delay, RMSE (min)}} \\
-Observations & 13 & 3 & 4 & $-0.113$ \\
-Forecasts & 23 & 2 & 5 & $-0.153$ \\
-Obs.\ + forecasts & 11 & 0 & 5 & $-0.080$ \\
-Heat & 37 & 3 & 3 & $-0.116$ \\
-Extreme weather & 37 & 2 & 4 & $-0.132$ \\
-Forecasts + heat & 19 & 1 & 4 & $-0.125$ \\
-Forecasts + extreme & 22 & 0 & 5 & $-0.138$ \\
+\multicolumn{4}{@{}l}{\emph{Delay, RMSE (min)}} \\
+Training mean & 25.42 & 25.40 & - \\
+Linear regression & 24.63 & 23.91 & $+0.069$ \\
+Random forest & 24.54 & 23.74 & $+0.029$ \\
+SVR & 24.93 & 24.06 & $+0.288$ \\
+XGBoost, tuned & 24.51 & 23.69 & $-0.076$ \\
+LightGBM, tuned & 24.52 & 23.78 & ref. \\
+MLP & 24.98 & 24.20 & $+0.674$ \\
+Multi-task MLP & 24.84 & 24.01 & $+0.454$ \\
+TabM & 24.63 & 23.95 & $+0.078$ \\
+XGBoost + selection & 24.30 & 23.60 & $-0.307$ \\
+LightGBM + selection & 24.28 & 23.41 & $-0.305$ \\
 \midrule
-\multicolumn{5}{@{}l}{\emph{Severity, log loss}} \\
-Observations & 11 & 1 & 5 & $-0.0072$ \\
-Forecasts & 18 & 3 & 5 & $-0.0047$ \\
-Obs.\ + forecasts & 10 & 1 & 5 & $-0.0111$ \\
-Heat & 35 & 2 & 2 & $-0.0001$ \\
-Extreme weather & 33 & 1 & 4 & $-0.0006$ \\
-Forecasts + heat & 19 & 1 & 5 & $-0.0048$ \\
-Forecasts + extreme & 19 & 1 & 5 & $-0.0057$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Hold-Out Scores and Pairwise Comparisons}
-\label{app:holdout}
-Table~\ref{tab:holdout} gives the hold-out scores of the baselines and the final railway-only models at every prediction time, together with the differences and 95\% bootstrap intervals for the final models with heat or extreme weather. Of the 80 final models (10 railway-only and 70 with a weather feature set), the selection step dropped all weather features from 49 of the 70 weather models, making them identical to the railway-only model. Of the 20 models with heat or extreme weather, ten kept the feature (five each), and all ten intervals include zero. Five of those ten intervals also include the mean CV gain of the basic variants (a sixth misses it narrowly).
-
-Across the 60 hold-out comparisons against railway features only (Fig.~\ref{fig:holdout}), 40 are identically zero, and only one of the remaining 20 intervals excludes zero: weather observations at 24~h increase delay RMSE by $0.14$~min (95\% interval $[0.04, 0.25]$~min). Across all 160 pairwise comparisons (60 against railway features only and 100 between pairs of weather feature sets), 92 are exactly zero because the two models are identical. Of the other 68 intervals, six exclude zero, where about 3.4 (5\%) would nominally be expected if there were no real differences. Five of the six involve the single delay model with observations at 24~h: it is $0.14$~min worse than railway features only, forecasts, heat, and observations plus forecasts, and $0.13$~min worse than extreme weather. The sixth is a gain of $0.04$~min for forecasts plus heat over forecasts alone for delay at 6~h (95\% interval $[-0.07, -0.01]$~min).
-
-\begin{table}[!t]
-\caption{Hold-out scores of the baselines (B) and the final railway-only models (R), and the difference from R for the final models with heat (+H) or extreme weather (+E), with 95\% intervals. ``='': identical to R.}
-\label{tab:holdout}
-\centering
-\footnotesize
-\begin{tabular}{@{}lrrlrl@{}}
-\toprule
- & B & R & Set & Difference & 95\% interval \\
-\midrule
-\multicolumn{6}{@{}l}{\emph{Delay, RMSE (min)}} \\
-24~h & 26.41 & 25.11 & +H & = &  \\
- &  &  & +E & $+0.013$ & [$-0.051$, $0.077$] \\
-\addlinespace[2pt]
-6~h & 26.40 & 25.00 & +H & = &  \\
- &  &  & +E & = &  \\
-\addlinespace[2pt]
-1~h & 26.39 & 24.56 & +H & $+0.058$ & [$-0.090$, $0.213$] \\
- &  &  & +E & $+0.085$ & [$-0.061$, $0.241$] \\
-\addlinespace[2pt]
-20~min & 26.39 & 24.55 & +H & $-0.003$ & [$-0.138$, $0.129$] \\
- &  &  & +E & $+0.003$ & [$-0.132$, $0.132$] \\
-\addlinespace[2pt]
-0~min & 26.39 & 24.47 & +H & = &  \\
- &  &  & +E & = &  \\
-\midrule
-\multicolumn{6}{@{}l}{\emph{Severity, log loss}} \\
-24~h & 0.9708 & 0.9137 & +H & $+0.0007$ & [$-0.0026$, $0.0044$] \\
- &  &  & +E & = &  \\
-\addlinespace[2pt]
-6~h & 0.9633 & 0.9049 & +H & $-0.0005$ & [$-0.0023$, $0.0009$] \\
- &  &  & +E & = &  \\
-\addlinespace[2pt]
-1~h & 0.9347 & 0.8616 & +H & = &  \\
- &  &  & +E & $+0.0011$ & [$-0.0025$, $0.0052$] \\
-\addlinespace[2pt]
-20~min & 0.9150 & 0.8412 & +H & $-0.0017$ & [$-0.0058$, $0.0024$] \\
- &  &  & +E & $-0.0014$ & [$-0.0061$, $0.0035$] \\
-\addlinespace[2pt]
-0~min & 0.9046 & 0.8221 & +H & = &  \\
- &  &  & +E & = &  \\
+\multicolumn{4}{@{}l}{\emph{Severity, log loss}} \\
+Class shares & 0.9680 & 0.8964 & - \\
+Logistic regression & 0.9302 & 0.8414 & $+0.0080$ \\
+Random forest & 0.9237 & 0.8345 & $+0.0052$ \\
+XGBoost, tuned & 0.9209 & 0.8323 & $-0.0019$ \\
+LightGBM, tuned & 0.9244 & 0.8339 & ref. \\
+MLP & 0.9410 & 0.8466 & $+0.0224$ \\
+Multi-task MLP & 0.9396 & 0.8469 & $+0.0222$ \\
+TabM & 0.9388 & 0.8445 & $+0.0110$ \\
+XGBoost + selection & 0.9209 & 0.8299 & $-0.0061$ \\
+LightGBM + selection & 0.9176 & 0.8205 & $-0.0100$ \\
 \bottomrule
 \end{tabular}
 \end{table}

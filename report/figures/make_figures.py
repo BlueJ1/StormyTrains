@@ -153,9 +153,12 @@ def feature_set_differences(scores):
 
 
 HOLDOUT = RESULTS / "advanced_holdout"
-# The comparisons with the railway-only model that were listed at registration. Observations plus
-# forecasts was compared with observations and with forecasts only, so it has no row here.
-HOLDOUT_FILES = {"weather": "weather", "forecast": "forecast_vs_railway", "heat": "heat_vs_railway",
+# The comparisons with the railway-only model. Six were part of the third hold-out evaluation. Observations plus
+# forecasts was compared there with observations and with forecasts only. Its comparison with railway only was
+# computed afterwards from the saved predictions (advanced_modeling/added_holdout_pair.py) and is read from HOLDOUT_ADDED.
+HOLDOUT_ADDED = RESULTS / "advanced_holdout_added_pair"
+HOLDOUT_FILES = {"weather": "weather", "forecast": "forecast_vs_railway", "weather_forecast": "weather_forecast_vs_railway",
+                 "heat": "heat_vs_railway",
                  "extreme_weather": "extreme_weather_vs_railway", "forecast_heat": "forecast_heat_vs_railway",
                  "forecast_extreme_weather": "forecast_extreme_weather_vs_railway"}
 
@@ -166,7 +169,8 @@ def holdout_differences():
     frames = []
     for task in TASKS:
         for feature_set, name in HOLDOUT_FILES.items():
-            table = pd.read_csv(HOLDOUT / f"{task}_{name}.csv")
+            folder = HOLDOUT_ADDED if feature_set == "weather_forecast" else HOLDOUT
+            table = pd.read_csv(folder / f"{task}_{name}.csv")
             frames.append(table.assign(task=task, feature_set=feature_set))
     table = pd.concat(frames, ignore_index=True)
     return table.assign(identical=table[["delta", "ci_lower", "ci_upper"]].eq(0).all(axis=1))

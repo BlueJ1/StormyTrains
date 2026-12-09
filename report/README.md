@@ -7,11 +7,11 @@ First draft of the final report (10 November 2026). Deadline: 11 January 2027. R
 | File | Contents |
 |---|---|
 | `main.tex` | The draft, in the course LaTeX conference template (Canvas, Templates page: `conference_101719.tex`) |
-| `appendix.tex` | The appendix (detail tables and counts), included by `\input{appendix}` in `main.tex`. Comment that line out to build without it. |
+| `appendix.tex` | The appendix (one table: CV scores of all model variants), included by `\input{appendix}` in `main.tex`. Comment that line out to build without it. |
 | `IEEEtran.cls` | The class file from the course template (V1.8b), so the build does not depend on the installed version |
 | `references.bib` | BibTeX entries. Entries marked `CHECK` have not been compared with the publication |
 | `figures/make_figures.py` | Draws the four figures from the committed result files; fits no model and computes no new score |
-| `figures/report_numbers.py` | Prints the rows of Tables I to VI and the numbers quoted in "Model and Feature Selection", from the same files |
+| `figures/report_numbers.py` | Prints the rows of Tables I and II, of further tables that are not in the report at present, and the numbers quoted in "Model and Feature Selection", from the same files |
 | `figures/fig_scores.pdf`, `fig_impact.pdf`, `fig_feature_sets.pdf`, `fig_holdout.pdf` | Fig. 1 to Fig. 4 |
 
 ## Build
@@ -36,8 +36,9 @@ Paths are relative to `frankfurt_munich/advanced_modeling/`.
 
 | In the report | Source |
 |---|---|
-| Fig. 1, Tables II and III (CV scores, model variants against tuned LightGBM) | `fold_metrics.csv` of the latest run of each experiment under `results/` |
-| Table IV (choices of the selection step) | `search_results.csv` of the runs with automatically chosen feature groups (`*_auto_groups`) |
+| Fig. 1 and Table II (CV scores, model variants against tuned LightGBM) | `fold_metrics.csv` of the latest run of each experiment under `results/` |
+| Choices of the selection step (no table at present) | `search_results.csv` of the runs with automatically chosen feature groups (`*_auto_groups`) |
 | Fig. 2 and the single-feature statements | `results/feature_impact.csv` (modelling plan, step 11.8) |
-| Fig. 3, Tables I and V (weather feature sets against railway only) | `fold_metrics.csv`, as for Table II |
-| Fig. 4, Table VI and the hold-out counts | `results/advanced_holdout/` (`scores.csv`, `references.csv`, the comparison files and `registration.json`); `report_numbers.py` prints the counts over the 80 registered models and the 160 intervals |
+| Fig. 3 and Table I (weather feature sets against railway only) | `fold_metrics.csv`, as for Table II |
+| Fig. 4 and the hold-out counts | `results/advanced_holdout/` (`scores.csv`, `references.csv`, the comparison files and `registration.json`); `report_numbers.py` prints the counts over the 80 registered models and the 160 intervals |
+| Fig. 4, row "Observations + forecasts" | `results/advanced_holdout_added_pair/`, written by `advanced_modeling/added_holdout_pair.py` from the saved predictions of the third hold-out evaluation (same bootstrap). This comparison was not part of that evaluation and was added on 9 December 2026. |

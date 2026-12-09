@@ -34,9 +34,9 @@ def label(task, key, text):
 
 
 def table_models_summary(scores):
-    """Not a table of the report: CV scores with railway features only at 24 h and 0 min, and mean difference from
+    """Appendix Table II (tab:models): CV scores with railway features only at 24 h and 0 min, and mean difference from
     tuned LightGBM across all eight feature sets and five prediction times. The text of "Models" quotes these means."""
-    print("\n% Text of Models (no table): railway-only CV scores at 24 h and 0 min, and mean diff. vs. tuned LightGBM")
+    print("\n% Appendix Table II (tab:models): railway-only CV scores at 24 h and 0 min, and mean diff. vs. tuned LightGBM")
     feature_sets = ("railway", *FEATURE_SETS)
     for task in TASKS:
         baseline = fold_scores(BASELINES[task], task).mean(axis=1)
@@ -60,8 +60,8 @@ def table_models_summary(scores):
 
 
 def table_scores(scores):
-    """Appendix Table II (tab:cv_full): CV scores at 24 h and at departure with railway only, heat and extreme."""
-    print("\n% Appendix Table II (tab:cv_full)")
+    """Not in the report at present (tab:cv_full): CV scores at 24 h and at departure with railway only, heat and extreme."""
+    print("\n% Not in the report at present (tab:cv_full)")
     for task in TASKS:
         baseline = fold_scores(BASELINES[task], task).mean(axis=1)
         digits = DIGITS[task]
@@ -83,8 +83,8 @@ def table_scores(scores):
 
 
 def table_models(scores):
-    """Appendix Table III (tab:model_counts): every variant against tuned LightGBM (8 feature sets x 5 times = 40)."""
-    print("\n% Appendix Table III (tab:model_counts): comparisons with a lower error than tuned LightGBM (of 40 per task), and the mean")
+    """Not in the report at present (tab:model_counts): every variant against tuned LightGBM (8 feature sets x 5 times = 40)."""
+    print("\n% Not in the report at present (tab:model_counts): comparisons with a lower error than tuned LightGBM (of 40 per task), and the mean")
     feature_sets = ("railway", *FEATURE_SETS)
     counts = {}
     for task in TASKS:
@@ -133,7 +133,7 @@ def table_weather_summary(table):
                                                                  & part["feature_set"].eq(feature_set)])):
                 mean = chosen["difference"].mean()
                 means[label_key][feature_set] = mean
-                if label_key != "xgboost_selection":  # its means are in Appendix Table V
+                if label_key != "xgboost_selection":  # its means are printed with tab:weather_counts
                     cells.append(f"${mean:+.{digits}f}$")
             print(f"{SHORT[feature_set]} & " + " & ".join(cells) + " \\\\")
         obs_vals = [means["basic"]["weather"], means["basic"]["weather_forecast"]]
@@ -147,8 +147,8 @@ def table_weather_summary(table):
 
 
 def table_feature_sets(table):
-    """Appendix Table V (tab:weather_counts): every weather feature set against railway only, with Lower counts."""
-    print("\n% Appendix Table V (tab:weather_counts): comparisons with a lower error with the feature set: "
+    """Not in the report at present (tab:weather_counts): every weather feature set against railway only, with Lower counts."""
+    print("\n% Not in the report at present (tab:weather_counts): comparisons with a lower error with the feature set: "
           "variants with basic railway features, LightGBM + selection, XGBoost + selection, and the mean difference of the last")
     ties = table[table["difference"].eq(0)]  # both versions chose the same model; counted as not lower
     print(f"% exact ties: {[tuple(row) for row in ties[['task', 'variant', 'feature_set', 'prediction_time']].values]}")
@@ -174,7 +174,7 @@ def table_feature_sets(table):
 
 def selection_gain(scores, table):
     """The mean gain from heat or extreme weather (basic variants) as a share of what LightGBM gained from feature
-    selection over tuned LightGBM (Appendix Table III), the comparison of sizes made in the text."""
+    selection over tuned LightGBM (Appendix Table II), the comparison of sizes made in the text."""
     feature_sets = ("railway", *FEATURE_SETS)
     basic = table[~table["selection"]]
     for task in TASKS:
@@ -217,8 +217,8 @@ def chosen_groups(stem, feature_set):
 
 
 def table_selection():
-    """Appendix Table IV (tab:groups): how often the selection step chose all railway groups / kept no weather group."""
-    print("\n% Appendix Table IV (tab:groups): of 25 selections: all railway groups / no weather group kept; "
+    """Not in the report at present (tab:groups): how often the selection step chose all railway groups / kept no weather group."""
+    print("\n% Not in the report at present (tab:groups): of 25 selections: all railway groups / no weather group kept; "
           "LightGBM delay, LightGBM severity, XGBoost delay, XGBoost severity")
     runs = [("0_8_lightgbm", "delay"), ("0_8_lightgbm_classifier", "severity"), ("0_8_xgboost", "delay"),
             ("0_8_xgboost_classifier", "severity")]
@@ -282,8 +282,8 @@ def all_intervals():
 
 
 def holdout():
-    """The hold-out numbers of Appendix Table VI and of the text."""
-    print("\n% Appendix Table VI (tab:holdout) and hold-out text")
+    """The hold-out numbers of the hold-out table (not in the report at present) and of the text."""
+    print("\n% the hold-out table (not in the report at present) (tab:holdout) and hold-out text")
     scores = pd.read_csv(HOLDOUT / "scores.csv")
     references = pd.read_csv(HOLDOUT / "references.csv")
     table = holdout_differences().set_index(["task", "feature_set", "prediction_time"])
@@ -313,7 +313,7 @@ def holdout():
     print(excludes[["task", "feature_set", "prediction_time", "delta", "ci_lower", "ci_upper"]].round(4).to_string())
     registered()
     all_intervals()
-    # the ten intervals of Appendix Table VI against zero and against the mean CV difference of basic variants
+    # the ten intervals of the hold-out table (not in the report at present) against zero and against the mean CV difference of basic variants
     cv = feature_set_differences(cv_scores())
     mean = cv[~cv["selection"]].groupby(["task", "feature_set"])["difference"].mean()
     ten = other[other["feature_set"].isin(["heat", "extreme_weather"])]
@@ -321,7 +321,7 @@ def holdout():
     print(f"% of the {len(ten)} non-identical heat / extreme-weather intervals, {len(ten_excl)} exclude zero")
     inside = [row.ci_lower <= min(0, mean[(row.task, row.feature_set)]) and row.ci_upper >= 0
               for row in ten.itertuples()]
-    print(f"% intervals of Appendix Table VI that include both zero and the mean CV difference: {sum(inside)} of {len(ten)} "
+    print(f"% intervals of the hold-out table (not in the report at present) that include both zero and the mean CV difference: {sum(inside)} of {len(ten)} "
           "(severity with heat at 24 h misses it by 0.00001, so the text says about half)")
 
 
