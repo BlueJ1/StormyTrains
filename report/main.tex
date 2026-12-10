@@ -132,10 +132,16 @@ The railway dataset is set up so that each row is one journey containing informa
 
 Furthermore, this dataset is reused for each of the five prediction times: 24 h, 6 h, 1 h, 20 min and 0 min before the planned departure from Frankfurt. For each prediction time, a feature called current delay gives the train's delay as it was known at that moment. It is the delay at the last thing the train had actually done by then, meaning the last station it arrived at or departed from on its way to Frankfurt (this can be Frankfurt itself). If that last event is an arrival and the train has not left yet, its delay is at least the time by which it is overdue to leave. If the train had not done anything yet, because its run had not started or it begins in Frankfurt, the value is missing. This is why current delay is always missing at 24 h, 95 percent missing at 6 h, and only used by the models from 1 h onward. For instance, ICE 1621 which operated from Dortmund via Köln and Mainz to Frankfurt on 1 July 2024 was expected to depart Frankfurt at 10:22. The 20 minute prediction is based on the data available for 10:02. In this case, the last event of the train at that time was departure from Mainz which happened at 09:56 and it was 14 minutes late. The train was not yet in Frankfurt (it arrived at 10:29), thus, its delay at 20 minutes was 14 minutes. One hour before departure (09:22) the last event was departure from Koblenz which was 14 minutes late, thus, the corresponding value is also 14.
 
-For each set of data corresponding to one of the prediction times, canceled journeys are dropped from the datase if they are being canceled before the prediction
+When it comes to the weather data the 19 different railway stations there are between Frankfurt and Munich (that to say adding all of the different stops from the different routes) are matched to a primary and backup weather station within 50 km for each variable. This means that if the primary weather station has no value the back up station is used.
 
 \subsection{Dataset Features}
-TODO. % This should be relatively short. Describe exactly what features we can get directly from the datasets. Not the features that we calculate from them. We can mention the ones we do not use at all here, with simple justification (we don't use them because we don't see them having any benefit).
+ % This should be relatively short. Describe exactly what features we can get directly from the datasets. Not the features that we calculate from them. We can mention the ones we do not use at all here, with simple justification (we don't use them because we don't see them having any benefit).
+
+The original railway data consisted of over 23 columns, most of these columns are used to construct model features but not used directly. The only column used directly as a model feature is train-type, that to say whether the train is an IC or ICE train. Columns that were not used include line-number, the final destination station, xml\_station\_name (an alternative station name) and has\_plan\_record. The column delay\_in\_min the source's own delay figure; was also dismissed, because at stations where the train continues it gives the departure delay, not the arrival delay. Delays were computed from the planned and reported times instead.
+
+No raw weather column is used directly as a feature. All of them are used to construct the features used for modeling.
+
+
 
 \section{Machine Learning Setup}
 \subsection{Model Choices}
@@ -262,50 +268,6 @@ TODO.
 TODO.
 
 
-\appendix[CV Scores of All Model Variants]
-Table~\ref{tab:models} lists every model variant and the two baselines. It gives the CV score with railway features only at the earliest and the latest prediction time, and the mean difference from tuned LightGBM over all eight feature sets and five prediction times.
-
-\begin{table}[!t]
-\caption{CV scores with railway features only at 24~h and at departure (0~min), and mean difference from tuned LightGBM across all eight feature sets and five prediction times (negative favours the model). Lower is better.}
-\label{tab:models}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrr@{}}
-\toprule
- & \multicolumn{2}{c}{Railway only} & Mean diff.\ vs. \\
-\cmidrule(lr){2-3}
-Model & 24~h & 0~min & tuned LGBM \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{Delay, RMSE (min)}} \\
-Training mean & 25.42 & 25.40 & - \\
-Linear regression & 24.63 & 23.91 & $+0.069$ \\
-Random forest & 24.54 & 23.74 & $+0.029$ \\
-SVR & 24.93 & 24.06 & $+0.288$ \\
-XGBoost, tuned & 24.51 & 23.69 & $-0.076$ \\
-LightGBM, tuned & 24.52 & 23.78 & ref. \\
-MLP & 24.98 & 24.20 & $+0.674$ \\
-Multi-task MLP & 24.84 & 24.01 & $+0.454$ \\
-TabM & 24.63 & 23.95 & $+0.078$ \\
-XGBoost + selection & 24.30 & 23.60 & $-0.307$ \\
-LightGBM + selection & 24.28 & 23.41 & $-0.305$ \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{Severity, log loss}} \\
-Class shares & 0.9680 & 0.8964 & - \\
-Logistic regression & 0.9302 & 0.8414 & $+0.0080$ \\
-Random forest & 0.9237 & 0.8345 & $+0.0052$ \\
-XGBoost, tuned & 0.9209 & 0.8323 & $-0.0019$ \\
-LightGBM, tuned & 0.9244 & 0.8339 & ref. \\
-MLP & 0.9410 & 0.8466 & $+0.0224$ \\
-Multi-task MLP & 0.9396 & 0.8469 & $+0.0222$ \\
-TabM & 0.9388 & 0.8445 & $+0.0110$ \\
-XGBoost + selection & 0.9209 & 0.8299 & $-0.0061$ \\
-LightGBM + selection & 0.9176 & 0.8205 & $-0.0100$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-
 \begin{thebibliography}{00}
 
 \bibitem{tiong2023review}
@@ -380,5 +342,50 @@ deep learning with parameter-efficient ensembling,'' in \emph{Proc. Int.
 Conf. Learn. Represent. (ICLR)}, 2025.
 
 \end{thebibliography}
+
+\newpage
+
+\appendix[CV Scores of All Model Variants]
+Table~\ref{tab:models} lists every model variant and the two baselines. It gives the CV score with railway features only at the earliest and the latest prediction time, and the mean difference from tuned LightGBM over all eight feature sets and five prediction times.
+
+\begin{table}[!t]
+\caption{CV scores with railway features only at 24~h and at departure (0~min), and mean difference from tuned LightGBM across all eight feature sets and five prediction times (negative favours the model). Lower is better.}
+\label{tab:models}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Railway only} & Mean diff.\ vs. \\
+\cmidrule(lr){2-3}
+Model & 24~h & 0~min & tuned LGBM \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Delay, RMSE (min)}} \\
+Training mean & 25.42 & 25.40 & - \\
+Linear regression & 24.63 & 23.91 & $+0.069$ \\
+Random forest & 24.54 & 23.74 & $+0.029$ \\
+SVR & 24.93 & 24.06 & $+0.288$ \\
+XGBoost, tuned & 24.51 & 23.69 & $-0.076$ \\
+LightGBM, tuned & 24.52 & 23.78 & ref. \\
+MLP & 24.98 & 24.20 & $+0.674$ \\
+Multi-task MLP & 24.84 & 24.01 & $+0.454$ \\
+TabM & 24.63 & 23.95 & $+0.078$ \\
+XGBoost + selection & 24.30 & 23.60 & $-0.307$ \\
+LightGBM + selection & 24.28 & 23.41 & $-0.305$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Severity, log loss}} \\
+Class shares & 0.9680 & 0.8964 & - \\
+Logistic regression & 0.9302 & 0.8414 & $+0.0080$ \\
+Random forest & 0.9237 & 0.8345 & $+0.0052$ \\
+XGBoost, tuned & 0.9209 & 0.8323 & $-0.0019$ \\
+LightGBM, tuned & 0.9244 & 0.8339 & ref. \\
+MLP & 0.9410 & 0.8466 & $+0.0224$ \\
+Multi-task MLP & 0.9396 & 0.8469 & $+0.0222$ \\
+TabM & 0.9388 & 0.8445 & $+0.0110$ \\
+XGBoost + selection & 0.9209 & 0.8299 & $-0.0061$ \\
+LightGBM + selection & 0.9176 & 0.8205 & $-0.0100$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \end{document}
