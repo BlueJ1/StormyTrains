@@ -185,7 +185,17 @@ def test_worker_rejects_missing_lock_or_mismatched_manifest(tmp_path, monkeypatc
     with pytest.raises(PermissionError, match="no active"):
         run_final.score_registered_arm(registry, tmp_path, output, 0)
 
-    (output / ".evaluation.lock").touch()
+    # a lock alone is not enough: only a worker started by the running evaluation knows its content
+    (output / ".evaluation.lock").write_text("token of the running evaluation")
+    with pytest.raises(PermissionError, match="no active"):
+        run_final.score_registered_arm(registry, tmp_path, output, 0)
+    monkeypatch.setenv(run_final.LOCK_TOKEN, "token of a stopped evaluation")
+    with pytest.raises(PermissionError, match="no active"):
+        run_final.score_registered_arm(registry, tmp_path, output, 0)
+    monkeypatch.setenv(run_final.LOCK_TOKEN, "token of the running evaluation")
+    with pytest.raises(PermissionError, match="evaluated in another folder"):
+        run_final.score_registered_arm(registry, tmp_path, output, 0)
+    run_final.claim_evaluation(registry, output)
     (output / "registration.json").write_text('{"finalists":[{"different":true}]}')
     with pytest.raises(PermissionError, match="different registration"):
         run_final.score_registered_arm(registry, tmp_path, output, 0)
@@ -195,11 +205,16 @@ def test_failed_final_evaluation_rejects_changed_provenance_on_resume(tmp_path, 
     import run_final
 
     development = {"source/modeling/run_final.py": "original"}
-    registration = {"finalists": [{"model": "lightgbm"}], "development_fingerprints": development}
+    registration = {"finalists": [{"model": "lightgbm"}], "development_fingerprints": development,
+                    "runtime": {"python": "test"}}
     registry = tmp_path / "finalists.json"
     registry.write_text(json.dumps(registration))
     monkeypatch.setattr(run_final, "committed_registry", lambda path: registration)
-    fingerprint = {**development, "advanced/weather_holdout.parquet": "original"}
+    monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "test"})
+    monkeypatch.setattr(run_final, "previous_evaluation", lambda results, registration: {
+        "provenance": {"advanced/weather_holdout.parquet": "original"}})
+    fingerprint = {**development, "advanced/weather_holdout.parquet": "original",
+                   "advanced/weather_cv.parquet": "original"}
     monkeypatch.setattr(run_final, "evaluation_fingerprints",
                         lambda *args, splits=("cv", "holdout"): dict(development if splits == ("cv",) else fingerprint))
     calls = []
@@ -214,8 +229,8 @@ def test_failed_final_evaluation_rejects_changed_provenance_on_resume(tmp_path, 
     output = tmp_path / "advanced_holdout"
     assert not (output / ".evaluation.lock").exists()
     assert json.loads((output / "provenance.json").read_text()) == fingerprint
-    fingerprint["advanced/weather_holdout.parquet"] = "changed"
-    with pytest.raises(PermissionError, match="code or inputs changed"):
+    fingerprint["advanced/weather_cv.parquet"] = "changed"
+    with pytest.raises(PermissionError, match="evaluation code or inputs changed"):
         run_final.final_evaluation(registry, tmp_path, tmp_path)
     assert len(calls) == 1
     (output / "provenance.json").unlink()
@@ -299,18 +314,26 @@ def test_evaluation_fingerprints_cover_source_and_both_data_splits(tmp_path, mon
 def test_parallel_registration_preserves_arm_order_and_serial_result(tmp_path, monkeypatch):
     import run_final
 
-    (tmp_path / "PLAN.md").write_text("All development steps are complete.")
+    results = tmp_path / "results"
+    results.mkdir()
+    (tmp_path / "PLAN.md").write_text("\n".join(
+        f"| {step} | **Step:** text | S | done |" for step in run_final.FINAL_ROUND))
+    for name in run_final.CV_TABLES:
+        (results / name).write_text("table")
     monkeypatch.setattr(run_final, "HERE", tmp_path)
+    monkeypatch.setattr(run_final, "uncommitted_changes", lambda: "")
+    monkeypatch.setattr(run_final, "development_state", lambda results, inputs: {})
     monkeypatch.setattr(run_final, "git_commit", lambda: "test-revision")
     monkeypatch.setattr(run_final, "runtime_versions", lambda: {"python": "test"})
     monkeypatch.setattr(run_final, "evaluation_fingerprints", lambda *args, **kwargs: {"cv": "frozen"})
-    results = tmp_path / "results"
+    monkeypatch.setattr(run_final, "extreme_weather_audit", lambda inputs: None)
+    monkeypatch.setattr(run_final, "validate_registry", lambda registration: None)  # two slots only here
     pairs = []
     for task, model, metric in (("delay", "lightgbm", "rmse_mean"),
                                  ("severity", "lightgbm_classifier", "log_loss_mean")):
         pair = {}
-        for arm, (weather, forecast) in run_final.ARMS.items():
-            config = {"model": model, "task": task, "weather": weather, "forecast": forecast, "step": "0.8",
+        for arm in run_final.ARMS:
+            config = {"model": model, "task": task, **run_final.arm_flags(arm), "step": "0.8",
                       "features": {"24h": {"numeric": ["example"], "categorical": []}}}
             scores = pd.DataFrame({metric: [1.0]}, index=pd.Index(["24h"], name="prediction_time"))
             pair[arm] = (results / f"{model}_{arm}", config, scores)
@@ -342,7 +365,7 @@ def test_parallel_registration_preserves_arm_order_and_serial_result(tmp_path, m
     serial, parallel = tmp_path / "serial.json", tmp_path / "parallel.json"
     run_final.register(results, tmp_path, serial)
     run_final.register(results, tmp_path, parallel, jobs=2)
-    assert workers == [2]
+    assert workers == [2, 2]  # the selection by task and prediction time, then the tuning of each model
     assert serial.read_bytes() == parallel.read_bytes()
     registered = json.loads(parallel.read_text())
     assert registered["development_fingerprints"] == {"cv": "frozen"}

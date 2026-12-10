@@ -1,0 +1,4 @@
+reference,prediction_time,fold_1,fold_2,fold_3,fold_4,fold_5,mean,folds_improved,reaches_minimum_gain,evaluation
+advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_timetable/20261202-175043,1h,-0.2540789675863593,-0.4693300477661815,-0.6427841974741852,-0.37390223859427607,-0.5321765727069661,-0.4544544048255936,5,True,exploratory
+advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_timetable/20261202-175043,20min,-0.2645003183754291,-0.5960346067512177,-0.7652343825120589,-0.3672392938432658,-0.5288148820037222,-0.5043646966971387,5,True,exploratory
+advanced_11_8_linear_regression_weather_forecast_heat_extreme_weather_timetable/20261202-175043,0min,-0.6174675231060789,-0.7836500257423147,-0.9291076557376989,-0.6793720270243284,-0.8187256316593334,-0.7656645726539508,5,True,exploratory

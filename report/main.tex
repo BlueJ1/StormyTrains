@@ -1,451 +1,384 @@
-% Draft of the final report, Project in Data Science (1DL507), HT2026.
-% First draft: 10 November 2026. Decisions of 12 November 2026 recorded; every number is from before
-% the corrections and is replaced after the CV rerun on the corrected inputs and the second hold-out evaluation
-% (finishing plan B4 and B6).
-% Every \todo marks something the group still has to decide,
-% check or fill in. Numbers come from the result files named in report/README.md.
-%
-% Layout from the course's LaTeX conference template (Canvas, Templates page:
-% conference_101719.tex with IEEEtran.cls V1.8b, copied into this folder). Template packages
-% first, then the ones this report adds.
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
-% The preceding line is only needed for the \thanks footnote in the title.
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{algorithmic}
 \usepackage{graphicx}
 \usepackage{textcomp}
 \usepackage{xcolor}
+\usepackage{booktabs}
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
-
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
-\usepackage{booktabs}
-\usepackage{url}
-\usepackage{siunitx}
-\sisetup{detect-all}
-
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
-\newcommand{\cdelay}{\texttt{current\_delay}}
-
 \begin{document}
 
 \title{Does Knowing the Weather Improve Train Delay Prediction?\\
 A German Railway Corridor Case Study}
-\thanks{Project in Data Science (1DL507), Uppsala University, HT2026. Supervisor: Qing He, Mid
-Sweden University. Division of work: \todo{one sentence per author, for text and for code; the
-course requires this, see ProjectInstructions.md, ``Final report'' and ``Code and scripts''}.}
-}
 
-\author{\IEEEauthorblockN{\todo{Name 1}}
-\IEEEauthorblockA{\textit{\todo{department}} \\
-\textit{Uppsala University}\\
-Uppsala, Sweden \\
-\todo{email address}}
+\author{\IEEEauthorblockN{1\textsuperscript{st} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
 \and
-\IEEEauthorblockN{\todo{Name 2}}
-\IEEEauthorblockA{\textit{\todo{department}} \\
-\textit{Uppsala University}\\
-Uppsala, Sweden \\
-\todo{email address}}
+\IEEEauthorblockN{2\textsuperscript{nd} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
 \and
-\IEEEauthorblockN{\todo{Name 3}}
-\IEEEauthorblockA{\textit{\todo{department}} \\
-\textit{Uppsala University}\\
-Uppsala, Sweden \\
-\todo{email address}}
+\IEEEauthorblockN{3\textsuperscript{rd} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
 }
 
 \maketitle
 
 \begin{abstract}
-A passenger who knows a day ahead that a long-distance train is likely to be badly delayed or
-cancelled can take an earlier train or another route. We study how well this can be predicted for
-direct ICE and IC journeys from Frankfurt (Main) Hbf to M\"unchen Hbf, using 21{,}831 journeys from
-July 2024 to September 2026. At five times between 24 hours and 0 minutes before the scheduled
-departure we predict the arrival delay in minutes and the probability of four severity classes
-(under 20 minutes, 20 to 59 minutes, 60 minutes or more, cancelled). Every input is restricted to
-what an archive of live updates shows was known at the prediction time. Under this restriction,
-gradient-boosted trees lower the multi-class log loss from 0.968 (class shares) to 0.920 at
-24 hours and from 0.897 to 0.819 at departure, and the delay error by 4 to 7\%. The reliability of
-the same service over the previous weeks is the most useful new input. Hourly weather observations
-along the route do not improve either prediction: on 23 held-out weeks, all ten 95\%
-intervals for the change include zero.\todo{After the second hold-out evaluation (B6): one sentence on the forecasts, if the group
-wants them in the abstract.}
+Early predictions of train delays and cancellations can help passengers
+decide whether to change their travel plans. We study whether weather
+information improves these predictions using 21,831 direct ICE and IC
+journeys from Frankfurt (Main) Hbf to M\"unchen Hbf. At five times from
+24 hours before scheduled departure to departure time, we predict the
+arrival delay in minutes for completed journeys and estimate the
+probabilities of three delay levels and cancellation. We compare models
+using railway records alone with models that also use weather observations,
+forecasts, or features that capture heat and other extreme weather.
+At the 24-hour prediction point, 17.1\% of journeys following hot periods
+were cancelled or arrived at least 60 minutes late, compared with 10.5\%
+of other journeys. In cross-validation, adding either the heat or the extreme-weather feature to models with basic railway inputs reduced arrival-delay RMSE by about 0.08 to 0.09 minutes and disruption-severity log loss by about 0.003 on average. On the held-out weeks, none of the seven weather feature sets showed a clear improvement over the railway-only LightGBM models for either task.
 \end{abstract}
 
 \begin{IEEEkeywords}
-\todo{keywords, as in the course template}
+Disruption severity, machine learning, train delay prediction, weather data
 \end{IEEEkeywords}
 
 \section{Introduction}
-Train delays and cancellations can make passengers miss connections, arrive late for appointments, or change their plans. If passengers know the risk early, they have more time to choose another train or route. A useful prediction should therefore indicate both the expected arrival delay and the chance of a serious disruption.
+Train delays and cancellations can make passengers miss connections or
+arrive late. If they learn about a problem early, they have more time to
+choose another train or change their plans. A passenger may want to know
+how late a train is likely to arrive and how likely it is that the service
+will be cancelled.
 
-In this study, we focus on direct Intercity-Express (ICE) and Intercity (IC) journeys from Frankfurt (Main) Hbf to München Hbf. These long-distance services connect cities, and our aim is to predict delays and cancellations early enough for passengers to consider another departure or route. We predict final arrival delay and disruption severity, including cancellation, at several times from 24 hours before scheduled departure to the scheduled departure time. A day ahead, the model relies mainly on the timetable and past service reliability. Closer to departure, the incoming train’s current delay may also be available. This allows us to study how predictions change as more information about the train becomes available.
+We study direct Intercity-Express (ICE) and Intercity (IC) services from
+Frankfurt (Main) Hbf to M\"unchen Hbf. We predict the final arrival delay in
+minutes for completed journeys. We also estimate the probability of each
+of four outcomes. A train can arrive on time or with a minor delay, arrive
+with a moderate or severe delay, or be cancelled. We make predictions at
+five times, from 24 hours before departure to the scheduled departure time.
+Closer to departure, we may know if the train is already running late on
+its way to Frankfurt.
 
-We also examine the role of weather in predicting these disruptions. When a prediction is made a day before departure, recent observations may describe different conditions from those expected during the journey. We therefore study weather observations and forecasts separately and together, asking whether they add useful information to the railway records. We also examine whether their contribution changes with the prediction time or under conditions such as heat and heavy rain.
+We ask whether weather helps us predict delays and cancellations. Weather
+observations describe recent conditions along the route, while forecasts
+cover the hours of the planned journey. We test both sources separately
+and together. We also test one feature for heat and another that combines
+heat, heavy precipitation, and strong wind gusts. Both use weather observed
+along the planned route in the 24 hours before each prediction.
 
-To investigate these questions, we first build a journey dataset from public train records and match the journeys with weather information along the route. Historical delay averages and class proportions provide simple baselines for comparison with linear models, random forests, and gradient-boosted trees. We evaluate models with and without weather on the same journeys and data splits to assess the contribution of weather information. We also check archived updates to establish what railway information was known at each prediction time, since final records may contain later changes. Finally, we examine the contribution of different feature groups and errors for severe delays and cancellations. This helps us assess both the value and the limits of the predictions for passengers.
+We use archived train updates to reconstruct what was known at each
+prediction time. We compare simple baselines with several models,
+including linear models and boosted trees such as LightGBM. To see
+what weather adds, we compare predictions with and without weather
+data, using both basic railway inputs and a wider set that includes
+recent service reliability.
 
 \section{Related Work}
 \label{sec:related}
 
-Spanninger et al.~\cite{spanninger2022review} review train delay prediction approaches. They sort
-them by the modelling paradigm, the input data, the prediction horizon, and by whether the output is
-a single value or a distribution. Across the studies they compare, the prediction error generally
-grows with the horizon. Many studies predict the delay at one of the next stops, minutes ahead. Li
-et al.~\cite{li2021nearterm} do so for the Dutch network 20 minutes ahead with a random forest, and
-use XGBoost, gradient boosting and a neural network as benchmarks. For delays above three minutes,
-the current delay is their most important input. Our setting differs in two ways. The target is the
-arrival at the passenger's destination several hours later, and four of our five prediction times
-lie before the train has left the passenger's origin.
+Train delay prediction studies differ in which stop they predict for and
+how far ahead they make the prediction. Tiong et al. \cite{tiong2023review}
+found that many data-driven studies focus on delays at the next stop.
+A prediction at the next stop can help during a
+journey. For passengers choosing a train before departure, the expected delay
+at their destination is particularly relevant.
 
-Fewer studies predict the probability of a class of outcome. Jiang et
-al.~\cite{jiang2019punctuality} predict whether a train in Sweden reaches its final stop on time,
-with a threshold of just under six minutes. Their best model feeds the probabilities of a random
-forest into a logistic regression. Among the studies we found however, none treats a cancellation
-as a class next to the delay classes. We keep cancellations as a class of their own, since for the
-passenger they are the worst outcome.
+Nair et al. \cite{nair2019ensemble} combined statistical models and
+simulation to predict delays on Deutsche Bahn's passenger network up to
+24 hours ahead. They evaluated prediction accuracy at different horizons.
+Ard\i\c{c} \cite{ardic2024forecasting} used random forest regression on
+the Ankara-Eski\c{s}ehir high-speed line to update predictions for
+downstream stops as a train moved along its route. Our study compares
+predictions for the same destination from the day before departure up to
+the scheduled departure time. This lets us examine the value of an early
+warning alongside the accuracy available closer to departure.
 
-The value of weather has been studied with mixed results. Oneto et al.~\cite{oneto2016weather} add
-weather observations and forecasts to a delay prediction system for the Italian network, which
-improves the accuracy of their random forest by about 10\%. Huang et al.~\cite{huang2020sequences}
-combine operational and weather data in a sequence model for Chinese high-speed lines. Nair et
-al.~\cite{nair2019ensemble} use weather as one of many inputs to an ensemble model for the whole
-Deutsche Bahn network. They note however that weather generally does not have a large impact, and
-that less than 3\% of the delays are directly attributed to it. Spanninger et
-al.~\cite{spanninger2024predictability} predict the final delay of Swiss trains with a neural
-network. Adding weather data did not improve their results, and they attribute most of the
-remaining variation to unexpected events, such as technical issues on the train. It is therefore not
-clear in advance whether weather helps in our setting, which is why we compare every model with and
-without it.
+Oneto et al. \cite{oneto2016weather} combined Italian train movement
+records with weather data and reported that weather improved their
+predictions. Huang et al. \cite{huang2020sequences} also found that weather
+variables contributed to delay prediction on two Chinese high-speed lines.
+Ahmadi et al. \cite{ahmadi2026weather} studied a related causal question and
+estimated small average effects of severe weather on arrival delays in a
+regional railway network in central Germany. Greenham et al. \cite{greenham2020heat}
+found a statistical association between high temperatures and delays on the
+London Underground. Building on these studies, we test whether weather observations and forecasts add useful information to the railway data available before departure on a German long-distance route.
 
-Network-wide models such as the transformer of Arthaud et al.~\cite{arthaud2024transformers} use the
-state of all trains at once. We work with one origin--destination pair and tabular models instead,
-where gradient-boosted trees are known to be hard to beat~\cite{grinsztajn2022trees}. For the
-evaluation, we follow the recommendation of Tiong et al.~\cite{tiong2025apgrip} to look beyond one
-accuracy figure. We report the performance by prediction time, by outcome class and by period, and
-we separate the error on completed journeys from the classification of disruptions.
+Li et al. \cite{li2024severity} grouped recorded high-speed train delays
+into four severity levels. Brakenhoff et al. \cite{brakenhoff2026cancellations}
+studied the prediction of cancellations as a binary classification task on
+the Dutch railway network. We estimate the probability of cancellation
+alongside the probabilities of three arrival-delay ranges. We make
+predictions only for journeys without an active cancellation notice at the
+prediction time.
 
-\section{Methodology}
-\subsection{Problem Formulation}
+\section{Dataset Description}
+\subsection{Data Sources}
 
-This paper studies German railway data to use to create models that predict delays to the end station of a major German railway corridor. The most important problem formulation of this work is to look at the effects that weather has on the accuracy of these predictions. This is achieved by comparing the performance of one model that does not use weather data with one that does. If the model or models trained on weather data perform significantly better or consistently better across multiple models there is evidence for weather being useful as training data and input when predicting the train delay.
+The railway data used for the project were the publicly available railway data from Deutsche Bahn, using all the data available for the corridor Frankfurt-Munich between July 2024 and September 2026 consisting of a table of data with 23 459 rows. The weather data was accessed through DWD, Deutscher Wetterdienst (German Weather Service), matching each of the 19 railway stations to a primary and a back up weather station within 50 km.
 
-\subsection{Data Preparation and Features}
+The railway dataset is set up so that each row is one journey containing information about departure time from Frankfurt, as well as arrival time at Münich. The data used for the dataset is only consisting of journeys in the direction Frankfurt to Münich and not the other way around. When building the Frankfurt-Munich dataset certain rows in the selected data are redundant and have to be removed. Duplicates, created when a train is canceled but replaced with another train, have to be removed. Removing the replaced but canceled trains removes 1400 rows from the dataset. Without this, a single trip would count twice, once as canceled and once as being on time or delayed. Unusual journeys are also dropped, including journeys that are unusually long that just happen to stop in both Frankfurt and Munich but that are not part of the standard routes of the corridor. One example is the ICE that goes via Köln and Kassel, which takes about 9 hours. Nobody would take them in a journey from Frankfurt to München - thus they were removed from the dataset. After the steps of dropping rows in the dataset there will be 21 831 rows that to say 21 831 departures journeys.
 
-The railway data used for the project were the publicly available railway data from Deutsche Bahn, using all the data available for the corridor Frankfurt-Munich between July 2024 and September 2026 consisting of a table of data with 23 459 rows. The weather data was accessed through DWD, deutscher wetterdienst, matching each of the 19 railway stations to a primary and a back up weather station within 50 km. When building the Frankfurt-Munich dataset certain rwos in the the selected data are redundant and have to be removed. Duplicates, created when a train is canceled but replaced with another train, have to be removed. Removing the replaced but canceled trains removes 14000 rows from the dataset. Unusual journeys are also dropped, this includes journeys that are unusually long that just happen to stop in both Frankfurt and Munich.
+Furthermore, this dataset is reused for each of the five prediction times: 24 h, 6 h, 1 h, 20 min and 0 min before the planned departure from Frankfurt. For each prediction time, a feature called current delay gives the train's delay as it was known at that moment. It is the delay at the last thing the train had actually done by then, meaning the last station it arrived at or departed from on its way to Frankfurt (this can be Frankfurt itself). If that last event is an arrival and the train has not left yet, its delay is at least the time by which it is overdue to leave. If the train had not done anything yet, because its run had not started or it begins in Frankfurt, the value is missing. This is why current delay is always missing at 24 h, 95 percent missing at 6 h, and only used by the models from 1 h onward. For instance, ICE 1621 which operated from Dortmund via Köln and Mainz to Frankfurt on 1 July 2024 was expected to depart Frankfurt at 10:22. The 20 minute prediction is based on the data available for 10:02. In this case, the last event of the train at that time was departure from Mainz which happened at 09:56 and it was 14 minutes late. The train was not yet in Frankfurt (it arrived at 10:29), thus, its delay at 20 minutes was 14 minutes. One hour before departure (09:22) the last event was departure from Koblenz which was 14 minutes late, thus, the corresponding value is also 14.
 
-\subsection{Models and Implementation}
-We implement two baselines, one for each of the prediction problems. The first predicts the class shares of the training journeys, the second their mean delay. The standard models are multinomial logistic regression and linear regression, XGBoost and Light-GBM. The linear models are a simple and cheap reference and were useful when developing new features. We expected the boosted trees to be stronger, since our data are tabular, with about 17,000 journeys and ten to thirty features. Linear models receive standardized numeric inputs and one-hot encoded categories. A missing current\_delay is set to zero and marked as missing by an indicator variable. The two boosting libraries split on categories directly.
+For each set of data corresponding to one of the prediction times, canceled journeys are dropped from the datase if they are being canceled before the prediction
 
-We also include two-stage models, weighted ensembles and neural networks which might improve on the standard models. To be specific, the two-stage model splits the severity prediction into two LightGBM classifiers. The first is trained on all journeys and predicts whether a journey is canceled. The second is trained on the completed journeys only and predicts one of the three delay classes. The probability of a delay class is then the probability that the journey is not canceled, multiplied by the probability of that class from the second model. The weighted ensemble method of choice was greedy ensemble selection, which combines LightGBM, XGBoost and the linear model. Starting from an empty ensemble, it adds the model that improves the score the most, 30 times in a row, and a model can be added more than once. The weight of a model is the share of these 30 steps in which it was chosen. The weights are chosen on predictions for the inner folds, so the outer fold plays no part in them. The neural networks included one MLP, and one TabM model, a new architecture that has been shown to perform very well on tabular data. The MLP is a simple network with two to four hidden layers, dropout and weight decay, while TabM trains several MLPs that share most of their weights and averages their predictions. We included the latter because recent work has shown TabM models to be effective, and to see them applied.
+\subsection{Dataset Features}
+TODO. % This should be relatively short. Describe exactly what features we can get directly from the datasets. Not the features that we calculate from them. We can mention the ones we do not use at all here, with simple justification (we don't use them because we don't see them having any benefit).
 
-Everything was implemented in Python with scikit-learn, LightGBM, XGBoost and PyTorch.
+\section{Machine Learning Setup}
+\subsection{Model Choices}
+We implement two baselines, one for each task: predicting the four outcome classes, which we call severity, and predicting the arrival delay. The first predicts the class shares of the training journeys, and the second predicts their mean delay. The standard models are multinomial logistic regression and linear regression, XGBoost \cite{chen2016xgboost}, LightGBM \cite{ke2017lightgbm}, random forests, and, for delay only, support vector regression (SVR). The linear models are a simple and cheap reference and were useful when developing new features. We expected the boosted trees to be stronger, since our data are tabular, with about 17,500 journeys for training and validation and, in the main experiments, between 6 and 51 candidate features, depending on the feature set and the prediction time.
+
+We also include neural networks, which might improve on the standard models: a multilayer perceptron (MLP), a multi-task MLP that is trained on both tasks at once, and TabM \cite{gorishniy2025tabm}. The MLP has two to four hidden layers, dropout, and weight decay. TabM is a single network that trains several MLPs at once, which share most of their weights and whose predictions are averaged. We included it because it was recently shown to perform well on tabular data.
+
+The linear models, the SVR, and the neural networks receive standardised numeric inputs and one-hot encoded categories. For them, missing numeric values, such as an unknown current delay of the train, are set to zero and marked by indicator variables. The tree models leave missing values as they are. LightGBM and XGBoost split on categories directly, and the random forests receive them one-hot encoded. Models are fitted separately for each prediction time.
+
+\subsection{Experimental Setup}
+\subsubsection{Data split}
+We split the data by calendar week, because weather, strikes, and construction work can affect adjacent days together. Of the 118 weeks, 23 form a hold-out set and 95 a cross-validation (CV) set of five folds. Each of these sets is spread over the whole study period. The weeks were assigned by a stratified group split on the severity class, before the models reported here were fitted. All choices are made on the CV set. The hold-out set serves only to evaluate models that were fixed beforehand.
+
+\subsubsection{Metrics}
+Severity models are evaluated by the multi-class log loss, $L = -\frac{1}{n} \sum_{i=1}^{n} \log p_{i,y_i}$, where $n$ is the number of journeys and $p_{i,y_i}$ the probability predicted for the observed class $y_i$ of journey $i$. Delay models are evaluated by the root mean squared error (RMSE) on completed journeys, as a cancelled journey has no arrival delay. All CV scores are means over the five folds.
+
+\subsubsection{Feature sets}
+Every model receives railway features and, depending on the feature set, weather features. Unless stated otherwise, the railway features are the basic ones: the timetable, the calendar, and, from 1 h before departure, the current delay. We compare eight feature sets: railway features only, and seven that add weather, namely observations, forecasts, both, the heat feature, the extreme-weather feature, forecasts plus heat, and forecasts plus extreme weather (Section \ref{sec:features}).
+
+\subsubsection{Hyperparameters and feature selection}
+The linear models have fixed settings. The hyperparameters of the other models are chosen by a nested random search: each of the five folds is scored with the candidate that performed best on four inner folds of the remaining weeks. There are 20 candidates for the tree models and the SVR, 8 for the MLPs, and 5 for TabM. For LightGBM and XGBoost we train a further variant, which selects feature groups within the nested search. It first chooses among the basic railway features, the basic features plus one further group (holidays, planned route, recent reliability, or delay development), and all railway groups. It then keeps all weather groups of its feature set, none of them, or all but one. The weather groups are temperature, precipitation, wind, and snow, each for observations and for forecasts, and the heat and extreme-weather features. Only the variants with feature selection are also trained with all weather features together, apart from the feature-removal experiment in Section \ref{sec:selection}. Thus, in total there are 10 model variants for delay and 9 for severity (SVR is regression-only, and we decided to not include SVMs), out of which two of them select feature groups, and the others use the basic railway features.
+
+\subsubsection{Comparisons}
+To test if weather helps predictions, we compare a model variant with railway features only and the same variant with one of the seven weather feature sets, on the same journeys and folds. Each such pair, for one task and prediction time, is a comparison, and its result is the mean over the five folds. The comparisons do not always isolate the weather features, as a model that selects feature groups through cross-validation can also choose different railway features in its two versions.
+
+\subsubsection{Implementation}
+All models were implemented in Python 3.13 with scikit-learn, LightGBM, XGBoost, PyTorch, and pytabkit (for TabM), and fitted on a laptop, university servers, and cloud instances.
+
+\subsubsection{Hold-out evaluation}
+For each task and prediction time, we choose one model variant before evaluating on the hold-out data. We choose the variant with the best railway-only CV score to see if the weather features improve it. In all ten cases, this was LightGBM with feature selection. Its railway groups were chosen once more on the whole CV set, with railway features only, and reused for the seven weather feature sets, so that the models of one task and prediction time differ only in their weather features. Each of the seven then chose on the CV set whether to keep all, none, or all but one of its weather groups, and the hyperparameters of every model were chosen by the same search on the five folds. With eight feature sets for each of the two tasks and five prediction times, this gives 80 final models. A final model whose weather groups were all dropped therefore has the features and hyperparameters of the railway-only model and is identical to it. The final models were refitted on the CV set and scored once on the hold-out set, together with the two baselines. For each task and prediction time, we compare each of the seven weather feature sets with railway features only. This gives 70 differences, each with a 95\% interval from a bootstrap over whole weeks (2000 resamples).
 
 \section{Results}
 \label{sec:results}
 
-\subsection{Dataset}
+\subsection{Data Analysis and Feature Engineering}
+\label{sec:features}
+TODO. % Analyze the given datasets and thereby justify the feature engineering - for both railway and weather features
 
-Railway data come from a public archive of Deutsche Bahn timetable and live-update
-records~\cite{piebro_db_data}, of which monthly files exist from July 2024. The
-Bahn-Vorhersage data named in the project description had not been made available to us by its
-owners. We use the
-27 months to September 2026. After keeping one journey per departure (a cancelled train and its
-replacement at the same times are one departure for the passenger) and dropping 193 unusual journeys
-(a detour of about nine hours via K\"oln, and trains for which Frankfurt or M\"unchen was an added
-stop), 21{,}831 journeys remain: 17{,}507 in the CV set and 4{,}324 in the hold-out set. Weather
-comes from hourly observations of the DWD Climate Data Center~\cite{dwd_cdc} at stations near the
-15 railway stations on the two branches, with gaps filled from a second station within 50~km.
-Forecasts come from the GFS archive of dynamical.org~\cite{dynamical_gfs}, which keeps every
-six-hourly run with hourly leads up to 48~h; the stations map to 16 grid cells of 0.25\textdegree.
-
-In the CV set, 62.8\% of journeys arrive less than 20~min late, 25.5\% arrive 20 to 59~min late,
-6.2\% arrive 60~min or more late, and 5.5\% are cancelled. Completed journeys are on average
-18.4~min late (median 10~min, 95th percentile 67~min, maximum 279~min). Table~\ref{tab:data} shows
-how the cohort changes with the prediction time. Of the 956 cancellations in the CV set, 41\% had
-been announced one hour before departure and 59\% by the scheduled departure, so the share of
-cancellations still to be predicted falls from 5.2\% to 2.3\%.
-
-The table also shows the effect of the restriction of Section~\ref{sec:inputs}. One hour before
-departure the final records contain a delay of the run for 86\% of the journeys, but the archive
-shows a report requested by that time for only 39\%. The gap comes from how often the archive was
-fetched: live updates were requested in blocks about six hours apart, so for most journeys the last
-request before the prediction time came before the train had reported from any stop on its way to
-Frankfurt. In a sample of the journeys without an archive value, the first report of the run arrived
-a median of 1.9~h after the prediction time. Where both versions have a value, the archive version is
-lower in 58\% of the rows and equal in about a third, and the difference grows with the age of the
-latest report, from a mean of $-1.0$~min when it is under 30 minutes old to $-11.7$~min when it is
-over four hours old. The final records thus overstate what was known: they treat every report as
-visible the moment the event happened. \todo{The group decides (finishing plan Q5) whether the report gives the
-archive version only or both versions of the current delay.}
-
-\begin{table}[t]
-\caption{Prediction rows in the CV set by prediction time, and the share for which a delay of the
-run before Frankfurt is available}
-\label{tab:data}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
- & 24 h & 6 h & 1 h & 20 min & 0 min \\
-\midrule
-Journeys predicted & 17{,}463 & 17{,}366 & 17{,}096 & 16{,}975 & 16{,}926 \\
-Of these cancelled (\%) & 5.2 & 4.8 & 3.3 & 2.6 & 2.3 \\
-Delay in final records (\%) & 0 & 5 & 86 & 87 & 87 \\
-Delay in archive (\%) & -- & -- & 39 & 43 & 52 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Experimental setup}
-
-All experiments ran on one laptop (\todo{model, processor, memory}; Python~3.13, scikit-learn~1.9,
-LightGBM~4.7, XGBoost~3.4, PyTorch~2.9). Models were fitted single-threaded with fixed seeds.
-The cross-validation experiments comprise 366 model runs. \todo{Total computing time, if we can
-reconstruct it from the run logs.}
-
-\subsection{Predictability by prediction time}
-
-Fig.~\ref{fig:scores} and Table~\ref{tab:cv} show the CV scores. All models beat the baselines at
-every prediction time. A day ahead, LightGBM with the feature groups chosen inside each fold
-lowers the log loss from 0.968 to 0.920 and the RMSE from 25.4 to 24.4~min. At departure it reaches
-0.819 and 23.6~min. Most of the fall in log loss is not better prediction: the class-share baseline itself
-falls from 0.968 to 0.897, because announced cancellations leave the cohort. Against this baseline,
-the gain grows from 0.048 at 24~h (5\%) to 0.078 at departure (9\%). The delay scores use the same
-completed journeys at every prediction time, so their trend is not affected.
-
-In absolute terms the predictions remain weak. Macro-F1 stays below 0.29 at every prediction time,
-since ``under 20~min'' is the most probable class for almost every journey. The delay models explain
-little of the variation: an RMSE of 23.6~min compares with a standard deviation of 25.4~min.
-
+\subsection{Model and Feature Selection}
+\label{sec:selection}
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{figures/fig_scores.pdf}
-\caption{Cross-validation scores at the five prediction times (mean of five week folds; lower is
-better). ``Base'' uses timetable and calendar inputs, with the current delay from 1~h on. ``Selected
-groups'' adds the feature groups of Section~\ref{sec:inputs} without weather, chosen inside each
-outer fold.}
+\includegraphics[width=\textwidth]{figures/fig_scores.pdf}
+\caption{CV scores by prediction time with railway features only, for the baselines and four of the model variants. LightGBM + selection is tuned and selects its feature groups. The other three use the basic railway features. Lower is better.}
 \label{fig:scores}
 \end{figure*}
 
-\begin{table}[t]
-\caption{Scores by prediction time. CV: mean of five folds, nested tuning for LightGBM.
-Hold-out: registered railway-only models}
-\label{tab:cv}
+\subsubsection{Models}
+With railway features only, all model variants beat the constant baselines at every prediction time, and errors fall we get closer to departure (Fig. \ref{fig:scores}). However, the overall gain over the baselines is rather small. With railway features only, the best variant, LightGBM with feature selection, reduces delay RMSE by 1.15 min at 24 h and 2 min at departure, and lowers severity classification log loss by 0.050 at 24 h and 0.076 at departure. The severity classification baseline itself improves towards departure because journeys that are already cancelled are excluded.
+
+Across all eight feature sets and five prediction times, boosted trees with feature selection perform best. Compared with tuned LightGBM on basic railway features, LightGBM with feature selection lowers the error by 0.30 min RMSE and 0.010 log loss on average, and XGBoost with feature selection lowers it by 0.31 min and 0.006. Among the variants with basic railway features, tuned XGBoost and tuned LightGBM lead (they differ by 0.08 min RMSE and 0.002 log loss on average), followed by random forests, linear or logistic regression, and TabM. TabM improves clearly on the MLP, while SVR, the MLP, and the multi-task MLP trail tuned LightGBM by 0.29 to 0.67 min RMSE and about 0.022 log loss. Table \ref{tab:models} in the appendix lists all variants.
+
+\begin{figure*}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
- & 24 h & 6 h & 1 h & 20 min & 0 min \\
-\midrule
-\multicolumn{6}{@{}l}{\emph{Severity, log loss}} \\
-Class shares (CV) & 0.968 & 0.958 & 0.923 & 0.905 & 0.897 \\
-Logistic regr., base (CV) & 0.935 & 0.926 & 0.882 & 0.863 & 0.849 \\
-LightGBM, base (CV) & 0.927 & 0.917 & 0.870 & 0.851 & 0.837 \\
-LightGBM, sel. groups (CV) & 0.920 & 0.906 & 0.860 & 0.839 & 0.819 \\
-Registered model (hold-out) & 0.920 & 0.907 & 0.863 & 0.840 & 0.820 \\
-\midrule
-\multicolumn{6}{@{}l}{\emph{Delay, RMSE (min)}} \\
-Training mean (CV) & 25.43 & 25.43 & 25.43 & 25.43 & 25.43 \\
-Linear regr., base (CV) & 24.73 & 24.73 & 24.32 & 24.30 & 24.09 \\
-LightGBM, base (CV) & 24.56 & 24.56 & 24.17 & 24.16 & 23.89 \\
-LightGBM, sel. groups (CV) & 24.39 & 24.30 & 23.85 & 23.77 & 23.58 \\
-Registered model (hold-out) & 25.15 & 25.03 & 24.61 & 24.49 & 24.27 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\includegraphics[width=\textwidth]{figures/fig_impact.pdf}
+\caption{Rise of the CV error when a feature or a weather group is removed from the full set of railway and weather features, for LightGBM with a fixed configuration. Above the line: the eight railway features that are among the six with the largest rise for either task. Below the line: each weather group removed as a whole. Heat and extreme weather are single features and are also removed together. The current delay exists only from 1 h before departure.}
+\label{fig:impact}
+\end{figure*}
 
-On the hold-out weeks the severity scores of the registered models agree with the CV scores
-recorded at registration to within 0.003. The delay errors are 0.7~min higher than those CV scores
-at every prediction time. \todo{All numbers in this section are from before the corrections decided on 12 November.
-Replace the tables, the figures and this paragraph after the rerun and the second hold-out
-evaluation (finishing plan B4 and B6), and add the two baseline scores on the hold-out set (class
-shares and training mean).}
+\subsubsection{Railway features}
+When removing individual features or entire weather groups from the full feature set, the error consistently rises only for railway inputs, which seems to indicate that they drive predictive accuracy (Fig. \ref{fig:impact}). For LightGBM with a fixed configuration, the error rises most when the train's current delay is removed where it would be available (up to 0.37 min RMSE and 0.010 log loss), followed by the weekday (up to 0.15 min and 0.007), the hour of departure (up to 0.08 min and 0.004), and the corridor's mean delay over the last 24 h (up to 0.06 min and 0.003). Linear and logistic regression show the same pattern, with current delay (from 1 h) and weekday (earlier) causing the largest rises.
 
-\subsection{Which inputs help}
+By contrast, removing any entire weather group changes the error less than removing the weekday at any prediction time (by at most 0.04 min RMSE and 0.001 log loss) and lowers the error about as often as it raises it. The selection step agrees with this for LightGBM. Each run makes 25 selections, one for each fold and prediction time. With railway features only, LightGBM chose all railway feature groups in 25 of 25 selections for delay and in 21 of 25 for severity. XGBoost did so in only 3 of 25 for delay and in none for severity.
 
-Added one group at a time to the base inputs, recent reliability is the only group that reaches the
-minimum gain consistently: in 17 of 20 comparisons (two models, two targets, five prediction times),
-by 0.010 to 0.018 in log loss and 0.30 to 0.45~min in RMSE for the linear models. Holidays and
-network state never reach it, the planned-timetable inputs once and the delay dynamics twice. In the
-nested comparison, letting each outer fold choose its feature groups improves LightGBM over the base
-inputs at all five prediction times for both targets (Table~\ref{tab:cv}). Because the reliability
-inputs were screened on the same five folds before the nested comparison was specified, the size of
-the gain is more certain than its exact ranking among the groups.
-
-Permutation importance by group shows how the useful information shifts: calendar inputs lead at
-24~h, recent reliability at 6~h, and the current delay close to departure. \todo{One sentence on the
-SHAP ranking (departure hour first) and what it means.}
-
-\subsection{Model families}
-
-Gradient-boosted trees are slightly better than the linear models, by 0.008 to 0.012 in log loss
-and 0.14 to 0.20~min in RMSE on the base inputs. None of the further model families improved on
-LightGBM by the minimum gain: CatBoost, the explainable boosting machine, the two-stage and ordinal
-models, the mixture of experts, the distributional models, calibration, weighted ensembles and
-stacking never reached it. None of the neural networks improved on LightGBM in any of 112
-comparisons on the same inputs; the closest came within 0.009 in log loss and 0.03~min. Averaging
-over seeds and configurations reached the minimum gain in 8 of 120 comparisons. Pooling the
-prediction times reached it in 6 of 20, all with weather inputs and none against the railway-only
-model per prediction time. With this many comparisons on the same five folds we do not read these
-as gains. For the delay
-at 6~h, 1~h and 20~min a linear regression on all feature groups had the best railway-only CV score
-and was registered as the final model. \todo{Decide how much of the neural-network comparison to
-report. RealMLP, TabM and the gated architecture search improved on the plain MLP in part of the
-comparisons, but not on LightGBM. Three runs did not fit properly (the mixture model of the
-distributional family, the explainable boosting machine with weather for delay at 24~h, the TabM
-classifier at 24~h) and should be described as failed, not as ``no gain''.}
-
-\subsection{Does weather help?}
-
-We found no improvement. Table~\ref{tab:weather} and Fig.~\ref{fig:weather} give the hold-out
-result for the ten registered pairs. Adding the weather inputs changes the log loss by between $-0.001$ and $+0.005$
-and raises the RMSE by 0.02 to 0.19~min. All ten 95\% intervals include zero, and eight of the ten
-point estimates go against weather. The same holds in cross-validation for every model we tried:
-logistic and linear regression, random forest, XGBoost, LightGBM and support vector regression
-gained nothing from the weather inputs, and no pre-specified subset of them (temperature only, wind
-only, snow only, indicators of extremes) changed this.
-
-Forecasts for the hours of the journey were compared in cross-validation only.\todo{The hold-out
-pairs with forecasts come with the second hold-out evaluation (B6); extend or replace this paragraph then.} For the linear models and
-the gradient-boosted trees, forecasts in place of the observations reached the minimum gain in 43
-of 426 paired comparisons and the observations in 8. Against railway inputs alone, forecasts reached
-it in 3 of 234 comparisons and the railway-only model in 29; in 149 of these the two models also
-used different fixed configurations. Adding forecasts to the observations reached it in 5 of 506
-comparisons, and adding observations to the forecasts in none of 506.
+\begin{figure*}[tp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_feature_sets.pdf}
+\caption{Each weather feature set against railway features only in CV. A mark is one model variant at one prediction time: the mean over the five folds of the score with the feature set minus the score with railway features only. Within a row, the variants with basic railway features are spread vertically to reduce overlap. Shaded: differences within $\pm$0.1 min RMSE or $\pm$0.003 log loss.}
+\label{fig:featuresets}
+\end{figure*}
 
 \begin{table}[t]
-\caption{Hold-out set: railway plus weather minus railway only, with 95\% intervals from a
-bootstrap over the 23 weeks, using the same weeks for both models. Negative values favour weather}
+\caption{Mean CV score difference when adding each weather feature set to the railway features, averaged over all five prediction times. Basic variants refers to models trained on the basic railway feature set. Negative values indicate an improved score.}
 \label{tab:weather}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrlrl@{}}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrr@{}}
 \toprule
- & \multicolumn{2}{c}{Severity, log loss} & \multicolumn{2}{c}{Delay, RMSE (min)} \\
-\cmidrule(lr){2-3}\cmidrule(l){4-5}
- & $\Delta$ & 95\% interval & $\Delta$ & 95\% interval \\
+Feature set & Basic variants & LGBM + sel. \\
 \midrule
-24 h & $+0.0049$ & $[-0.0014, +0.0112]$ & $+0.19$ & $[-0.01, +0.40]$ \\
-6 h & $-0.0009$ & $[-0.0062, +0.0038]$ & $+0.08$ & $[-0.03, +0.17]$ \\
-1 h & $+0.0006$ & $[-0.0028, +0.0039]$ & $+0.08$ & $[-0.02, +0.18]$ \\
-20 min & $+0.0011$ & $[-0.0028, +0.0049]$ & $+0.11$ & $[-0.01, +0.24]$ \\
-0 min & $-0.0000$ & $[-0.0032, +0.0035]$ & $+0.02$ & $[-0.13, +0.17]$ \\
+\multicolumn{3}{@{}l}{\emph{Delay, RMSE (min)}} \\
+Observations & $+0.137$ & $+0.011$ \\
+Forecasts & $+0.032$ & $+0.002$ \\
+Obs.\ + forecasts & $+0.170$ & $+0.062$ \\
+Heat & $-0.084$ & $+0.030$ \\
+Extreme weather & $-0.086$ & $+0.035$ \\
+Forecasts + heat & $+0.035$ & $+0.031$ \\
+Forecasts + extreme & $+0.005$ & $+0.039$ \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Severity, log loss}} \\
+Observations & $+0.0046$ & $+0.0012$ \\
+Forecasts & $+0.0015$ & $-0.0002$ \\
+Obs.\ + forecasts & $+0.0065$ & $+0.0010$ \\
+Heat & $-0.0030$ & $-0.0004$ \\
+Extreme weather & $-0.0033$ & $+0.0007$ \\
+Forecasts + heat & $+0.0019$ & $+0.0007$ \\
+Forecasts + extreme & $+0.0011$ & $+0.0008$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\subsubsection{Weather features}
+Fig. \ref{fig:featuresets} and Table \ref{tab:weather} show the mean CV change when each weather feature set is added to railway features only. Negative values indicates that adding weather improved predictions. For variants with basic railway features, weather observations, alone or combined with forecasts, worsen predictions on average, increasing delay RMSE by 0.14 to 0.17 min and severity log loss by 0.005 to 0.007. Forecasts, alone or with heat or extreme weather, leave mean errors slightly worse or nearly unchanged (within $+0.04$ min and $+0.002$ log loss). Only the heat and extreme-weather features on their own consistently lower the error for basic variants, by 0.08 to 0.09 min RMSE and about 0.003 log loss on average. Even these gains are modest, amounting to about a third or less of what LightGBM gains from feature selection, and removing both features from the full feature set barely changes the error (Fig. \ref{fig:impact}).
+
+With feature selection, weather does not improve LightGBM consistently. Every weather feature set leaves its mean CV error slightly higher for delay (by up to 0.06 min) and nearly unchanged for severity (within 0.001 log loss). XGBoost with feature selection shows lower mean errors across all seven weather feature sets, but these differences do not isolate the weather features. With railway features only, XGBoost selected all railway groups in 3 of 25 selections for delay and in none for severity. With a weather feature set, it did so in 5 to 12 of 25 for delay and, except with heat or extreme weather alone, in 9 to 16 of 25 for severity. It also chose its hyperparameters with the weather features present. For severity with forecasts or with observations plus forecasts, it dropped all weather groups in all 25 selections yet still achieved lower error, showing that the gain comes from the fitted pipelines rather than the weather inputs.
+
+\begin{figure*}[tp]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig_weather.pdf}
-\caption{Hold-out change in score when weather inputs are added (points) with 95\% intervals from a
-bootstrap over weeks, using the same weeks for both models. Values above zero mean that weather made the prediction worse.}
-\label{fig:weather}
-\end{figure}
+\includegraphics[width=\textwidth]{figures/fig_holdout.pdf}
+\caption{Hold-out score of the final model with a weather feature set minus that of the final railway-only model (LightGBM with feature selection in every case), with 95\% intervals from a bootstrap over weeks. Open marks: the selection step dropped all weather features, so the model is identical to the railway-only model.}
+\label{fig:holdout}
+\end{figure*}
 
-Three properties of this comparison limit what it shows. With 23 weeks, the intervals exclude gains
-larger than about 0.003 to 0.006 in log loss and 0.13~min in RMSE, not smaller ones; they are
-pointwise for ten related comparisons. The route aggregates were available for
-57 to 65\% of the rows. For most journeys from November 2025 on, the archive holds no timetable
-record requested before the prediction time, so the branch of the journey is unknown and only the
-temperatures at the two ends were used. \todo{From the rerun on, the timetable of these journeys is treated as static, as for the
-earlier period (decision of 12 November); rewrite these two sentences with the new coverage.} And days with extreme weather are rare: the groups with heavy rain contain two to four
-hold-out journeys per prediction time, so nothing can be said about them.
+\subsubsection{Hold-out evaluation}
+On the hold-out set, the final railway-only models (LightGBM with feature selection for every task and prediction time) improve on the baselines by about as much as in CV. Delay RMSE falls from 26.41 to 25.11 min at 24 h and from 26.39 to 24.47 min at departure, while severity log loss falls from 0.971 to 0.914 at 24 h and from 0.905 to 0.822 at departure.
 
-\subsection{Errors and risk over time}
-
-The errors are concentrated in the rare classes. On the hold-out set, the delay model at 24~h has an
-RMSE of 14.9~min on journeys that arrive less than 20~min late and 74.1~min on those that arrive
-60~min or more late: severe delays are predicted far too low at every prediction time. For severe
-delays and cancellations, predicted probabilities above 0.5 hardly occur, so the calibration of the
-upper range cannot be judged. \todo{Add the share of squared error caused by the 60+~min journeys
-for the final models.}
-
-The predicted risk of a single journey moves little before departure. For example, for one journey
-that ended more than an hour late, the predicted probability of ``60~min or more or cancelled'' was
-10\% at 24~h, 18\% at 6~h and 10\% at departure. \todo{Replace the single example with a summary
-over all hold-out journeys: how much the predicted probability of a severe disruption changes
-between 24~h and 0~min, for journeys that were and were not severely disrupted.}
+Fig. \ref{fig:holdout} shows the hold-out difference between each of the seven weather feature sets and the final railway-only model. In most cases, the CV selection step dropped all weather features before hold-out evaluation (49 of the 70 final models with a weather feature set), making them identical to the railway-only model (open marks in Fig. \ref{fig:holdout}). Across all 70 comparisons against railway features only, none of the seven weather feature sets shows a clear improvement. Every 95\% bootstrap interval includes zero except one, where weather observations at 24 h increase delay RMSE by 0.14 min (95\% interval 0.04 to 0.25 min). For heat and extreme weather, ten of the 20 final models kept the feature, and every one of those ten intervals includes zero. About half of those ten intervals also cover the small mean CV gains seen earlier for basic variants (0.08 to 0.09 min RMSE or 0.003 log loss), so the hold-out set neither shows nor rules out a gain of that size. For LightGBM with feature selection itself, neither feature had lowered the CV error consistently (Table \ref{tab:weather}).
 
 \section{Discussion}
-\label{sec:discussion}
-
-\subsection{Findings}
-
-\emph{Disruptions are only weakly predictable before departure.} A day ahead, the time of day, the
-weekday and the recent record of the service separate more and less reliable journeys, and this is
-worth about 5\% of the log loss. Closer to departure the delay of the incoming train helps where it
-is known. But the events that matter most to a passenger, a delay of an hour or a cancellation, are
-mostly caused by incidents that have not yet happened or are not visible in our inputs, and the
-models fall back on the average.
-
-\emph{Weather observations do not help.} This is in line with \todo{cite after checking} and
-differs from Oneto et al.~\cite{oneto2016weather}. Several explanations are possible, and our data
-cannot separate them. Weather that disrupts trains is rare and local, so two years on one route
-contain few examples. The recent reliability of the service and of the pair already
-reflects a disruption once it has begun, whatever its cause. And the observations describe the
-weather at the time of the prediction, which a day ahead says little about the weather during the
-journey; forecasts for the hours of the journey did better than the observations in
-cross-validation, but still not better than railway inputs alone.
-
-\emph{Information matters more than the learner.} Adding the recent reliability of a service
-improved a linear model more than replacing it by any other model family did. On about ten to thirty
-tabular inputs, tuned boosted trees, neural networks and ensembles ended within noise of each other.
-
-\subsection{Limitations}
-\label{sec:limits}
-
-\emph{Scope.} The results hold for one origin--destination pair in one direction and for 27 months.
-All prediction times lie at or before the departure; updates during the journey were not studied.
-
-\emph{Split.} The split by week is not chronological. Models are trained on weeks after the weeks
-they are tested on, so the scores describe interpolation within the period, not a forecast for the
-following year. Recent-reliability inputs may use earlier journeys from hold-out weeks, as a
-deployed system would.
-
-\emph{Known at the prediction time.} The archive bounds what we can show was known, not what Deutsche
-Bahn's own systems knew. Timetable fields are treated as static, whatever their request time in the archive. DWD observations were assumed to be available at the end of their hour.
-
-\emph{Weather.} A GFS run is treated as available from its start. NOAA's files arrive a median of
-3.8~h later, so the forecast inputs are optimistic by about that much. Snow enters only as forecast
-snow depth, because the forecast precipitation type is unknown for about a third of the wet hours.
-
-\emph{Labels.} A small number of arrival times are forecasts made shortly before arrival, mostly in
-summer 2026 (132 of 21{,}800 checked journeys), and from October 2025 the source reports arrivals of
-exactly 0~min more often than before.
-
-\subsection{Societal and ethical aspects}
-
-\todo{The syllabus asks for this. Points to consider: a risk estimate that is weak but presented
-with confidence can mislead passengers; advice to avoid certain trains shifts demand and may crowd
-others; the data are public operational records without personal data; the use of an AI coding
-assistant in this project and how its output was checked.}
-
-\subsection{Future work}
-
-The most direct extensions are prediction times after departure, where the brief asks how risk updates during the journey; and more
-origin--destination pairs with a longer history, which would permit a chronological test. Since the
-severe class drives both the error and the value to passengers, causes of disruption that are known
-in advance, such as planned construction work and strikes, are the most promising missing input.
+TODO.
 
 \section{Conclusion}
+TODO.
 
-For direct long-distance journeys from Frankfurt to M\"unchen, the severity of a disruption and the
-arrival delay can be predicted better than by historical averages from 24 hours before departure,
-but only modestly: the log loss improves by 5\% a day ahead and by 9\% at departure. The recent
-reliability of the service is the most useful input beyond the timetable, gradient-boosted trees and
-linear models are close, and nothing more elaborate did better. Weather observations along the route
-gave no detectable improvement in cross-validation or on held-out weeks.\todo{After the second hold-out evaluation (B6): one
-sentence on the forecasts.}
 
-\bibliographystyle{IEEEtran}
-\bibliography{references}
+\appendix[CV Scores of All Model Variants]
+Table~\ref{tab:models} lists every model variant and the two baselines. It gives the CV score with railway features only at the earliest and the latest prediction time, and the mean difference from tuned LightGBM over all eight feature sets and five prediction times.
+
+\begin{table}[!t]
+\caption{CV scores with railway features only at 24~h and at departure (0~min), and mean difference from tuned LightGBM across all eight feature sets and five prediction times (negative favours the model). Lower is better.}
+\label{tab:models}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Railway only} & Mean diff.\ vs. \\
+\cmidrule(lr){2-3}
+Model & 24~h & 0~min & tuned LGBM \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Delay, RMSE (min)}} \\
+Training mean & 25.42 & 25.40 & - \\
+Linear regression & 24.63 & 23.91 & $+0.069$ \\
+Random forest & 24.54 & 23.74 & $+0.029$ \\
+SVR & 24.93 & 24.06 & $+0.288$ \\
+XGBoost, tuned & 24.51 & 23.69 & $-0.076$ \\
+LightGBM, tuned & 24.52 & 23.78 & ref. \\
+MLP & 24.98 & 24.20 & $+0.674$ \\
+Multi-task MLP & 24.84 & 24.01 & $+0.454$ \\
+TabM & 24.63 & 23.95 & $+0.078$ \\
+XGBoost + selection & 24.30 & 23.60 & $-0.307$ \\
+LightGBM + selection & 24.28 & 23.41 & $-0.305$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Severity, log loss}} \\
+Class shares & 0.9680 & 0.8964 & - \\
+Logistic regression & 0.9302 & 0.8414 & $+0.0080$ \\
+Random forest & 0.9237 & 0.8345 & $+0.0052$ \\
+XGBoost, tuned & 0.9209 & 0.8323 & $-0.0019$ \\
+LightGBM, tuned & 0.9244 & 0.8339 & ref. \\
+MLP & 0.9410 & 0.8466 & $+0.0224$ \\
+Multi-task MLP & 0.9396 & 0.8469 & $+0.0222$ \\
+TabM & 0.9388 & 0.8445 & $+0.0110$ \\
+XGBoost + selection & 0.9209 & 0.8299 & $-0.0061$ \\
+LightGBM + selection & 0.9176 & 0.8205 & $-0.0100$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{thebibliography}{00}
+
+\bibitem{tiong2023review}
+K. Y. Tiong, Z. Ma, and C.-W. Palmqvist,
+``A review of data-driven approaches to predict train delays,''
+\emph{Transp. Res. Part C Emerg. Technol.}, vol. 148, Art. no. 104027,
+2023, doi: 10.1016/j.trc.2023.104027.
+
+\bibitem{nair2019ensemble}
+R. Nair \emph{et al.}, ``An ensemble prediction model for train delays,''
+\emph{Transp. Res. Part C Emerg. Technol.}, vol. 104, pp. 196--209,
+2019, doi: 10.1016/j.trc.2019.04.026.
+
+\bibitem{ardic2024forecasting}
+\"{O}. Ard\i\c{c}, ``Forecasting train arrival delays on the
+Ankara--Eski\c{s}ehir high-speed line in Turkey,''
+\emph{J. Rail Transp. Plan. Manag.}, vol. 30, Art. no. 100448,
+2024, doi: 10.1016/j.jrtpm.2024.100448.
+
+\bibitem{oneto2016weather}
+L. Oneto \emph{et al.}, ``Advanced analytics for train delay prediction
+systems by including exogenous weather data,'' in \emph{Proc. IEEE Int.
+Conf. Data Sci. Adv. Anal. (DSAA)}, 2016, pp. 458--467,
+doi: 10.1109/DSAA.2016.57.
+
+\bibitem{huang2020sequences}
+P. Huang \emph{et al.}, ``Modeling train operation as sequences: A study of
+delay prediction with operation and weather data,''
+\emph{Transp. Res. Part E Logist. Transp. Rev.}, vol. 141, Art. no. 102022,
+2020, doi: 10.1016/j.tre.2020.102022.
+
+\bibitem{ahmadi2026weather}
+E. Ahmadi, A. Ludwig, and H. Leopold,
+``A causal machine learning framework for analyzing the heterogeneous
+effects of weather conditions on arrival delays in public rail
+transportation,'' \emph{Mach. Learn. Appl.}, vol. 23, Art. no. 100854,
+2026, doi: 10.1016/j.mlwa.2026.100854.
+
+\bibitem{greenham2020heat}
+S. Greenham, E. Ferranti, A. Quinn, and K. Drayson,
+``The impact of high temperatures and extreme heat to delays on the London
+Underground rail network: An empirical study,''
+\emph{Meteorol. Appl.}, vol. 27, no. 3, Art. no. e1910,
+2020, doi: 10.1002/met.1910.
+
+\bibitem{li2024severity}
+B. Li, C. Wen, S. Yang, M. Ma, J. Cheng, and W. Li,
+``Measuring high-speed train delay severity: Static and dynamic analysis,''
+\emph{PLOS ONE}, vol. 19, no. 4, Art. no. e0301762,
+2024, doi: 10.1371/journal.pone.0301762.
+
+\bibitem{brakenhoff2026cancellations}
+B. Brakenhoff, A. M. M. Alsahag, and S. S. Mohammadi Ziabari,
+``Dynamic GNNs for predicting train cancellations on the Dutch railway
+network: A multi-season study of environmental and operational factors,''
+\emph{Digit. Technol. Res. Appl.}, vol. 5, no. 1, pp. 32--52,
+2026, doi: 10.54963/dtra.v5i1.1709.
+
+\bibitem{chen2016xgboost}
+T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,''
+in \emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowl. Discovery Data Mining},
+2016, pp. 785--794, doi: 10.1145/2939672.2939785.
+
+\bibitem{ke2017lightgbm}
+G. Ke \emph{et al.}, ``LightGBM: A highly efficient gradient boosting
+decision tree,'' in \emph{Adv. Neural Inf. Process. Syst.}, vol. 30,
+2017, pp. 3146--3154.
+
+\bibitem{gorishniy2025tabm}
+Y. Gorishniy, A. Kotelnikov, and A. Babenko, ``TabM: Advancing tabular
+deep learning with parameter-efficient ensembling,'' in \emph{Proc. Int.
+Conf. Learn. Represent. (ICLR)}, 2025.
+
+\end{thebibliography}
 
 \end{document}

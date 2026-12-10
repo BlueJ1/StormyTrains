@@ -22,9 +22,10 @@ from ensembles import cv_ensemble, ensemble_recipe, saved_average
 from experiment_models import (FLAT_SEARCHES, LIGHTGBM, LINEAR, MODELS, NEURAL, TABM, fixed_factory, flat_choices,
                                flat_search_path, tabm_candidates, variant_model)
 from experiment_specs import (AUTO_VARIANTS, DECOMPOSED, LATE_STEPS, LATE_VARIANTS, NESTED_VARIANT_MODELS,
-                              PHASE11_ARMS, PHASE11_STEPS, SEARCH_CONFIGS, ARMS, VARIANTS, Run, latest_run,
-                              nested_feature_variants, phase11_runs, registered_runs, tuning_reference,
+                              PHASE11_ARMS, PHASE11_STEPS, SEARCH_CONFIGS, ARMS, VARIANTS, Run, impact_runs,
+                              latest_run, nested_feature_variants, phase11_runs, registered_runs, tuning_reference,
                               weather_group_variants)
+from feature_impact import STEP as IMPACT_STEP, column_importance, variant_columns
 from features import CURRENT_DELAY_TIMES, PHASE2_GROUPS, feature_columns, feature_groups
 from group_selection import ablations, columns_for, cv_importance, nested_groups
 from models import L1_LOGISTIC, make_lightgbm_classifier
@@ -60,7 +61,7 @@ def evaluate_run(run: Run, *, inputs_dir: Path, results_dir: Path, prediction_ti
         configs = (tabm_candidates() if run.model in TABM
                    else sample_configs(space, n=8 if run.step in NEURAL else run.n_configs))
         evaluation = "nested"
-    if run.step.startswith(("1.", "2.")) or run.step == "3.1" or run.diagnostic:
+    if run.step.startswith(("1.", "2.")) or run.step in ("3.1", IMPACT_STEP) or run.diagnostic:
         evaluation = "exploratory"
     if run.diagnostic:
         feature_set = "recorded_route_diagnostic"
@@ -69,7 +70,7 @@ def evaluate_run(run: Run, *, inputs_dir: Path, results_dir: Path, prediction_ti
     else:
         feature_set = "base"
     all_metrics, all_predictions, features, tables = [], [], {}, []
-    group_choices, permutation, shap, combinations, budgets = [], [], [], {}, {}
+    group_choices, permutation, shap, shapes, combinations, budgets = [], [], [], [], {}, {}
     dummy_reference = run.model in ("class_shares", "training_mean")
     with threadpool_limits(limits=1):
         for prediction_time in prediction_times:
@@ -87,6 +88,12 @@ def evaluate_run(run: Run, *, inputs_dir: Path, results_dir: Path, prediction_ti
                 if not selected:
                     continue
                 numeric, categorical = columns_for(group_map, selected)
+            if run.step == IMPACT_STEP:
+                # impact of every feature (step 11.8): one column added to timetable-only or dropped from the full set
+                columns = variant_columns(run.variant, prediction_time)
+                if columns is None:
+                    continue  # a column of the current-delay group, which exists from 1 h on only
+                numeric, categorical = columns
             params = chosen[prediction_time]["params"] if source else {}
             if run.step == "4.2":
                 cancellation = partial(make_lightgbm_classifier, **params, objective=None)
@@ -151,6 +158,12 @@ def evaluate_run(run: Run, *, inputs_dir: Path, results_dir: Path, prediction_ti
                     rows, prediction_time, task, make_model, group_map)
                 permutation.append(perm)
                 shap.append(contributions)
+            elif run.step == IMPACT_STEP and run.variant == "full":
+                metrics, predictions, perm, contributions, shape = column_importance(
+                    rows, prediction_time, task, make_model, numeric, categorical)
+                permutation.append(perm)
+                shap.append(contributions)
+                shapes.append(shape)
             elif run.step == "3.3" and run.variant in ("forward", "backward"):
                 metrics, predictions, selections = nested_groups(
                     rows, prediction_time, task, make_model, group_map, run.variant)
@@ -225,7 +238,10 @@ def evaluate_run(run: Run, *, inputs_dir: Path, results_dir: Path, prediction_ti
         pd.concat(tables, ignore_index=True).to_csv(out / "search_results.csv", index=False)
     if permutation:
         pd.concat(permutation, ignore_index=True).to_csv(out / "permutation.csv", index=False)
-        pd.concat(shap, ignore_index=True).to_csv(out / "shap.csv", index=False)
+        if not all(table.empty for table in shap):  # step 11.8: only LightGBM has SHAP values
+            pd.concat(shap, ignore_index=True).to_csv(out / "shap.csv", index=False)
+    if shapes and not all(table.empty for table in shapes):
+        pd.concat(shapes, ignore_index=True).to_csv(out / "shap_shape.csv", index=False)
     if run.step == "6.2":
         from final_analysis import calibration_reliability
         from result_plots import calibration_plot
@@ -335,7 +351,7 @@ def compare_to_base(run, out, results_dir, *, require_reference=False):
         return
     if run.variant in ("route_native", "full", "timetable"):
         return
-    if run.arm == PHASE11_ARMS[-1]:
+    if run.arm == PHASE11_ARMS[-1] and run.step != IMPACT_STEP:
         return  # all weather exists only with automatically chosen groups: no plain run to compare with (step 11.5)
     task = MODELS[run.model][0]
     if run.step in ("5.1", "5.3", "5.4"):
@@ -349,7 +365,7 @@ def compare_to_base(run, out, results_dir, *, require_reference=False):
         return
     if run.step == "1.3":
         reference_run = Run("1.3", run.model, variant="route_native")
-    elif run.step.startswith("3."):
+    elif run.step.startswith("3.") or run.step == IMPACT_STEP:
         variant = "timetable" if run.variant.startswith("add_") else "full"
         reference_run = Run(run.step, run.model, variant=variant, **run.arm_flags)
     elif run.step in ("7.2", "7.3", "7.4", "7.5"):
@@ -391,7 +407,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("step", choices=("0.7", "0.8", *VARIANTS, "3.1", "3.2", "3.3", "3.4",
                                          *DECOMPOSED, "4.2", "5.1", "5.2", "5.3", "5.4",
-                                         "6.1", "6.2", "6.3", "6.5", "6.6", *NEURAL, "8.2", "8.3", "8.4"))
+                                         "6.1", "6.2", "6.3", "6.5", "6.6", *NEURAL, "8.2", "8.3", "8.4",
+                                         IMPACT_STEP))
     parser.add_argument("--inputs-dir", type=Path, default=ADVANCED)
     parser.add_argument("--results-dir", type=Path, default=ADVANCED_RESULTS)
     parser.add_argument("--prediction-time", nargs="+", choices=PREDICTION_TIMES, default=PREDICTION_TIMES)
@@ -426,7 +443,13 @@ def main():
                          or args.calendar):
         parser.error(f"--phase11 is for steps {', '.join(PHASE11_STEPS)}, without --nested-variant, --n-configs "
                      "or --calendar: its runs are listed with their variants and budgets")
-    runs = list(phase11_runs(args.step) if args.phase11 else registered_runs(args.step))
+    if args.step == IMPACT_STEP:
+        if args.phase11 or args.weather_arm or args.nested_variant or args.calendar or args.n_configs is not None:
+            parser.error(f"step {IMPACT_STEP} has its own runs (feature_impact.py): choose among them with "
+                         "--model and --variant only")
+        runs = list(impact_runs())
+    else:
+        runs = list(phase11_runs(args.step) if args.phase11 else registered_runs(args.step))
     if args.n_configs is not None:
         runs = [replace(run, n_configs=args.n_configs) for run in runs]
     if not args.variant:

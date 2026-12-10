@@ -7,15 +7,18 @@ First draft of the final report (10 November 2026). Deadline: 11 January 2027. R
 | File | Contents |
 |---|---|
 | `main.tex` | The draft, in the course LaTeX conference template (Canvas, Templates page: `conference_101719.tex`) |
+| `appendix.tex` | The appendix (one table: CV scores of all model variants), included by `\input{appendix}` in `main.tex`. Comment that line out to build without it. |
 | `IEEEtran.cls` | The class file from the course template (V1.8b), so the build does not depend on the installed version |
 | `references.bib` | BibTeX entries. Entries marked `CHECK` have not been compared with the publication |
-| `figures/make_figures.py` | Draws both figures from the committed result files; fits no model and computes no new score |
-| `figures/fig_scores.pdf`, `figures/fig_weather.pdf` | Fig. 1 and Fig. 2 |
+| `figures/make_figures.py` | Draws the four figures from the committed result files; fits no model and computes no new score |
+| `figures/report_numbers.py` | Prints the rows of Tables I and II, of further tables that are not in the report at present, and the numbers quoted in "Model and Feature Selection", from the same files |
+| `figures/fig_scores.pdf`, `fig_impact.pdf`, `fig_feature_sets.pdf`, `fig_holdout.pdf` | Fig. 1 to Fig. 4 |
 
 ## Build
 
 ```bash
 .venv/bin/python report/figures/make_figures.py
+.venv/bin/python report/figures/report_numbers.py   # to check the tables against the result files
 cd report && latexmk -pdf main.tex
 ```
 
@@ -23,23 +26,19 @@ cd report && latexmk -pdf main.tex
 
 ## Open points in the text
 
-Every `\todo{...}` in `main.tex` is something the group has to decide, check or fill in. Search for `\todo`. The larger ones are also steps in `../FINISHING_PLAN.md`.
+Every `TODO` in `main.tex` is something the group has to decide, check or fill in. Search for `TODO` (the keywords are still `todo`). The larger ones are also steps in `../FINISHING_PLAN.md`.
 
 ## Where the numbers come from
 
-Every number in the draft is from before the corrections decided on 12 November 2026 (`../FINISHING_PLAN.md`, Q1 and Q2). They are replaced after the CV rerun on the corrected inputs (B4) and the second hold-out evaluation (B6). The first models of 15–31 October are not mentioned in the report (Q9).
+The sections "Model Choices", "Experimental Setup" and "Model and Feature Selection" use the final CV runs (modelling plan, Phase 11) and the third hold-out evaluation of 2 December 2026. The two-stage models, the ensembles and LightGBM and XGBoost with a reused configuration are left out of the report (3 December 2026), so its counts cover 10 model variants for delay and 9 for severity. Only the feature-removal experiment (Fig. 2) uses a reused configuration, which the report calls a fixed configuration. The other sections are still to be written or revised.
 
-Paths are relative to `frankfurt_munich/`.
+Paths are relative to `frankfurt_munich/advanced_modeling/`.
 
 | In the report | Source |
 |---|---|
-| Journey counts, weeks, folds, class shares, delay summary, cancellation announcement times | `README.md` (from `audit.json`, `build_audit.json`, `change_check.json`); recomputed from the parquet files in the review of 10 November 2026 |
-| Table I, rows and cancelled share | `README.md`, "When cancellations were issued" |
-| Table I, delay in final records | `README.md`, "current_delay" (share of prediction rows with a value) |
-| Table I, delay in archive | `advanced_modeling/README.md`, input coverage table |
-| Table II and Fig. 1, CV rows | `advanced_modeling/results/advanced_0_7_*` (baselines, logistic and linear regression) and `advanced_0_8_lightgbm*` (LightGBM with nested tuning, on base inputs and on automatically chosen feature groups, `auto_groups`), latest run of each, `summary.csv` |
-| Table II, hold-out rows | `advanced_modeling/results/advanced_holdout/scores.csv` |
-| Table III and Fig. 2 | `advanced_modeling/results/advanced_holdout/severity_weather.csv`, `delay_weather.csv` |
-| Feature-group, model-family and ensemble counts | `advanced_modeling/PLAN.md`, result lines of Phases 1 to 8 |
-| Errors by class, risk example | `advanced_modeling/results/advanced_holdout/delay_errors.csv`, `risk_railway.csv` |
-| Forecast comparisons (CV), forecast inputs and availability | `advanced_modeling/README.md` (table of the forecast CV runs, B17; all pairs in `results/forecast_arm_comparisons.csv`, linear models and boosters, without excluded rows); `forecast_weather_GFS/README.md`. These numbers are from the corrected inputs (24 November 2026) |
+| Fig. 1 and Table II (CV scores, model variants against tuned LightGBM) | `fold_metrics.csv` of the latest run of each experiment under `results/` |
+| Choices of the selection step (no table at present) | `search_results.csv` of the runs with automatically chosen feature groups (`*_auto_groups`) |
+| Fig. 2 and the single-feature statements | `results/feature_impact.csv` (modelling plan, step 11.8) |
+| Fig. 3 and Table I (weather feature sets against railway only) | `fold_metrics.csv`, as for Table II |
+| Fig. 4 and the hold-out counts | `results/advanced_holdout/` (`scores.csv`, `references.csv`, the comparison files and `registration.json`); `report_numbers.py` prints the counts over the 80 registered models and the 160 intervals |
+| Fig. 4, row "Observations + forecasts" | `results/advanced_holdout_added_pair/`, written by `advanced_modeling/added_holdout_pair.py` from the saved predictions of the third hold-out evaluation (same bootstrap). This comparison was not part of that evaluation and was added on 9 December 2026. |

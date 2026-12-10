@@ -1,0 +1,43 @@
+% Appendix of the report. Included from main.tex by \input{appendix}.
+\appendix[CV Scores of All Model Variants]
+Table~\ref{tab:models} lists every model variant and the two baselines. It gives the CV score with railway features only at the earliest and the latest prediction time, and the mean difference from tuned LightGBM over all eight feature sets and five prediction times.
+
+\begin{table}[!t]
+\caption{CV scores with railway features only at 24~h and at departure (0~min), and mean difference from tuned LightGBM across all eight feature sets and five prediction times (negative favours the model). Lower is better.}
+\label{tab:models}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Railway only} & Mean diff.\ vs. \\
+\cmidrule(lr){2-3}
+Model & 24~h & 0~min & tuned LGBM \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Delay, RMSE (min)}} \\
+Training mean & 25.42 & 25.40 & - \\
+Linear regression & 24.63 & 23.91 & $+0.069$ \\
+Random forest & 24.54 & 23.74 & $+0.029$ \\
+SVR & 24.93 & 24.06 & $+0.288$ \\
+XGBoost, tuned & 24.51 & 23.69 & $-0.076$ \\
+LightGBM, tuned & 24.52 & 23.78 & ref. \\
+MLP & 24.98 & 24.20 & $+0.674$ \\
+Multi-task MLP & 24.84 & 24.01 & $+0.454$ \\
+TabM & 24.63 & 23.95 & $+0.078$ \\
+XGBoost + selection & 24.30 & 23.60 & $-0.307$ \\
+LightGBM + selection & 24.28 & 23.41 & $-0.305$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Severity, log loss}} \\
+Class shares & 0.9680 & 0.8964 & - \\
+Logistic regression & 0.9302 & 0.8414 & $+0.0080$ \\
+Random forest & 0.9237 & 0.8345 & $+0.0052$ \\
+XGBoost, tuned & 0.9209 & 0.8323 & $-0.0019$ \\
+LightGBM, tuned & 0.9244 & 0.8339 & ref. \\
+MLP & 0.9410 & 0.8466 & $+0.0224$ \\
+Multi-task MLP & 0.9396 & 0.8469 & $+0.0222$ \\
+TabM & 0.9388 & 0.8445 & $+0.0110$ \\
+XGBoost + selection & 0.9209 & 0.8299 & $-0.0061$ \\
+LightGBM + selection & 0.9176 & 0.8205 & $-0.0100$ \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,301 @@
+feature,prediction_time,class,log_value_bin,rows,mean_shap,task,model
+heat_degree_hours_24h_log,24h,delay,0,14186,-0.0455175530085887,delay,lightgbm
+heat_degree_hours_24h_log,24h,delay,"(0, 1]",737,-0.048173059746486634,delay,lightgbm
+heat_degree_hours_24h_log,24h,delay,missing,95,0.16586121118141484,delay,lightgbm
+heat_degree_hours_24h_log,24h,delay,"(1, 2]",565,0.22376204091129176,delay,lightgbm
+heat_degree_hours_24h_log,24h,delay,"(2, 3]",478,0.4711745947456864,delay,lightgbm
+heat_degree_hours_24h_log,24h,delay,above 3,487,0.4127381573839884,delay,lightgbm
+extreme_weather_24h_log,24h,delay,0,13754,-0.03837923790562952,delay,lightgbm
+extreme_weather_24h_log,24h,delay,"(0, 1]",717,-0.04866737182598604,delay,lightgbm
+extreme_weather_24h_log,24h,delay,"(2, 3]",675,-0.5981850212198593,delay,lightgbm
+extreme_weather_24h_log,24h,delay,"(1, 2]",676,-0.02057617422703129,delay,lightgbm
+extreme_weather_24h_log,24h,delay,above 3,631,1.5647702378640822,delay,lightgbm
+extreme_weather_24h_log,24h,delay,missing,95,0.19204929993580752,delay,lightgbm
+heat_degree_hours_24h_log,6h,delay,0,14298,-0.0360251010907074,delay,lightgbm
+heat_degree_hours_24h_log,6h,delay,missing,95,0.30633742426242766,delay,lightgbm
+heat_degree_hours_24h_log,6h,delay,"(0, 1]",707,-0.058655924828510134,delay,lightgbm
+heat_degree_hours_24h_log,6h,delay,"(1, 2]",500,-0.008570487877069884,delay,lightgbm
+heat_degree_hours_24h_log,6h,delay,"(2, 3]",422,0.6185340939631846,delay,lightgbm
+heat_degree_hours_24h_log,6h,delay,above 3,515,0.866547650369552,delay,lightgbm
+extreme_weather_24h_log,6h,delay,0,13854,-0.047299671273497886,delay,lightgbm
+extreme_weather_24h_log,6h,delay,"(0, 1]",696,-0.05286339594598369,delay,lightgbm
+extreme_weather_24h_log,6h,delay,"(2, 3]",628,0.3355630432751723,delay,lightgbm
+extreme_weather_24h_log,6h,delay,"(1, 2]",626,0.0776137819754679,delay,lightgbm
+extreme_weather_24h_log,6h,delay,above 3,638,0.4815356879051896,delay,lightgbm
+extreme_weather_24h_log,6h,delay,missing,95,0.33454030517164024,delay,lightgbm
+heat_degree_hours_24h_log,1h,delay,0,14193,0.03148664481371544,delay,lightgbm
+heat_degree_hours_24h_log,1h,delay,missing,95,0.01279555124497342,delay,lightgbm
+heat_degree_hours_24h_log,1h,delay,"(0, 1]",761,-0.07569959220934484,delay,lightgbm
+heat_degree_hours_24h_log,1h,delay,"(1, 2]",520,-0.3920081859713378,delay,lightgbm
+heat_degree_hours_24h_log,1h,delay,"(2, 3]",447,-0.14016095393097378,delay,lightgbm
+heat_degree_hours_24h_log,1h,delay,above 3,518,-0.40213387036465503,delay,lightgbm
+extreme_weather_24h_log,1h,delay,0,13766,-0.14373523042825342,delay,lightgbm
+extreme_weather_24h_log,1h,delay,"(1, 2]",645,0.3138719446133081,delay,lightgbm
+extreme_weather_24h_log,1h,delay,"(0, 1]",743,-0.2025596072181346,delay,lightgbm
+extreme_weather_24h_log,1h,delay,"(2, 3]",633,1.993394770702537,delay,lightgbm
+extreme_weather_24h_log,1h,delay,above 3,652,2.3356150632496946,delay,lightgbm
+extreme_weather_24h_log,1h,delay,missing,95,0.21783633053763707,delay,lightgbm
+heat_degree_hours_24h_log,20min,delay,0,14192,0.006203591602378102,delay,lightgbm
+heat_degree_hours_24h_log,20min,delay,missing,95,0.03773489310959432,delay,lightgbm
+heat_degree_hours_24h_log,20min,delay,"(0, 1]",757,-0.048647768559157444,delay,lightgbm
+heat_degree_hours_24h_log,20min,delay,"(1, 2]",526,-0.13825203365819252,delay,lightgbm
+heat_degree_hours_24h_log,20min,delay,"(2, 3]",450,0.16547248654375488,delay,lightgbm
+heat_degree_hours_24h_log,20min,delay,above 3,513,0.22646077823532948,delay,lightgbm
+extreme_weather_24h_log,20min,delay,0,13766,-0.12675327484840104,delay,lightgbm
+extreme_weather_24h_log,20min,delay,"(0, 1]",737,-0.1645907007950039,delay,lightgbm
+extreme_weather_24h_log,20min,delay,"(1, 2]",653,0.24423358260841188,delay,lightgbm
+extreme_weather_24h_log,20min,delay,"(2, 3]",633,1.5482081595035913,delay,lightgbm
+extreme_weather_24h_log,20min,delay,above 3,649,1.9450044544225893,delay,lightgbm
+extreme_weather_24h_log,20min,delay,missing,95,0.16385090013388917,delay,lightgbm
+heat_degree_hours_24h_log,0min,delay,0,14185,0.0045915492719740625,delay,lightgbm
+heat_degree_hours_24h_log,0min,delay,missing,95,0.002768111595872796,delay,lightgbm
+heat_degree_hours_24h_log,0min,delay,"(0, 1]",765,-0.04543133330504379,delay,lightgbm
+heat_degree_hours_24h_log,0min,delay,"(1, 2]",522,-0.13914178249374065,delay,lightgbm
+heat_degree_hours_24h_log,0min,delay,"(2, 3]",450,0.14878480523134643,delay,lightgbm
+heat_degree_hours_24h_log,0min,delay,above 3,514,0.11969247030588355,delay,lightgbm
+extreme_weather_24h_log,0min,delay,0,13755,-0.13777103325774473,delay,lightgbm
+extreme_weather_24h_log,0min,delay,"(0, 1]",748,-0.16997020794785597,delay,lightgbm
+extreme_weather_24h_log,0min,delay,"(2, 3]",630,1.8406033065860468,delay,lightgbm
+extreme_weather_24h_log,0min,delay,"(1, 2]",650,0.2952287295316579,delay,lightgbm
+extreme_weather_24h_log,0min,delay,above 3,653,2.1997982319694196,delay,lightgbm
+extreme_weather_24h_log,0min,delay,missing,95,0.31196324507424167,delay,lightgbm
+heat_degree_hours_24h_log,24h,canceled,0,14915,0.0007435493051967397,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,moderate,0,14915,-0.0005131556898597577,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,normal_minor,0,14915,0.003544408135839989,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,severe,0,14915,-0.002688121559925875,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,canceled,"(0, 1]",792,0.003665978648247697,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,moderate,"(0, 1]",792,0.0005474404492152995,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,normal_minor,"(0, 1]",792,0.002778655999772051,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,severe,"(0, 1]",792,-0.002124687116257148,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,canceled,missing,100,0.00394373485369809,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,moderate,missing,100,0.0014527678858230482,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,normal_minor,missing,100,-0.00903143311426306,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,severe,missing,100,0.02562331983628588,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,canceled,"(1, 2]",595,-0.0036833152383274432,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,moderate,"(1, 2]",595,0.0037222020872030273,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,normal_minor,"(1, 2]",595,-0.014293151894784393,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,severe,"(1, 2]",595,0.021752622318085918,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,canceled,"(2, 3]",520,0.009471285859585234,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,moderate,"(2, 3]",520,0.011082563395671265,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,normal_minor,"(2, 3]",520,-0.03655519637870097,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,severe,"(2, 3]",520,0.021512534855339754,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,canceled,above 3,541,0.02284091810951569,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,moderate,above 3,541,0.0010728951451068815,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,normal_minor,above 3,541,-0.031001287183129434,severity,lightgbm_classifier
+heat_degree_hours_24h_log,24h,severe,above 3,541,0.030108022118033626,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,canceled,0,14464,0.002596132574797308,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,moderate,0,14464,-0.0006209360419930373,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,normal_minor,0,14464,0.0027038314134163197,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,severe,0,14464,-0.005005457400277684,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,canceled,"(0, 1]",769,0.001059678011633078,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,moderate,"(0, 1]",769,-0.005750533450826555,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,normal_minor,"(0, 1]",769,0.010681090134964143,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,severe,"(0, 1]",769,-0.003924593995897177,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,canceled,"(2, 3]",722,0.0006610835077363868,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,moderate,"(2, 3]",722,-0.020218269544483032,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,normal_minor,"(2, 3]",722,0.013218954835085308,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,severe,"(2, 3]",722,0.015355364957063838,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,canceled,"(1, 2]",717,-0.0011994661777594885,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,moderate,"(1, 2]",717,-0.008183298331951869,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,normal_minor,"(1, 2]",717,0.007603609534375265,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,severe,"(1, 2]",717,0.011406978394617052,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,canceled,above 3,691,0.0013596623686954906,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,moderate,above 3,691,0.03748352678249622,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,normal_minor,above 3,691,-0.05726666048496462,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,severe,above 3,691,0.08850667131563605,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,canceled,missing,100,-0.020324508439858682,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,moderate,missing,100,0.006940004748259585,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,normal_minor,missing,100,0.00095742173172893,severity,lightgbm_classifier
+extreme_weather_24h_log,24h,severe,missing,100,0.05534687096053125,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,canceled,0,14959,-0.00011090466491984551,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,moderate,0,14959,-0.0003671988992610707,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,normal_minor,0,14959,0.0020674694019774103,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,severe,0,14959,-0.0007866568598044559,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,canceled,missing,100,0.0020091520373573617,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,moderate,missing,100,0.006981699761335753,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,normal_minor,missing,100,-0.013747913981482113,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,severe,missing,100,0.008713705476645552,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,canceled,"(0, 1]",759,0.0007889800631762119,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,moderate,"(0, 1]",759,-0.0007138585667430076,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,normal_minor,"(0, 1]",759,0.004370605498102527,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,severe,"(0, 1]",759,-0.0013088669698737587,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,canceled,"(1, 2]",527,0.0018580235899469672,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,moderate,"(1, 2]",527,-0.0010318495262465089,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,normal_minor,"(1, 2]",527,0.0026501918031300946,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,severe,"(1, 2]",527,0.0031675649718114563,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,canceled,"(2, 3]",453,0.003101945457800469,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,moderate,"(2, 3]",453,0.005063529025980977,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,normal_minor,"(2, 3]",453,-0.04795932419895905,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,severe,"(2, 3]",453,0.012913136041029803,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,canceled,above 3,568,0.0028902018083834494,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,moderate,above 3,568,0.009852087480649876,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,normal_minor,above 3,568,-0.060123273337433315,severity,lightgbm_classifier
+heat_degree_hours_24h_log,6h,severe,above 3,568,0.014667950562015456,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,canceled,0,14495,-0.00035858298947079315,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,moderate,0,14495,-0.0016716753913022457,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,normal_minor,0,14495,0.004036945099571528,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,severe,0,14495,-0.004566163936762404,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,canceled,"(0, 1]",742,-0.0003635239486904723,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,moderate,"(0, 1]",742,0.0002751060492787265,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,normal_minor,"(0, 1]",742,0.0044259378535951984,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,severe,"(0, 1]",742,-0.005075496814354455,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,canceled,"(2, 3]",666,0.004915414835644553,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,moderate,"(2, 3]",666,0.006727453066829001,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,normal_minor,"(2, 3]",666,-0.025429006368680993,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,severe,"(2, 3]",666,0.04223115738828838,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,canceled,"(1, 2]",662,-0.00029108964029715163,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,moderate,"(1, 2]",662,0.0011715224759881332,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,normal_minor,"(1, 2]",662,-0.002573818518306003,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,severe,"(1, 2]",662,0.017066062613421255,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,canceled,above 3,701,0.009273597840160583,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,moderate,above 3,701,0.02531206308676294,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,normal_minor,above 3,701,-0.040308125801542846,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,severe,above 3,701,0.04154638071307283,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,canceled,missing,100,0.0026617288309598213,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,moderate,missing,100,0.0147345031125147,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,normal_minor,missing,100,-0.016736422072178618,severity,lightgbm_classifier
+extreme_weather_24h_log,6h,severe,missing,100,0.015279691286128829,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,canceled,0,14626,-0.00018823590555736618,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,moderate,0,14626,-9.517747352997255e-07,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,normal_minor,0,14626,-0.00039147572542990523,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,severe,0,14626,0.000336660100777039,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,canceled,missing,99,0.001258304938785096,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,moderate,missing,99,0.0011576784029710826,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,normal_minor,missing,99,-0.0007978981272587893,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,severe,missing,99,0.0013725888085505597,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,canceled,"(0, 1]",801,0.0022819998306772148,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,moderate,"(0, 1]",801,-0.001483885659242797,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,normal_minor,"(0, 1]",801,0.0026761820880299055,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,severe,"(0, 1]",801,0.0003573227468846401,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,canceled,"(1, 2]",543,0.0003604121214647765,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,moderate,"(1, 2]",543,-0.0013337889219991127,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,normal_minor,"(1, 2]",543,0.010696221262696383,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,severe,"(1, 2]",543,-0.0014319341389413607,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,canceled,"(2, 3]",471,0.03158307958456345,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,moderate,"(2, 3]",471,-0.0015805537817909884,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,normal_minor,"(2, 3]",471,-0.012656779415948845,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,severe,"(2, 3]",471,0.0031228952145122483,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,canceled,above 3,556,0.022204605761017356,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,moderate,above 3,556,-0.00034045669687163033,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,normal_minor,above 3,556,-0.010311285927475366,severity,lightgbm_classifier
+heat_degree_hours_24h_log,1h,severe,above 3,556,0.0040005562788506905,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,canceled,0,14185,-0.0018568685724564048,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,moderate,0,14185,-0.000824374023279941,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,normal_minor,0,14185,0.005088169845651131,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,severe,0,14185,-0.0083377193630717,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,canceled,"(1, 2]",673,-0.004552893358658769,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,moderate,"(1, 2]",673,-0.0011480269753381756,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,normal_minor,"(1, 2]",673,0.0002100555377488433,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,severe,"(1, 2]",673,0.04261302411328511,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,canceled,"(0, 1]",779,-0.0010083248586954085,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,moderate,"(0, 1]",779,0.0006895262429006766,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,normal_minor,"(0, 1]",779,0.010882891016355622,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,severe,"(0, 1]",779,-0.01054901986331832,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,canceled,"(2, 3]",662,0.0204299039483956,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,moderate,"(2, 3]",662,0.0030852624955303247,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,normal_minor,"(2, 3]",662,-0.044912517264251633,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,severe,"(2, 3]",662,0.126555650626661,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,canceled,above 3,698,0.040802746790595666,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,moderate,above 3,698,0.014750208798680744,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,normal_minor,above 3,698,-0.08461719534575535,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,severe,above 3,698,0.11841040863102617,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,canceled,missing,99,0.006072156232861937,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,moderate,missing,99,0.0007149986368257614,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,normal_minor,missing,99,-0.008782351623532459,severity,lightgbm_classifier
+extreme_weather_24h_log,1h,severe,missing,99,0.024455556505976885,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,canceled,0,14536,-0.0005346423702023745,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,moderate,0,14536,-9.332165225163242e-05,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,normal_minor,0,14536,0.00020166949293112788,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,severe,0,14536,-0.000684682075912055,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,canceled,missing,98,0.011668273403325737,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,moderate,missing,98,0.00014366093665072328,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,normal_minor,missing,98,-2.0882785761045813e-05,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,severe,missing,98,0.036187709189814454,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,canceled,"(0, 1]",784,0.001683698361372371,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,moderate,"(0, 1]",784,-0.0014153471693403616,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,normal_minor,"(0, 1]",784,0.003566279094504019,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,severe,"(0, 1]",784,-0.000983717020431283,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,canceled,"(1, 2]",544,0.0022354226203916278,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,moderate,"(1, 2]",544,-0.001302447841378825,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,normal_minor,"(1, 2]",544,0.00822124717501064,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,severe,"(1, 2]",544,0.0010414192702187853,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,canceled,"(2, 3]",466,0.026485253392168985,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,moderate,"(2, 3]",466,0.00554425740982258,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,normal_minor,"(2, 3]",466,-0.025760596462148806,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,severe,"(2, 3]",466,0.021136766961849875,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,canceled,above 3,547,0.028605456418434882,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,moderate,above 3,547,0.005118729694469261,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,normal_minor,above 3,547,-0.007723950468822118,severity,lightgbm_classifier
+heat_degree_hours_24h_log,20min,severe,above 3,547,0.029370820583494935,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,canceled,0,14098,-0.001756200388874502,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,moderate,0,14098,-0.0010659904397064296,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,normal_minor,0,14098,0.003824435004823376,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,severe,0,14098,-0.007163570935671863,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,canceled,"(0, 1]",762,-0.002458144530627134,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,moderate,"(0, 1]",762,-0.00039459716989034984,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,normal_minor,"(0, 1]",762,0.00799247723213302,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,severe,"(0, 1]",762,-0.00878010151387151,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,canceled,"(1, 2]",674,-0.0028569060242535182,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,moderate,"(1, 2]",674,-0.002922168630754096,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,normal_minor,"(1, 2]",674,0.0009718361881827809,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,severe,"(1, 2]",674,0.0317650190586247,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,canceled,"(2, 3]",655,0.015461713446953051,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,moderate,"(2, 3]",655,0.0004918807425704045,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,normal_minor,"(2, 3]",655,-0.03505128882654433,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,severe,"(2, 3]",655,0.10450276310559706,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,canceled,above 3,688,0.032868273424402544,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,moderate,above 3,688,0.030781161523839955,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,normal_minor,above 3,688,-0.07329274802406505,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,severe,above 3,688,0.12101582887335975,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,canceled,missing,98,0.022564058176006308,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,moderate,missing,98,0.006142250335970038,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,normal_minor,missing,98,-0.008089389899958319,severity,lightgbm_classifier
+extreme_weather_24h_log,20min,severe,missing,98,0.02405180688564884,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,canceled,0,14489,0.0007260310362900414,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,moderate,0,14489,0.00012784211697861953,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,normal_minor,0,14489,0.0001750706953409631,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,severe,0,14489,-0.0004932059267732417,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,canceled,missing,97,0.014526233320385837,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,moderate,missing,97,-0.0006997157906919423,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,normal_minor,missing,97,-0.00212765291676793,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,severe,missing,97,0.045769088226061246,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,canceled,"(0, 1]",792,0.008291527970408136,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,moderate,"(0, 1]",792,-0.0016588698315724746,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,normal_minor,"(0, 1]",792,0.003451378474875361,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,severe,"(0, 1]",792,-0.0004402804856848384,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,canceled,"(1, 2]",539,0.005276127239235752,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,moderate,"(1, 2]",539,-0.00117739352411769,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,normal_minor,"(1, 2]",539,0.008931990864392053,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,severe,"(1, 2]",539,-0.0003233480541865418,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,canceled,"(2, 3]",466,0.02898195323701033,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,moderate,"(2, 3]",466,0.008307504180256553,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,normal_minor,"(2, 3]",466,-0.03432241688207888,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,severe,"(2, 3]",466,0.02083404222873397,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,canceled,above 3,543,0.03037471376431294,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,moderate,above 3,543,0.004546824614689514,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,normal_minor,above 3,543,-0.021662139157481178,severity,lightgbm_classifier
+heat_degree_hours_24h_log,0min,severe,above 3,543,0.03232256852777586,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,canceled,0,14048,-0.0005330731822300208,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,moderate,0,14048,-0.0005304659544791883,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,normal_minor,0,14048,0.004578370490202408,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,severe,0,14048,-0.008157321235973593,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,canceled,"(0, 1]",773,0.0011519464822005976,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,moderate,"(0, 1]",773,-0.0008070015573477745,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,normal_minor,"(0, 1]",773,0.008489536449213774,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,severe,"(0, 1]",773,-0.010298076840063026,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,canceled,"(2, 3]",652,0.0052010911865952945,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,moderate,"(2, 3]",652,-0.0014342585434993927,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,normal_minor,"(2, 3]",652,-0.037814693735146884,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,severe,"(2, 3]",652,0.10976064311539006,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,canceled,"(1, 2]",670,-0.00034228949710987097,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,moderate,"(1, 2]",670,-0.007553725784389301,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,normal_minor,"(1, 2]",670,0.0005918643674827586,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,severe,"(1, 2]",670,0.03892474865213207,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,canceled,above 3,686,0.011437426423627963,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,moderate,above 3,686,0.026769668903895462,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,normal_minor,above 3,686,-0.08120381837800496,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,severe,above 3,686,0.12337659214663348,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,canceled,missing,97,0.025503773611772085,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,moderate,missing,97,0.0036936628770669892,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,normal_minor,missing,97,-0.008235968207515945,severity,lightgbm_classifier
+extreme_weather_24h_log,0min,severe,missing,97,0.03578834122745098,severity,lightgbm_classifier

@@ -64,7 +64,7 @@ def comparison_table(runs):
         evaluation = table["evaluation"] if "evaluation" in table else config["evaluation"]
         variant = config.get("variant", "")
         contrast = ""
-        if config["step"] == "3.1":
+        if config["step"] in ("3.1", "11.8"):
             contrast = "timetable-only" if variant.startswith("add_") else "full"
         comparisons.append(table.assign(
             step=config["step"], task=config["task"], method=config["model"],

@@ -145,6 +145,16 @@ def checksum(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
+def tables_checksum(tables: dict[str, pd.DataFrame]) -> str:
+    """One checksum of the hourly weather tables: station names, hours and values."""
+    digest = hashlib.sha256()
+    for name in sorted(tables):
+        table = tables[name]
+        digest.update(",".join([name, *table.columns]).encode())
+        digest.update(pd.util.hash_pandas_object(table, index=True).to_numpy().tobytes())
+    return digest.hexdigest()
+
+
 def default_weights(inputs_dir: Path) -> Path:
     """The committed file for the default inputs directory, however it is written; else a file in `inputs_dir`."""
     return WEIGHTS if inputs_dir.resolve() == ADVANCED.resolve() else inputs_dir / WEIGHTS.name
@@ -178,10 +188,10 @@ def main(argv=None):
         args.weights = default_weights(args.inputs_dir)
     if args.split == "holdout":
         weights, weights_sha256 = registered_weights(args.registry, args.weights)
-    rows = pd.read_parquet(DATA / f"prediction_rows_{args.split}.parquet",
-                           columns=[*ROW_KEY, TIME_COLUMN, *(["fold"] if args.split == "cv" else [])])
-    timetable = pd.read_parquet(args.inputs_dir / f"timetable_{args.split}.parquet",
-                                columns=[*ROW_KEY, "weather_branch"])
+    rows_path = DATA / f"prediction_rows_{args.split}.parquet"
+    timetable_path = args.inputs_dir / f"timetable_{args.split}.parquet"
+    rows = pd.read_parquet(rows_path, columns=[*ROW_KEY, TIME_COLUMN, *(["fold"] if args.split == "cv" else [])])
+    timetable = pd.read_parquet(timetable_path, columns=[*ROW_KEY, "weather_branch"])
     rows = merge_inputs(rows, timetable).reset_index(drop=True)
     tables = hourly_tables()
     values = parts(rows, tables)
@@ -212,6 +222,11 @@ def main(argv=None):
         "weights": weights,
         "weights_sha256": weights_sha256,
         "output_sha256": checksum(output_path.read_bytes()),  # ties this audit and its weights to the column file
+        # What the columns were built from: the files the rows come from, by the names of the evaluation's
+        # checksums (run_final.extreme_weather_inputs), and the DWD tables of temperature, precipitation and gusts.
+        "inputs_sha256": {f"data/{rows_path.name}": checksum(rows_path.read_bytes()),
+                          f"advanced/{timetable_path.name}": checksum(timetable_path.read_bytes())},
+        "weather_tables_sha256": tables_checksum(tables),
         "known": {str(k): int(v) for k, v in
                   output.groupby("prediction_time", observed=True)[EXTREME].count().items()},
         "rows_with_window_before_first_hour":
