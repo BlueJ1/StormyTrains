@@ -178,7 +178,55 @@ For each task and prediction time, we choose one model variant before evaluating
 
 \subsection{Data Analysis and Feature Engineering}
 \label{sec:features}
-TODO. % Analyze the given datasets and thereby justify the feature engineering - for both railway and weather features
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_eda.pdf}
+\caption{Exploratory patterns on the 95 CV weeks (17,507 journeys). (a) Mean arrival delay of completed journeys across lower- and higher-risk operational strata (Q1 vs.\ Q4 of a train number's 28-day mean delay, departure hour, origin, calendar day, and month). (b) Severe-delay or cancellation share at the 24 h cutoff by 24-hour maximum route temperature. (c) Severe-delay or cancellation share at 24 h with vs.\ without each weather threshold (bars: overall CV share; dots: the five CV folds).}
+\label{fig:eda}
+\end{figure*}
+
+All exploratory analysis uses the 95 CV weeks (17,507 journeys: 16,551 completed, 956 cancelled) so the 23 hold-out weeks stay untouched.
+
+\subsubsection{Target distributions}
+Completed arrival delays are right-skewed: median 10 min (IQR 1-27 min), mean 18.4 min (SD 25.5 min), and 95th percentile 67 min (range $-57$ to 279 min). Across all CV journeys, 62.8\% are normal/minor ($<20$ min), 25.5\% moderate (20-59 min), 6.2\% severe ($\ge 60$ min), and 5.5\% cancelled. At each prediction time, journeys with an active cancellation notice are excluded because passengers already know the outcome; 41\% of eventual cancellations are in force by 1 h and 59\% by departure, reducing the remaining cancelled share from 5.2\% at 24 h to 2.3\% at 0 min.
+
+\subsubsection{Railway patterns and features}
+Fig. \ref{fig:eda}a shows strong operational structure on the CV set: mean delay grows across the day (10.5 min at 00:00-06:59 to 23.5 min at 17:00-20:59), drops on weekends, public holidays (11.4 vs.\ 18.6 min), and winter months (December 13.7 vs.\ June 22.0 min), and is almost halved for trains starting in Frankfurt (12.0\% of journeys; 10.0 vs.\ 19.6 min). Recent performance persists strongly: train numbers in the worst 28-day delay quartile average 25.5 min late (14.8\% severe or cancelled) vs.\ 10.7 min (7.7\%) in the best ($r = 0.23$ at 24 h), while 24-hour corridor delay correlates positively ($r = 0.10$ at 24 h; $r = 0.17$ at 0 min). From 1 h onward, live upstream delay is the strongest linear correlate ($r = 0.27$ at 1 h to $r = 0.32$ at 0 min).
+
+Because final monthly records reflect post-hoc outcomes (e.g., diverted stops or reports published after the cutoff), all model inputs are reconstructed strictly from archived plan and live-update snapshots visible at each cutoff. Unlike Section III's final-record current delay, the snapshot-based version excludes the Frankfurt departure and requires a visible upstream report; due to six-hourly fetch blocks, it is available for 39\% of CV rows at 1 h, 43\% at 20 min, and 52\% at 0 min, and inputs that would track the fetch clock (such as 3-hour corridor windows or time since last report) were excluded. Table \ref{tab:features} summarises the railway groups: 6-7 basic features expanding to 23-26 with holidays (Hesse, Baden-W\"urttemberg, and Bavaria), planned route, recent reliability, and delay development.
+
+\begin{table}[t]
+\caption{Overview of engineered feature groups (6-7 basic railway features; 48 total at 24 h and 6 h, 51 from 1 h).}
+\label{tab:features}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrp{4.55cm}@{}}
+\toprule
+Feature group & Count & Constructed inputs \tabularnewline
+\midrule
+\multicolumn{3}{@{}l}{\emph{Railway (reconstructed as known at cutoff)}} \tabularnewline
+Basic timetable \& cal. & 6 & \raggedright Planned duration, train type, starts in Frankfurt; departure hour, weekday, month \tabularnewline
+Current delay ($\le$1 h) & 1 & \raggedright Latest upstream delay visible in snapshots \tabularnewline
+Holidays & 8 & \raggedright Public (2) \& school (3) state holidays, bridge day, day before/after holiday \tabularnewline
+Planned route & 3 & \raggedright Planned stops, upstream min, route ID \tabularnewline
+Recent reliability & 6 & \raggedright Service 7 d/28 d \& corridor 24 h mean delay and severe/cancelled rate \tabularnewline
+Delay dev.\ ($\le$1 h) & 2 & \raggedright Upstream stops reported, min to Frankfurt \tabularnewline
+\midrule
+\multicolumn{3}{@{}l}{\emph{Weather (fixed branch station lists)}} \tabularnewline
+DWD obs.\ (4 groups) & 14 & \raggedright Endpoint \& route min/max temp (1 h, 24 h); max rain, wind, gust (1 h, 24 h); snow depth \& 24 h snow indicator \tabularnewline
+GFS forecasts (4 grp.) & 9 & \raggedright Dep./arr.\ \& route min/max temp; max 1 h \& total rain; max wind, gust, snow depth over planned journey \tabularnewline
+Heat & 1 & \raggedright $\log(1 + \text{mean 24 h degree-hours} > 30\,^\circ\text{C})$ \tabularnewline
+Extreme weather & 1 & \raggedright $\log(1 + \text{weighted heat, rain, gust excess})$ \tabularnewline
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Weather patterns and features}
+Raw weather correlates weakly with arrival delay ($|r| \le 0.03$ for 24-hour rain, gusts, and snow; $r = 0.14$ for route maximum temperature at 24 h), but temperature exhibits a clear threshold (Fig. \ref{fig:eda}b). At 24 h, rows preceded by route temperatures $>30\,^\circ\text{C}$ (2,448 rows, 115 days) had 17.1\% severe delays or cancellations and 23.7 min mean delay vs.\ 10.5\% and 17.5 min otherwise (higher in all five folds, though confined to May through September and overlapping with summer seasonality). Heavy 24-hour rain ($>30$ mm; 356 rows, 38 days) shows a smaller, variable rise (Fig. \ref{fig:eda}c), while gusts ($>22$ m/s; 314 rows) and snow (14.3\% of rows) show no consistent increase.
+
+The \emph{heat} feature is station-mean 24-hour degree-hours above 30 $^\circ$C (threshold fixed beforehand). The \emph{extreme-weather} feature adds excess 24-hour rain ($>30$ mm) and hourly gusts ($>22$ m/s) weighted by the weather-only CV ratio of mean non-zero heat excess to rain (7.46) and gust (18.68) excess.
 
 \subsection{Model and Feature Selection}
 \label{sec:selection}
@@ -346,10 +394,10 @@ Conf. Learn. Represent. (ICLR)}, 2025.
 \newpage
 
 \appendix[CV Scores of All Model Variants]
-Table~\ref{tab:models} lists every model variant and the two baselines. It gives the CV score with railway features only at the earliest and the latest prediction time, and the mean difference from tuned LightGBM over all eight feature sets and five prediction times.
+Table \ref{tab:models} lists every model variant and the two baselines. It gives the CV score with railway features only at the earliest and the latest prediction time, and the mean difference from tuned LightGBM over all eight feature sets and five prediction times.
 
 \begin{table}[!t]
-\caption{CV scores with railway features only at 24~h and at departure (0~min), and mean difference from tuned LightGBM across all eight feature sets and five prediction times (negative favours the model). Lower is better.}
+\caption{CV scores with railway features only at 24 h and at departure (0 min), and mean difference from tuned LightGBM across all eight feature sets and five prediction times (negative favours the model). Lower is better.}
 \label{tab:models}
 \centering
 \footnotesize
@@ -358,7 +406,7 @@ Table~\ref{tab:models} lists every model variant and the two baselines. It gives
 \toprule
  & \multicolumn{2}{c}{Railway only} & Mean diff.\ vs. \\
 \cmidrule(lr){2-3}
-Model & 24~h & 0~min & tuned LGBM \\
+Model & 24 h & 0 min & tuned LGBM \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Delay, RMSE (min)}} \\
 Training mean & 25.42 & 25.40 & - \\
