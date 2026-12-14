@@ -15,11 +15,11 @@
 \title{Does Knowing the Weather Improve Train Delay Prediction?\\
 A German Railway Corridor Case Study}
 
-\author{\IEEEauthorblockN{1\textsuperscript{st} Given Name Surname}
-\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
-\textit{name of organization (of Aff.)}\\
-City, Country \\
-email address or ORCID}
+\author{\IEEEauthorblockN{1\textsuperscript{st} Lennart August}
+\IEEEauthorblockA{\textit{IT Department} \\
+\textit{Uppsala University}\\
+Uppsala, Sweden \\
+lennart.august.4995@student.uu.se}
 \and
 \IEEEauthorblockN{2\textsuperscript{nd} Given Name Surname}
 \IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
@@ -310,7 +310,13 @@ On the hold-out set, the final railway-only models (LightGBM with feature select
 Fig. \ref{fig:holdout} shows the hold-out difference between each of the seven weather feature sets and the final railway-only model. In most cases, the CV selection step dropped all weather features before hold-out evaluation (49 of the 70 final models with a weather feature set), making them identical to the railway-only model (open marks in Fig. \ref{fig:holdout}). Across all 70 comparisons against railway features only, none of the seven weather feature sets shows a clear improvement. Every 95\% bootstrap interval includes zero except one, where weather observations at 24 h increase delay RMSE by 0.14 min (95\% interval 0.04 to 0.25 min). For heat and extreme weather, ten of the 20 final models kept the feature, and every one of those ten intervals includes zero. About half of those ten intervals also cover the small mean CV gains seen earlier for basic variants (0.08 to 0.09 min RMSE or 0.003 log loss), so the hold-out set neither shows nor rules out a gain of that size. For LightGBM with feature selection itself, neither feature had lowered the CV error consistently (Table \ref{tab:weather}).
 
 \section{Discussion}
-TODO.
+Although we observe a clear association between high temperatures and disruptions, adding weather information to our best railway-only models does not consistently improve their predictions. At the 24-hour prediction time, journeys following periods of high temperatures are over 60\% more likely to suffer a severe delay or cancellation than other journeys. However, an association between weather and disruptions does not necessarily mean that weather provides additional predictive information over other features.
+
+One possible explanation is that our railway features already capture some of the information provided by weather. High temperatures occur exclusively between May and September, when delays are generally more frequent. The month of departure may therefore account for part of the observed association. Furthermore, if adverse weather disrupts railway operations over several hours or days, its effects may already be reflected in the recent reliability of individual services and the corridor as a whole. Closer to departure, the current delay of a train may capture some of these effects as well. This explanation is consistent with our finding that the heat and extreme-weather features slightly improve predictions for models with basic railway features, while these improvements largely disappear for LightGBM with feature selection.
+
+Another consideration is the relative scarcity of extreme weather events in our dataset. Although the cross-validation set contains 17,507 journeys, temperatures exceeding $30\,^\circ\text{C}$ and precipitation exceeding 30 mm over 24~hours occur on only 115 and 38 days, respectively, at the 24-hour prediction point. Multiple journeys on the same day may be affected by the same weather event, further limiting the number of independent observations. Even if weather information substantially improves predictions under certain extreme conditions, such improvements may have little impact on the overall error. The uncertainty of our hold-out estimates also means that small improvements cannot be ruled out.
+
+Our study is limited to one direction of a single German railway corridor over a period of 27 months. The predictive value of weather may differ across regions with different climatic conditions, infrastructure and operating practices. Extending the study to additional corridors and longer observation periods would allow us to examine whether our findings generalise and provide more examples of extreme weather. In particular, evaluating predictive performance separately during extreme weather events could establish whether weather information is valuable precisely under the conditions in which passengers might benefit most from advance warning. More geographically precise weather data could also help capture localised conditions that are poorly represented by measurements at stations along the route.
 
 \section{Conclusion}
 TODO.
