@@ -124,6 +124,7 @@ predictions only for journeys without an active cancellation notice at the
 prediction time.
 
 \section{Dataset Description}
+\label{sec:datasets}
 \subsection{Data Sources}
 
 The railway data used for the project were the publicly available railway data from Deutsche Bahn, using all the data available for the corridor Frankfurt-Munich between July 2024 and September 2026 consisting of a table of data with 23 459 rows. The weather data was accessed through DWD, Deutscher Wetterdienst (German Weather Service), matching each of the 19 railway stations to a primary and a back up weather station within 50 km.
@@ -194,7 +195,7 @@ Completed arrival delays are right-skewed: median 10 min (IQR 1-27 min), mean 18
 \subsubsection{Railway patterns and features}
 Fig. \ref{fig:eda}a shows strong operational structure on the CV set: mean delay grows across the day (10.5 min at 00:00-06:59 to 23.5 min at 17:00-20:59), drops on weekends, public holidays (11.4 vs.\ 18.6 min), and winter months (December 13.7 vs.\ June 22.0 min), and is almost halved for trains starting in Frankfurt (12.0\% of journeys; 10.0 vs.\ 19.6 min). Recent performance persists strongly: train numbers in the worst 28-day delay quartile average 25.5 min late (14.8\% severe or cancelled) vs.\ 10.7 min (7.7\%) in the best ($r = 0.23$ at 24 h), while 24-hour corridor delay correlates positively ($r = 0.10$ at 24 h; $r = 0.17$ at 0 min). From 1 h onward, live upstream delay is the strongest linear correlate ($r = 0.27$ at 1 h to $r = 0.32$ at 0 min).
 
-Because final monthly records reflect post-hoc outcomes (e.g., diverted stops or reports published after the cutoff), all model inputs are reconstructed strictly from archived plan and live-update snapshots visible at each cutoff. Unlike Section III's final-record current delay, the snapshot-based version excludes the Frankfurt departure and requires a visible upstream report; due to six-hourly fetch blocks, it is available for 39\% of CV rows at 1 h, 43\% at 20 min, and 52\% at 0 min, and inputs that would track the fetch clock (such as 3-hour corridor windows or time since last report) were excluded. Table \ref{tab:features} summarises the railway groups: 6-7 basic features expanding to 23-26 with holidays (Hesse, Baden-W\"urttemberg, and Bavaria), planned route, recent reliability, and delay development.
+Because final monthly records reflect post-hoc outcomes (e.g., diverted stops or reports published after the cutoff), all model inputs are reconstructed strictly from archived plan and live-update snapshots visible at each cutoff. Unlike Section \ref{sec:datasets}'s final-record current delay, the snapshot-based version excludes the Frankfurt departure and requires a visible upstream report; due to six-hourly fetch blocks, it is available for 39\% of CV rows at 1 h, 43\% at 20 min, and 52\% at 0 min, and inputs that would track the fetch clock (such as 3-hour corridor windows or time since last report) were excluded. Table \ref{tab:features} summarises the railway groups: 6-7 basic features expanding to 23-26 with holidays (Hesse, Baden-W\"urttemberg, and Bavaria), planned route, recent reliability, and delay development.
 
 \begin{table}[t]
 \caption{Overview of engineered feature groups (6-7 basic railway features; 48 total at 24 h and 6 h, 51 from 1 h).}
@@ -228,6 +229,7 @@ Raw weather correlates weakly with arrival delay ($|r| \le 0.03$ for 24-hour rai
 
 The \emph{heat} feature is station-mean 24-hour degree-hours above 30 $^\circ$C (threshold fixed beforehand). The \emph{extreme-weather} feature adds excess 24-hour rain ($>30$ mm) and hourly gusts ($>22$ m/s) weighted by the weather-only CV ratio of mean non-zero heat excess to rain (7.46) and gust (18.68) excess.
 
+
 \subsection{Model and Feature Selection}
 \label{sec:selection}
 \begin{figure*}[t]
@@ -238,7 +240,7 @@ The \emph{heat} feature is station-mean 24-hour degree-hours above 30 $^\circ$C 
 \end{figure*}
 
 \subsubsection{Models}
-With railway features only, all model variants beat the constant baselines at every prediction time, and errors fall we get closer to departure (Fig. \ref{fig:scores}). However, the overall gain over the baselines is rather small. With railway features only, the best variant, LightGBM with feature selection, reduces delay RMSE by 1.15 min at 24 h and 2 min at departure, and lowers severity classification log loss by 0.050 at 24 h and 0.076 at departure. The severity classification baseline itself improves towards departure because journeys that are already cancelled are excluded.
+With railway features only, all model variants beat the constant baselines at every prediction time, and errors fall as we get closer to departure (Fig. \ref{fig:scores}). However, the overall gain over the baselines is rather small. With railway features only, the best variant, LightGBM with feature selection, reduces delay RMSE by 1.14 min at 24 h and 2 min at departure, and lowers severity classification log loss by 0.050 at 24 h and 0.076 at departure. The severity classification baseline itself improves towards departure because journeys that are already cancelled are excluded.
 
 Across all eight feature sets and five prediction times, boosted trees with feature selection perform best. Compared with tuned LightGBM on basic railway features, LightGBM with feature selection lowers the error by 0.30 min RMSE and 0.010 log loss on average, and XGBoost with feature selection lowers it by 0.31 min and 0.006. Among the variants with basic railway features, tuned XGBoost and tuned LightGBM lead (they differ by 0.08 min RMSE and 0.002 log loss on average), followed by random forests, linear or logistic regression, and TabM. TabM improves clearly on the MLP, while SVR, the MLP, and the multi-task MLP trail tuned LightGBM by 0.29 to 0.67 min RMSE and about 0.022 log loss. Table \ref{tab:models} in the appendix lists all variants.
 
@@ -293,7 +295,7 @@ Forecasts + extreme & $+0.0011$ & $+0.0008$ \\
 \end{table}
 
 \subsubsection{Weather features}
-Fig. \ref{fig:featuresets} and Table \ref{tab:weather} show the mean CV change when each weather feature set is added to railway features only. Negative values indicates that adding weather improved predictions. For variants with basic railway features, weather observations, alone or combined with forecasts, worsen predictions on average, increasing delay RMSE by 0.14 to 0.17 min and severity log loss by 0.005 to 0.007. Forecasts, alone or with heat or extreme weather, leave mean errors slightly worse or nearly unchanged (within $+0.04$ min and $+0.002$ log loss). Only the heat and extreme-weather features on their own consistently lower the error for basic variants, by 0.08 to 0.09 min RMSE and about 0.003 log loss on average. Even these gains are modest, amounting to about a third or less of what LightGBM gains from feature selection, and removing both features from the full feature set barely changes the error (Fig. \ref{fig:impact}).
+Fig. \ref{fig:featuresets} and Table \ref{tab:weather} show the mean CV change when each weather feature set is added to railway features only. Negative values indicate that adding weather improved predictions. For variants with basic railway features, weather observations, alone or combined with forecasts, worsen predictions on average, increasing delay RMSE by 0.14 to 0.17 min and severity log loss by 0.005 to 0.007. Forecasts, alone or with heat or extreme weather, leave mean errors slightly worse or nearly unchanged (within $+0.04$ min and $+0.002$ log loss). Only the heat and extreme-weather features on their own consistently lower the error for basic variants, by 0.08 to 0.09 min RMSE and about 0.003 log loss on average. Even these gains are modest, amounting to about a third or less of what LightGBM gains from feature selection, and removing both features from the full feature set barely changes the error (Fig. \ref{fig:impact}).
 
 With feature selection, weather does not improve LightGBM consistently. Every weather feature set leaves its mean CV error slightly higher for delay (by up to 0.06 min) and nearly unchanged for severity (within 0.001 log loss). XGBoost with feature selection shows lower mean errors across all seven weather feature sets, but these differences do not isolate the weather features. With railway features only, XGBoost selected all railway groups in 3 of 25 selections for delay and in none for severity. With a weather feature set, it did so in 5 to 12 of 25 for delay and, except with heat or extreme weather alone, in 9 to 16 of 25 for severity. It also chose its hyperparameters with the weather features present. For severity with forecasts or with observations plus forecasts, it dropped all weather groups in all 25 selections yet still achieved lower error, showing that the gain comes from the fitted pipelines rather than the weather inputs.
 
@@ -319,7 +321,9 @@ Another consideration is the relative scarcity of extreme weather events in our 
 Our study is limited to one direction of a single German railway corridor over a period of 27 months. The predictive value of weather may differ across regions with different climatic conditions, infrastructure and operating practices. Extending the study to additional corridors and longer observation periods would allow us to examine whether our findings generalise and provide more examples of extreme weather. In particular, evaluating predictive performance separately during extreme weather events could establish whether weather information is valuable precisely under the conditions in which passengers might benefit most from advance warning. More geographically precise weather data could also help capture localised conditions that are poorly represented by measurements at stations along the route.
 
 \section{Conclusion}
-TODO.
+For direct ICE and IC journeys from Frankfurt to Munich, our railway-only LightGBM models outperformed the simple baselines for both arrival delay and disruption severity at all five prediction times. Though the gains were very modest. On the held-out weeks, the reduction in arrival-delay RMSE was 1.30 minutes a day before departure and 1.92 minutes at scheduled departure.
+
+Severe delays and cancellations were more common after hot periods. In cross-validation, adding either the heat or the extreme-weather feature to models with basic railway inputs yielded small gains on average. On the held-out weeks, however, none of the seven weather feature sets clearly improved on the railway-only LightGBM models for either task. Whether weather information improves predictions specifically on days with extreme conditions remains an open question.
 
 
 \begin{thebibliography}{00}
