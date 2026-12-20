@@ -64,7 +64,7 @@ Merged into main on 30 November 2026 (PR #24). Two columns were carried over fro
 
 ## Local data, not in the repository
 
-- `data/monthly_processed_data`, `data/monthly_processed_data_change` and `data/monthly_processed_data_plan` (about 19 GB), July 2024 to September 2026, as rebuilt by the source on 6–8 October 2026. All 81 files are identical to revision `d27b9c41` of the dataset; their SHA-256 sums are in `data/SHA256SUMS` (details in `frankfurt_munich/README.md`, "Data source").
+- `data/monthly_processed_data` (4.6 GB), July 2024 to September 2026, as rebuilt by the source on 6–8 October 2026. `data/monthly_processed_data_change` and `data/monthly_processed_data_plan` were deleted on 20 December 2026 to free disk space; download them again before rebuilding the dataset or the advanced inputs. All 81 files of the three folders are identical to revision `d27b9c41` of the dataset; their SHA-256 sums are in `data/SHA256SUMS` (details in `frankfurt_munich/README.md`, "Data source").
 - `frankfurt_munich/data/advanced/` and `frankfurt_munich/data/advanced_original_065b077/`: generated inputs of the advanced models (including the forecast inputs since 17 November 2026 and the hold-out inputs rebuilt for the second hold-out evaluation on 24 November), and the inputs of the first hold-out evaluation.
 - `frankfurt_munich/measured_weather_DWD/raw/`: DWD archives.
 - A copy of every file under `frankfurt_munich/` that is not in git, as of 12 November 2026 before any rebuild, is in `../Project in Data Science backup 2026-11-12/` (1.06 GB, with checksums). It is on this laptop only.
